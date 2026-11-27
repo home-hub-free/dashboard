@@ -128,6 +128,10 @@ export type DeviceGroup = {
   /** Room ambient glance, fused from the zone's sensors (temp/humidity reading;
    * motion true/false, or null when the room has no boolean sensor). */
   envReading?: string;
+  /** The ± of the reading's temperature ("±0.3"), shown small beside it. */
+  envAcc?: string;
+  /** " · 41%" after the temperature (and its ±), when the sensor has humidity. */
+  envHumidity?: string;
   envMotion?: boolean | null;
   /** How many light/dimmable tiles are on — gates the header "Lights off" action. */
   lightsOn: number;

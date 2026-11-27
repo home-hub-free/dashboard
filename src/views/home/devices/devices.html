@@ -75,7 +75,7 @@
         <button class="zone-head" :onclick="this.toggleGroup(group.key)">
             <i class="zone-caret iconoir-nav-arrow-down"></i>
             <span class="zone-name">${group.label}</span>
-            <span class="zone-env" :if="group.envReading">${group.envReading}</span>
+            <span class="zone-env" :if="group.envReading">${group.envReading}<span class="acc" :if="group.envAcc">${group.envAcc}</span>${group.envHumidity || ''}</span>
             <span class="zone-motion" :if="group.envMotion !== null && group.envMotion !== undefined" :class:on="group.envMotion" title="Motion in this room"></span>
             <span class="zone-summary">${group.summary}</span>
         </button>
@@ -298,7 +298,7 @@
                 <span class="metric">${sensor.reading}</span>
             </div>
             <div :if="sensor.chipKind === 'th'" class="chip-reading th">
-                <span class="metric"><i class="iconoir-temperature-high"></i> ${sensor.value.temperature}</span>
+                <span class="metric"><i class="iconoir-temperature-high"></i> ${sensor.value.temperature}<span class="acc" :if="sensor.accText">${sensor.accText}</span></span>
                 <span class="metric"><i class="iconoir-droplet"></i> ${sensor.value.humidity}</span>
             </div>
         </div>

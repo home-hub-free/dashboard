@@ -282,7 +282,15 @@ export function decorateSensor(sensor: Sensor): Sensor {
   put("icon", SENSOR_ICONS[sensor.sensorType] ?? (isBool ? "iconoir-running" : "iconoir-dashboard-speed"));
   put("chipKind", isBool ? "boolean" : isTH ? "th" : "generic");
   put("reading", isBool || isTH ? "" : sensorReading(sensor));
+  put("accText", isTH ? accText(sensor.acc) : "");
   return sensor;
+}
+
+/** A temperature's ± as reported by a self-calibrating sensor node ("±0.3"), or
+ * "" for sensors that don't report one. */
+export function accText(acc: unknown): string {
+  const n = Number(acc);
+  return acc !== undefined && acc !== null && Number.isFinite(n) ? `±${n.toFixed(1)}` : "";
 }
 
 const SENSOR_ICONS: { [kind: string]: string } = {
@@ -421,9 +429,11 @@ function countLightsOn(devices: Device[]): number {
  * when the room has no boolean sensor at all, so the header shows nothing
  * rather than a fake "clear".
  */
-function zoneEnv(sensors: Sensor[], zone: string): { reading?: string; motion: boolean | null } {
+function zoneEnv(sensors: Sensor[], zone: string): { reading?: string; acc?: string; humidity?: string; motion: boolean | null } {
   const inZone = sensors.filter((s) => (s.zone || "").trim() === zone);
   let reading: string | undefined;
+  let acc: string | undefined;
+  let humidity: string | undefined;
   const th = inZone.find((s) => s.type === "value" && s.value != null);
   if (th) {
     const v: any = th.value;
@@ -435,11 +445,17 @@ function zoneEnv(sensors: Sensor[], zone: string): { reading?: string; motion: b
       t = parseFloat(v.temperature);
       h = parseFloat(v.humidity);
     }
-    if (Number.isFinite(t)) reading = `${t}°${Number.isFinite(h) ? ` · ${h}%` : ""}`;
+    // The temperature, its ± (if any) and the humidity render as three pieces so
+    // the ± sits right after the number it qualifies.
+    if (Number.isFinite(t)) {
+      reading = `${t}°`;
+      acc = accText(th.acc) || undefined;
+      humidity = Number.isFinite(h) ? ` · ${h}%` : undefined;
+    }
   }
   const booleans = inZone.filter((s) => s.type === "boolean");
   const motion = booleans.length ? booleans.some((s) => s.value === true) : null;
-  return { reading, motion };
+  return { reading, acc, humidity, motion };
 }
 
 /**
@@ -523,7 +539,7 @@ function buildGroups(
     // Same scan order in every room (lights → blinds → doors → climate →
     // speakers → cameras) — findability comes from the pattern repeating.
     const list = sortTiles(byZone.get(zone) ?? []);
-    const env = zone === UNASSIGNED ? { reading: undefined, motion: null } : zoneEnv(sensors, zone);
+    const env = zone === UNASSIGNED ? { reading: undefined, acc: undefined, humidity: undefined, motion: null } : zoneEnv(sensors, zone);
     groups.push({
       key: zone,
       label: zone === UNASSIGNED ? "Unassigned" : zone,
@@ -533,6 +549,8 @@ function buildGroups(
       summary: list.length ? groupSummary("zone", list) : "",
       collapsed: !f && !onlyOn && collapsed.has(zone),
       envReading: env.reading,
+      envAcc: env.acc,
+      envHumidity: env.humidity,
       envMotion: env.motion,
       lightsOn: countLightsOn(list),
     });
@@ -955,14 +973,17 @@ class DevicesTabClass extends Component<DevicesTabState> {
       g.sensors?.forEach((chip) => {
         const src = sensors.find((s) => s.id === chip.id);
         if (!src) return;
-        if (JSON.stringify(chip.value) !== JSON.stringify(src.value)) {
+        if (JSON.stringify(chip.value) !== JSON.stringify(src.value) || chip.acc !== src.acc) {
           chip.value = plainData(src.value);
+          chip.acc = src.acc;
           decorateSensor(chip);
         }
       });
       if (g.kind !== "zone" || g.key === UNASSIGNED) return;
       const env = zoneEnv(sensors, g.key);
       if (g.envReading !== env.reading) g.envReading = env.reading;
+      if (g.envAcc !== env.acc) g.envAcc = env.acc;
+      if (g.envHumidity !== env.humidity) g.envHumidity = env.humidity;
       if (g.envMotion !== env.motion) g.envMotion = env.motion;
     });
   }

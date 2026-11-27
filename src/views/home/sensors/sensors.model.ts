@@ -16,6 +16,12 @@ export type Sensor = {
   ledOnActive?: boolean;
   calibrating?: boolean;
   calPct?: number;
+  /** temp/humidity (sensor node): the reading's ± in °C, and the board's on-site
+   * self-heating calibration state, both as the device last reported them. */
+  acc?: number;
+  cal?: ClimateCal;
+  /** When "Placed here" was last pressed (epoch s), absent = never. */
+  placedAt?: number;
   operationalRanges: string[],
   /** Known kinds have a tuned chip; any other string is a custom-built sensor the
    * hub forwards as-is (rendered from `channels`/`unit`/the raw value). */
@@ -28,6 +34,21 @@ export type Sensor = {
   /** "boolean" (lamp + Detected/Clear), "th" (temp + humidity metrics), "generic" (one reading). */
   chipKind?: 'boolean' | 'th' | 'generic';
   reading?: string;
+  /** "±0.3" beside a temp/humidity chip's temperature ("" when unknown). */
+  accText?: string;
+}
+
+/** A sensor node's self-heating calibration (hub ClimateCal, from the device). */
+export type ClimateCal = {
+  /** none (battery node) | uncalibrated | waiting | off | measuring | done | failed */
+  state: string;
+  n?: number;
+  of?: number;
+  offset?: number;
+  warming?: boolean;
+  why?: 'settling' | (string & {});
+  placed_at?: number;
+  backAt?: number;
 }
 
 export type SensorUpdateEvent = {
@@ -36,6 +57,9 @@ export type SensorUpdateEvent = {
   name?: string;
   calibrating?: boolean;
   calPct?: number;
+  acc?: number;
+  cal?: ClimateCal;
+  placedAt?: number;
 }
 
 export type SensorWSEvents = {
@@ -57,4 +81,7 @@ export type SensorCalibrationState = {
   calibrating?: boolean;          // server reports a pass is running
   calPct?: number;                // live progress 0–100
   radarDebug?: boolean;           // live radar bins view open (see radar-debug.ts)
+  placeArmed?: boolean;           // temp/humidity: "Placed here" pressed, confirm showing
+  calText?: string;               // temp/humidity: calibration state, one sentence
+  accLine?: string;               // temp/humidity: "±0.3 °C · 5.8 °C of board heat removed"
 }

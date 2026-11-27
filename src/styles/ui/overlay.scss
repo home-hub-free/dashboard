@@ -548,6 +548,24 @@
   }
 }
 
+// ---- Temperature calibration (climate-sensor sheet) ------------------------------
+.climate-cal-setting {
+  .cal-state {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: 1.4;
+  }
+
+  .cal-acc {
+    margin: 0;
+    font-family: var(--font-family-data);
+    font-feature-settings: "tnum" 1;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+  }
+}
+
 // ---- Live radar bins (presence-sensor sheet debug view) -------------------------
 .radar-debug-setting {
   display: flex;

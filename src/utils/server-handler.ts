@@ -1375,6 +1375,19 @@ export async function calibrateSensor(id: string) {
   return data;
 }
 
+/** "Placed here": the climate sensor is at its permanent spot. The hub stamps
+ * placedAt; the sensor node picks it up within ~10 s and restarts its on-site
+ * self-heating calibration there (~3-4 h, three 15-min off cycles). */
+export async function placeSensor(id: string) {
+  const res = await authedFetch(server + "sensor-placed", {
+    method: "POST",
+    body: JSON.stringify({ id }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error || `Could not mark it placed (${res.status})`);
+  return data;
+}
+
 /** Toggle a presence sensor's radar debug (engineering) mode. While on, the
  * device streams per-gate energies readable via fetchSensorBins. The device
  * auto-reverts after `secs`, so callers re-arm periodically to keep it live. */

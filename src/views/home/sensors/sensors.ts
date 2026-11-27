@@ -59,6 +59,7 @@ class SensorsTabClass extends Component<SensorsTabState> {
         // Options for the zone <select>, current value ordered first (see
         // zoneOptions). Picks from the shared registry instead of free-typing.
         zoneOptions: zoneOptions(sensor.zone, store.get("zones")),
+        ...this.sensorsService.climateCalText(sensor),
       },
       actions: {
         saveProp: this.sensorsService.saveProp.bind(this.sensorsService),
@@ -67,6 +68,9 @@ class SensorsTabClass extends Component<SensorsTabState> {
         cancelCalibration: this.cancelCalibration.bind(this),
         startCalibration: this.startCalibration.bind(this),
         toggleRadarDebug: this.toggleRadarDebug.bind(this),
+        armPlaced: () => this.patchOverlay({ placeArmed: true }),
+        cancelPlaced: () => this.patchOverlay({ placeArmed: false }),
+        confirmPlaced: this.confirmPlaced.bind(this),
         saveZone: this.saveZone.bind(this),
         addZone: this.addZone.bind(this),
         removeZone: this.removeZone.bind(this),
@@ -210,6 +214,18 @@ class SensorsTabClass extends Component<SensorsTabState> {
     }
   }
 
+  /** "Placed here" confirmed: the hub stamps placedAt and the board restarts its
+   * temperature calibration at this spot (state arrives over sensor-update). */
+  private async confirmPlaced(data: any) {
+    this.patchOverlay({ placeArmed: false });
+    try {
+      await serverHandler.placeSensor(data.id);
+      showToaster({ from: 'bottom', message: 'Calibrating at this spot', timer: 2500 });
+    } catch (error: any) {
+      showToaster({ from: 'bottom', message: error?.message || 'Could not mark it placed', timer: 3000 });
+    }
+  }
+
   /** True when the detail overlay is open on the given sensor. */
   private overlayShows(id: string): boolean {
     const bind: any = OverlayModal.bind;
@@ -229,7 +245,17 @@ class SensorsTabClass extends Component<SensorsTabState> {
     const data: any = (OverlayModal.bind as any)?.data;
     if (!(OverlayModal.bind as any)?.visible || !data?.id) return;
     const sensor: any = sensors.find((s) => s.id === data.id);
-    if (!sensor || sensor.calibrating === undefined) return;
+    if (!sensor) return;
+
+    // Climate sensor: mirror its ± and calibration state.
+    if (sensor.cal) {
+      const texts = this.sensorsService.climateCalText(sensor);
+      if (texts.calText !== data.calText || texts.accLine !== data.accLine || sensor.cal.state !== data.cal?.state) {
+        this.patchOverlay({ ...texts, cal: sensor.cal, acc: sensor.acc });
+      }
+      return;
+    }
+    if (sensor.calibrating === undefined) return;
 
     const calPct = sensor.calPct || 0;
     if (data.calibrating === sensor.calibrating && data.calPct === calPct) return;

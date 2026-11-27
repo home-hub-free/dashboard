@@ -91,6 +91,38 @@
         </div>
     </div>
 
+    <!-- On-site temperature calibration (sensor-node climate sensors: they report
+         a ±). The board warms its own sensor; it measures that heat at its spot. -->
+    <div :if="this.data.sensorType === 'temp/humidity' && this.data.calText" class="form-group calibrate-setting climate-cal-setting">
+        <label>Temperature calibration</label>
+        <p class="cal-state">${this.data.calText}</p>
+        <p class="cal-acc" :if="this.data.accLine">${this.data.accLine}</p>
+
+        <button
+            :if="!this.data.placeArmed && this.data.cal?.state !== 'none'"
+            class="calibrate-btn"
+            :onmouseup="this.actions.armPlaced(this.data)"
+        >
+            <i class="iconoir-pin"></i> Placed here
+        </button>
+
+        <div :if="this.data.placeArmed" class="calibrate-confirm">
+            <p class="calibrate-disclaimer">
+                <i class="iconoir-info-empty"></i>
+                Leave it at this spot. It recalibrates over the next 3–4 hours, switching off
+                for 15 minutes each hour. Readings carry on with a wider ± meanwhile.
+            </p>
+            <div class="calibrate-actions">
+                <button class="calibrate-btn confirm" :onmouseup="this.actions.confirmPlaced(this.data)">
+                    <i class="iconoir-check"></i> Calibrate here
+                </button>
+                <button class="calibrate-btn cancel" :onmouseup="this.actions.cancelPlaced(this.data)">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Live radar bins (engineering-mode debug view) -->
     <div :if="this.data.sensorType === 'presence'" class="form-group radar-debug-setting">
         <label>Radar debug</label>
