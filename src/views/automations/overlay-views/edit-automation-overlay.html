@@ -1,67 +1,89 @@
-<div id="edit-automation" :if="this.data.device">
-    <div class="edit-head">
-        <span class="edit-kicker">Editando rutina</span>
-        <div class="edit-sentence" :innerHTML="this.data.sentence"></div>
+<!-- Focused edit of a simple rule (the list's ✎). Same sheet anatomy as the builder
+     (#create-automation): .edit-container column + .overlay-header, sections of
+     .form-group / .toggle-group. Trigger first, then the action (COPY.md). The device and
+     the sensor are fixed; only the trigger's predicate and the action's value change. -->
+<div id="edit-automation" class="edit-container" :if="this.data.device">
+    <div class="overlay-header">
+        <span class="oh-icon"><i class="iconoir-edit-pencil"></i></span>
+        <span class="oh-title">Editar rutina</span>
     </div>
 
-    <!-- ACTION — what the device does. Device identity is fixed; only the value is editable. -->
-    <div class="edit-section">
-        <div class="edit-label">
-            ${this.data.device.name}<span :if="this.data.channelLabel"> · ${this.data.channelLabel}</span>
-        </div>
+    <!-- The rule as it would be saved right now. `${}` on purpose: :innerHTML never
+         recomputes (DESIGN.md §7), and this line must follow every change below. -->
+    <p class="edit-sentence">${this.actions.preview(this.data)}</p>
 
-        <!-- boolean target (light / door) or a cooler sub-channel (fan / water) -->
-        <div class="edit-seg" :if="this.data.deviceType === 'boolean' || this.data.category === 'evap-cooler'">
-            <button class="edit-seg-btn" :class:active="this.data.setTo === true" :onclick="this.actions.setActionBool(true, this.data)">Encender</button>
-            <button class="edit-seg-btn" :class:active="this.data.setTo === false" :onclick="this.actions.setActionBool(false, this.data)">Apagar</button>
-        </div>
+    <div class="ca-section">
+        <p class="section-title">Cuando</p>
 
-        <!-- numeric target (dimmable light / blinds): 0–100 -->
-        <div class="edit-num-row" :if="this.data.deviceType === 'value' && this.data.category !== 'evap-cooler'">
-            <input
-                class="edit-num"
-                type="number"
-                min="0"
-                max="100"
-                :value="this.data.setTo"
-                :oninput="this.data.setTo = event.target.value"
-            />
-            <span class="edit-unit">%</span>
-        </div>
-    </div>
+        <!-- The track brings its own «A las» field under the rail. -->
+        <div class="time-track-mount" id="edit-time-track-mount" :if="this.data.triggerKind === 'time'"></div>
 
-    <!-- TRIGGER — when it fires. Sensor identity is fixed; only the predicate is editable. -->
-    <div class="edit-section">
-        <div class="edit-section" :if="this.data.triggerKind === 'time'">
-            <div class="edit-label">A las</div>
-            <div class="time-track-mount" id="edit-time-track-mount"></div>
-        </div>
-
-        <div :if="this.data.triggerKind === 'sensorBool'">
-            <div class="edit-label">En ${this.data.sensorName}</div>
-            <div class="edit-seg">
-                <button class="edit-seg-btn" :class:active="this.data.sensorState === true" :onclick="this.actions.setSensorState(true, this.data)">Hay alguien</button>
-                <button class="edit-seg-btn" :class:active="this.data.sensorState === false" :onclick="this.actions.setSensorState(false, this.data)">No hay nadie</button>
+        <div class="form-group" :if="this.data.triggerKind === 'sensorBool'">
+            <label>En ${this.data.sensorName}</label>
+            <div class="toggle-group">
+                <button class="toggle-button" :class:active="this.data.sensorState === true" :onclick="this.actions.setSensorState(true, this.data)">Hay alguien</button>
+                <button class="toggle-button" :class:active="this.data.sensorState === false" :onclick="this.actions.setSensorState(false, this.data)">No hay nadie</button>
             </div>
         </div>
 
-        <div :if="this.data.triggerKind === 'sensorValue'">
-            <div class="edit-label">Cuando ${this.data.sensorChannel === 'temperature' ? 'la temperatura' : this.data.sensorChannel === 'humidity' ? 'la humedad' : 'la lectura'} en ${this.data.sensorName}</div>
-            <div class="edit-seg">
-                <button class="edit-seg-btn" :class:active="this.data.op === 'gt'" :onclick="this.actions.setOp('gt', this.data)">Sube de</button>
-                <button class="edit-seg-btn" :class:active="this.data.op === 'lt'" :onclick="this.actions.setOp('lt', this.data)">Baja de</button>
+        <div class="form-group" :if="this.data.triggerKind === 'sensorValue'">
+            <label>${this.data.sensorChannel === 'temperature' ? 'La temperatura' : this.data.sensorChannel === 'humidity' ? 'La humedad' : 'La lectura'} en ${this.data.sensorName}</label>
+            <div class="toggle-group">
+                <button class="toggle-button" :class:active="this.data.op === 'gt'" :onclick="this.actions.setOp('gt', this.data)">Sube de</button>
+                <button class="toggle-button" :class:active="this.data.op === 'lt'" :onclick="this.actions.setOp('lt', this.data)">Baja de</button>
             </div>
-            <input
-                class="edit-num"
-                type="number"
-                :value="this.data.threshold"
-                :oninput="this.data.threshold = event.target.value"
-            />
+        </div>
+        <div class="form-group" :if="this.data.triggerKind === 'sensorValue'">
+            <label>Límite</label>
+            <div class="ca-num-row">
+                <input
+                    id="edit-threshold-input"
+                    type="number"
+                    :value="this.data.threshold + ''"
+                    :oninput="this.data.threshold = event.target.value"
+                />
+                <span class="ca-unit">${this.data.sensorChannel === 'temperature' ? '°' : this.data.sensorChannel === 'humidity' ? '%' : ''}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- The action. Which control shows follows the KIND of what is being set (on/off vs
+         a number) — not the device's category: a cooler's desired temperature is a number,
+         a bocina's sleep sounds are on/off. -->
+    <div class="ca-section">
+        <p class="section-title">Hacer</p>
+
+        <div class="form-group" :if="this.data.valueKind === 'boolean'">
+            <label>${this.data.actionLabel}</label>
+            <div class="toggle-group">
+                <button class="toggle-button" :class:active="this.data.setTo === true" :onclick="this.actions.setActionBool(true, this.data)">Encender</button>
+                <button class="toggle-button" :class:active="this.data.setTo === false" :onclick="this.actions.setActionBool(false, this.data)">Apagar</button>
+            </div>
+        </div>
+
+        <!-- `+ ''`: bindrjs drops a falsy attribute value, so a rule that sets 0 (lights
+             off) would otherwise open with an EMPTY field. -->
+        <div class="form-group" :if="this.data.valueKind === 'number'">
+            <label>${this.data.actionLabel}</label>
+            <div class="ca-num-row">
+                <input
+                    id="edit-setto-input"
+                    type="number"
+                    :min="this.data.min + ''"
+                    :max="this.data.max + ''"
+                    :value="this.data.setTo + ''"
+                    :oninput="this.data.setTo = event.target.value"
+                />
+                <span class="ca-unit">${this.data.unit}</span>
+            </div>
         </div>
     </div>
 
     <div class="edit-actions">
-        <button class="edit-save" :onclick="this.actions.saveEdit(this.data)">Guardar cambios</button>
-        <button class="edit-cancel" :onclick="this.actions.cancelEdit()">Cancelar</button>
+        <button class="btn-primary" :class:busy="this.data.saving || !this.actions.canSave(this.data)" :onclick="this.actions.saveEdit(this.data)">
+            <span :if="!this.data.saving">Guardar cambios</span>
+            <span :if="this.data.saving">Guardando…</span>
+        </button>
+        <button class="btn-outline" :onclick="this.actions.cancelEdit()">Cancelar</button>
     </div>
 </div>

@@ -124,6 +124,26 @@
     }
   }
 
+  // Today's next agenda entry: a quiet line beside the date, absent when the day is clear.
+  .hs-today {
+    display: none;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+    font-size: 0.86rem;
+    color: var(--color-text-secondary);
+
+    &.shown {
+      display: inline-flex;
+    }
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
   .hs-weather {
     display: flex;
     align-items: center;
@@ -359,10 +379,13 @@
   }
 }
 
-// A room with devices separates its sensor foot with a hairline.
-.zone-body + .zone-sensors {
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--space-3);
+// The chips open the card (state first); the devices follow after a small gap.
+.zone-sensors + .zone-body {
+  margin-top: var(--space-3);
+}
+
+.zone-section.collapsed .zone-head .zone-presence.shown {
+  display: inline;
 }
 
 // Room header: name in the display voice, then the room's ambient instruments
@@ -418,21 +441,18 @@
     white-space: nowrap;
   }
 
-  .zone-motion {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    flex: none;
-    background: var(--color-gray-600);
-    transition: background var(--duration-normal) var(--ease-out);
+  // The room's presence, in words. Shown while the card is folded (open, its own
+  // sensor chips say it right under the name).
+  .zone-presence {
+    display: none;
+    font-size: 0.82rem;
+    color: var(--color-text-tertiary);
 
     &.on {
-      background: var(--color-success);
+      color: var(--color-success);
     }
   }
 
-  // "N on" — the room's activity count. Legible secondary + medium weight so it
-  // holds its own at the header's right edge, without competing with the name.
   .zone-summary {
     margin-left: auto;
     font-family: var(--font-family-data);

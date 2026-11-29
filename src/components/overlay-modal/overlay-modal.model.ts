@@ -24,6 +24,8 @@ export type OverlayModalState = {
   opening: boolean;
   closing: boolean;
   position: Record<string, string>;
+  /** Where the sheet's close button sits (the final rect's top-right corner). */
+  closePos: Record<string, string>;
   template: string;
   data: any;
   actions: any;

@@ -21,6 +21,9 @@ export type SettingsState = {
   rooms: RoomRow[]
   newRoomName: string
   addRoom: () => void
+  /** The room whose removal is waiting for a yes ("" = none). */
+  roomAsk: string
+  askRemoveRoom: (name: string) => void
   removeRoom: (name: string) => void
   moveRoom: (name: string, dir: number) => void
 

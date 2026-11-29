@@ -14,4 +14,17 @@
     :innerHTML="this.template"
     :onmouseup="event.stopImmediatePropagation();"
   ></div>
+  <!-- The way out, always in the same corner. (The backdrop tap still closes too, but on a
+       near-full-screen sheet the backdrop is a sliver nobody finds.) The camera lightbox
+       carries its own close in its top bar — overlay.scss hides this one there. -->
+  <button
+    class="sheet-close"
+    aria-label="Cerrar"
+    title="Cerrar"
+    :style="this.closePos"
+    :onmouseup="event.stopPropagation();"
+    :onclick="this.closeOverlay();"
+  >
+    <i class="iconoir-cancel"></i>
+  </button>
 </div>

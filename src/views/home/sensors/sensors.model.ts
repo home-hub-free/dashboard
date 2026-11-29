@@ -36,6 +36,8 @@ export type Sensor = {
   reading?: string;
   /** Boolean chip text («Hay alguien» / «Vacío»), "" for the other layouts. */
   boolText?: string;
+  /** The chip's label inside its room card: the sensor's name, or its kind when the name repeats the room's. */
+  chipLabel?: string;
   /** "±0.3" beside a temp/humidity chip's temperature ("" when unknown). */
   accText?: string;
 }

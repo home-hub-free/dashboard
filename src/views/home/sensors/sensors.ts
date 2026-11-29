@@ -37,6 +37,11 @@ class SensorsTabClass extends Component<SensorsTabState> {
   // still owns: the sensor DETAIL overlay (sensorTouchEnd + its calibration /
   // radar-debug actions) and mirroring live calibration progress into it.
   mount() {
+    // A second mount without an unmount (the view's `ready` can fire after a quick
+    // navigation already replaced it) used to orphan the first store subscription:
+    // it then ran against a dropped Bind on every resync and threw
+    // "mount() has not been called", aborting the sync for the whole app.
+    if (this.mounted) this.unmount();
     this.unsubscribeSensors = store.subscribe('sensors', (sensors) => {
       // Mirror live calibration progress into the open detail overlay — its
       // `data` is a detached copy of the sensor, so it won't see WS updates.

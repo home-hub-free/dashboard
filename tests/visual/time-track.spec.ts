@@ -66,8 +66,18 @@ test.describe("time track (ui-kit)", () => {
     expect(hh * 60 + mm).toBeGreaterThan(8 * 60); // roughly where we dropped it (~09:07 → snaps near there)
     expect(hh * 60 + mm).toBeLessThan(10 * 60);
 
-    // The floating bubble label mirrors the same committed value.
-    await expect(bubble).toHaveText(newValue);
+    // The floating bubble label mirrors the same committed value. Dropped ~2h from
+    // the `to` handle (11:00) on this narrow demo rail the two bubbles would collide,
+    // so they show as ONE merged label («09:00 – 11:00») carried by the from-handle,
+    // with the to-handle's own bubble hidden — never two stacked on each other.
+    await expect(bubble).toContainText(newValue);
+    const toBubble = demo.locator('.tt-handle[data-kind="to"] .tt-bubble');
+    if ((await bubble.textContent()) !== newValue) {
+      await expect(bubble).toHaveText(`${newValue} – 11:00`);
+      await expect(toBubble).toBeHidden();
+    } else {
+      await expect(toBubble).toBeVisible();
+    }
 
     // onChange is commit-only: one drag gesture (down + several moves + up) fires exactly once.
     expect(consoleLines.length).toBe(1);

@@ -91,10 +91,16 @@
   .tile-inner {
     min-height: 0;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
     align-items: center;
     align-content: center;
     column-gap: var(--space-3);
+  }
+
+  .tile-switch {
+    grid-row: 1;
+    grid-column: 3;
+    margin: 0;
   }
 
   .tile-top {
@@ -111,7 +117,7 @@
 
   .tile-edit {
     grid-row: 1;
-    grid-column: 3;
+    grid-column: 4;
   }
 
   .tile-body {
@@ -186,6 +192,43 @@
     content: "";
     position: absolute;
     inset: -11px;
+  }
+}
+
+// The tile's power switch — the ONE thing on a tile that acts at a tap (the tile
+// body opens the sheet). Larger than a form switch: it is the board's main control.
+.tile-switch {
+  width: 52px;
+  height: 30px;
+  margin-left: auto;
+  margin-right: var(--space-3);
+
+  // 44px hit area without growing the plate.
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -8px -6px;
+  }
+
+  .knob {
+    top: 4px;
+    left: 4px;
+    width: 22px;
+    height: 22px;
+  }
+
+  &.on .knob {
+    transform: translateX(22px);
+  }
+}
+
+// On a lit (filled) tile the switch reads as cut into the plate: dark track, and
+// the knob carries the fill colour.
+.device-tile.on .tile-switch.on {
+  background: var(--color-on-fill);
+
+  .knob {
+    background: var(--color-active-warm);
   }
 }
 

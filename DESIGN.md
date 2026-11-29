@@ -27,7 +27,7 @@ a new screen — lives in [`UI-LIBRARY.md`](./UI-LIBRARY.md) (live gallery at
 `/ui-kit.html` under `npm run dev`). Read both before redesigning any area, and
 validate changes visually (see [Validating changes](#validating-changes)).
 
-The dashboard is a touch-first, dark-mode, wall-mounted home hub. Design priorities,
+The dashboard is a touch-first, dark-mode home hub used on phones and laptops (no wall panel). Design priorities,
 in order:
 
 1. **Glanceability** — "what's on" must read in under a second from across a room.
@@ -152,7 +152,9 @@ tile names, live readouts and the cooler hero grow a size, one-row plates get
 taller (`--tile-min-height-compact` 68px) and the between-card gap steps to
 `--space-5` (see the `wall-up` block in `views/home.scss`).
 
-Above the board sits the sticky **room rail** — three board tools first (search,
+The room's **state comes first** inside its card: sensor chips sit right under the name, then the devices; a folded card says the presence in words in its header. The header count is lights only («1 luz encendida»).
+
+The board grows its finding tools with the house (`TOOLS_AT`/`RAIL_AT` in `devices.ts`): search / only-on / fold appear from 12 devices, the room rail from more than 6 cards. When shown: above the board sits the sticky **room rail** — three board tools first (search,
 **On** = only what's running, **fold/unfold every room**), then switch-plate room
 tabs (Pinned → rooms in registry order → Cameras), each with a lamp dot that
 lights gold when the room has lights on. Tap = expand + scroll to that card. The
@@ -172,7 +174,7 @@ Pinned group renders first on the board, per login — the wall panel's login is
 the wall's pin set.
 
 ### House bar (`views/home/status/`)
-One slim instrument row atop Home: date · "N lights on" lamp readout with a
+One slim instrument row atop Home: date · today's next agenda entry · "N lights on" lamp readout with a
 house-wide **All off** · live weather. No greeting, no clock — a control board
 doesn't say good afternoon, it tells you whether the house is settled.
 
@@ -184,7 +186,12 @@ the hub has answered once. While the socket is down, the shell shows the slim
 a toast that names what failed.
 
 ### Device tile (`ui/tiles.scss`, `views/home/devices/`)
-The whole tile is the switch for single-actuator devices. Tiles are **channel-driven**:
+**One tap rule (2026-11-29): tapping a tile OPENS it** — a camera its live view, everything
+else its sheet. Whatever acts at a tap is a visible control on the tile: the **power switch**
+(`.tile-switch`, on tiles with one on/off-able actuator — `hasPower`), the cooler's chips, the
+mic chip, a lit dimmable's slider. The tile body never toggles. A tile is **titled by its kind**
+("Luz", "Bocina") when its name only repeats the room's or a sibling's (`titleTiles`), and a
+sensor chip likewise ("Presencia"); in the Pinned strip the room is appended ("Luz · Cocina"). Tiles are **channel-driven**:
 `decorateDevice()` projects each device into channels, each tagged with a `control`
 (`chip` / `slider` / `stepper` / `readout` / `none`), and the template renders
 generically — no per-category layout. Lit tiles get the gold/dusk-blue fill + glow +
@@ -232,6 +239,8 @@ it; the chips render from the store via the devices template. (The old bottom
 `#sensors.env-band` is retired.)
 
 ### Detail overlay (`ui/overlay.scss`, `overlay-modal.ts`)
+**Control first, setup behind one fold.** A device sheet opens on what you do with the device (its controls, then Automático/Manual); pin, name, room, mounting options and routine hours live in the «Ajustes del dispositivo» fold, a sensor's installer tools in «Calibración y diagnóstico». Rooms are only picked here — they are added, ordered and removed in Ajustes → Cuartos, which asks before removing. Every sheet has the same close button (`.sheet-close`, top-right) and closes on Escape. In a sheet a **filled** key means "this option is selected"; an action (the ± stepper) is **outlined**.
+
 A floating sheet that animates open from the tapped element's rect to a near-full
 viewport rect, with `maxHeight` + internal `overflow: scroll` (never let content
 overflow the sheet). Header = round icon + title. Form rows are `.form-group`

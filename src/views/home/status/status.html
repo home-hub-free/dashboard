@@ -13,6 +13,13 @@
     <span class="hs-date">${this.date}</span>
 </div>
 
+<!-- The day's next thing from the household agenda — the one line of "today" on the
+     glance. Quiet when nothing is left today. -->
+<div class="hs-today" :class:shown="this.today">
+    <i class="iconoir-calendar"></i>
+    <span>${this.today}</span>
+</div>
+
 <div class="hs-weather" :if="this.hasWeather">
     <i class="hs-wx-icon" :class="this.weatherIcon"></i>
     <span class="hs-wx-temp">${this.temp}</span>

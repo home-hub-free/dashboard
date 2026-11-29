@@ -184,15 +184,7 @@
         >
             <option :foreach="zone in this.data.zoneOptions" :key="zone" :value="zone">${zone ? zone.charAt(0).toUpperCase() + zone.slice(1) : '— Sin cuarto —'}</option>
         </select>
-        <div class="zone-manage">
-            <div class="zone-add-row">
-                <input :id="this.data.id + '_zoneNew'" type="text" placeholder="Nombre del cuarto nuevo" />
-                <button type="button" :onclick="this.actions.addZone(this.data)">Agregar</button>
-            </div>
-            <button type="button" :if="this.data.zone" class="zone-remove" :onclick="this.actions.removeZone(this.data)">
-                <i class="iconoir-trash"></i> Eliminar el cuarto “${(this.data.zone || '').charAt(0).toUpperCase() + (this.data.zone || '').slice(1)}”
-            </button>
-        </div>
+        <div class="setting-hint">Los cuartos se agregan y se eliminan en Ajustes → Cuartos.</div>
     </div>
         </div>
     </details>

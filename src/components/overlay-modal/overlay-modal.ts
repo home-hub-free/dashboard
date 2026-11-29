@@ -16,6 +16,7 @@ class OverlayModalClass extends Component<OverlayModalState> {
         opening: false,
         closing: false,
         position: {},
+        closePos: {},
         template: "",
         data: {},
         actions: {},
@@ -43,6 +44,16 @@ class OverlayModalClass extends Component<OverlayModalState> {
 
   unmount() {
     this.unsubscribeDeviceUpdate?.();
+  }
+
+  /** Escape closes whatever sheet is open — bound once for the app's lifetime (the
+   * overlay singleton mounts at module load and is never torn down). */
+  bindEscape() {
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !this.mounted || !this.bind.visible) return;
+      event.preventDefault();
+      closeOverlay();
+    });
   }
 }
 
@@ -92,6 +103,10 @@ export function openOverlay(context: ModalContext) {
     OverlayModal.bind.data = plainData(context.data);
     OverlayModal.bind.actions = context.actions || {};
     OverlayModal.bind.visible = true;
+    OverlayModal.bind.closePos = {
+      top: context.padding.y + 10 + "px",
+      right: context.padding.x + 10 + "px",
+    };
     const finalRect = () => {
       OverlayModal.bind.position = {
         top: context.padding.y + "px",
@@ -205,3 +220,4 @@ function setRectStyles(rect: ModalRectangle) {
 
 // Mount at module load time (it's always in the DOM)
 OverlayModal.mount();
+OverlayModal.bindEscape();

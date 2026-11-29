@@ -60,35 +60,45 @@ export type Effect = {
   arms: Arm[];
   enabled: boolean;
   sentence?: string;
-  // Display-time flag set by the list (parseEffects): true for a simple single-arm rule the
-  // focused edit overlay can round-trip (gates the per-row ✎). Multi-arm/conditioned rules
-  // are authored, not edited here, so they only get toggle + delete.
+  // Temporary (one-shot) rules made by voice carry these; the dashboard never edits them.
+  once?: boolean;
+  expiresAt?: string | null;
+  // Display-time flag set by the list (parseEffects): gates the per-row ✎. True when the
+  // rule can be edited WITHOUT changing anything the editor doesn't show — a simple
+  // single-arm rule (the focused edit sheet), or a rule the builder can reproduce exactly
+  // (several actions, an action with a time/day condition: create-automation.ts
+  // `stateFromEffect`). Anything else only gets toggle + delete.
   editable?: boolean;
 };
 
-// ── Focused single-arm edit (the per-row ✎) ─────────────────────────────────────────────
-// Editing reopens a *focused* surface rather than the cascading new-automation form: the
-// rule's device + sensor identity are fixed (changing those = a different rule, made via
-// "New Automation"); only the action value and the trigger predicate are editable. This
+// ── Focused single-arm edit (the per-row ✎ on a simple rule) ────────────────────────────
+// A simple rule reopens a *focused* surface rather than the cascading builder: the rule's
+// device + sensor identity are fixed (changing those = a different rule, made via
+// «Agregar rutina»); only the action value and the trigger predicate are editable. This
 // sidesteps the bindrjs `:selected` limitation (DESIGN.md §7) — the editable controls are
 // number inputs + segmented buttons, never a pre-selected <select>. Built from a simple
 // single-arm Effect and saved back via /update-effect (id preserved).
 export type EditEffect = {
   id: number;
-  sentence: string;               // read-only rule summary shown in the header
   device: Device;                 // fixed target (shown, not re-picked)
-  deviceType: 'boolean' | 'value';
-  category: string;
-  channel: string;                // set channel (power | brightness | position | fan | water)
-  channelLabel?: string;          // human label for a cooler sub-channel ("Fan" / "Water pump")
-  setTo: boolean | number;        // editable action value
+  channel: string;                // set channel (power | brightness | position | fan | water | noise…)
+  /** Which control edits the value — from the CHANNEL being set, never the device category
+   *  (a cooler's desired temperature is a number; a bocina's sleep sounds are on/off). */
+  valueKind: 'boolean' | 'number';
+  /** What the control sets, said out: «Cocina · Brillo», «Aire oficina · Ventilador». */
+  actionLabel: string;
+  unit: string;                   // shown beside a number («%», «°C», «% abierta»)
+  min: number;
+  max: number;
+  setTo: boolean | number | string; // editable action value (a string while being typed)
   triggerKind: 'time' | 'sensorBool' | 'sensorValue';
   time?: string;                  // time trigger: 'HH:MM' | 'sunrise' | 'sunset'
   sensor?: Sensor;                // fixed sensor (sensor triggers)
   sensorChannel?: string;         // presence | temperature | humidity (fixed)
-  sensorName?: string;            // cached for the header/label
-  sensorState?: boolean;          // boolean sensor: editable Active/Inactive
+  sensorName?: string;            // cached for the label («la cocina»)
+  sensorState?: boolean;          // boolean sensor: editable «Hay alguien / No hay nadie»
   op?: 'gt' | 'lt';               // value sensor: editable comparison
-  threshold?: number;             // value sensor: editable trigger value
+  threshold?: number | string;    // value sensor: editable trigger value
   enabled: boolean;               // preserved across the edit
+  saving?: boolean;               // in-flight guard for Save
 };

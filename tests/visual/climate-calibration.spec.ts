@@ -67,6 +67,8 @@ test.describe("climate calibration ±", () => {
     await page.goto("/");
     await page.waitForSelector("#chip-sen-th1", { timeout: 30_000 });
     await page.locator("#chip-sen-th1").click();
+    // Installer tools sit behind the sensor sheet's one fold.
+    await page.locator(".edit-container details.overlay-advanced > summary", { hasText: "Calibración y diagnóstico" }).click();
 
     const sheet = page.locator(".edit-container .climate-cal-setting");
     await expect(sheet.locator(".cal-state")).toContainText("Calibrando: 1 de 3 ciclos, esperando a que el sensor se estabilice.");

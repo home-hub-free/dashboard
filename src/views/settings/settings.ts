@@ -24,7 +24,7 @@ function buildRooms(): RoomRow[] {
     const parts: string[] = [];
     if (d) parts.push(`${d} dispositivo${d === 1 ? "" : "s"}`);
     if (s) parts.push(`${s} sensor${s === 1 ? "" : "es"}`);
-    return { name, summary: parts.join(" · ") || "vacío", first: i === 0, last: i === zones.length - 1 };
+    return { name, label: name.charAt(0).toUpperCase() + name.slice(1), summary: parts.join(" · ") || "vacío", first: i === 0, last: i === zones.length - 1 };
   });
 }
 
@@ -50,7 +50,9 @@ class SettingsContentClass extends Component<SettingsState> {
         rooms: buildRooms(),
         newRoomName: "",
         addRoom: () => this.addRoom(),
-        removeRoom: (name: string) => this.removeRoom(name),
+        roomAsk: "",
+        askRemoveRoom: (name: string) => { this.bind.roomAsk = name; },
+        removeRoom: (name: string) => { this.bind.roomAsk = ""; this.removeRoom(name); },
         moveRoom: (name: string, dir: number) => this.moveRoom(name, dir),
 
         signedInName: currentUser()?.displayName || "",

@@ -57,6 +57,10 @@ export type Device = {
   isOn?: boolean;
   /** One-line tile body status ("On", "On · 80%", "Open · 40%"). */
   status?: string;
+  /** The tile's title: the device's name, or its kind ("Luz", "Bocina") when the name only repeats the room's. */
+  title?: string;
+  /** The tile carries a power switch (one on/off-able actuator: a light, a door relay, a generic switch). */
+  hasPower?: boolean;
   /** Decorate-time: this tile shows a vision-service live view (a `camera`, or a
    * camera-equipped `voice-satellite` — gated on the `stream` block, not the category).
    * Drives the `cam-wrap` markup; a satellite also keeps its normal controls below. */
@@ -133,6 +137,8 @@ export type DeviceGroup = {
   /** " · 41%" after the temperature (and its ±), when the sensor has humidity. */
   envHumidity?: string;
   envMotion?: boolean | null;
+  /** The same answer in words for the header ("Hay alguien" / "Vacío"; "" when the room has no such sensor). */
+  presenceText?: string;
   /** How many light/dimmable tiles are on — gates the header "Lights off" action. */
   lightsOn: number;
 };
@@ -164,6 +170,11 @@ export type DevicesTabState = {
   /** Filter tiles by name/zone substring (uncontrolled input → recompute groups). */
   onFilter: (event: Event) => void;
   onTileClick: (device: Device) => void;
+  onTilePower: (event: Event, device: Device) => void;
+  /** Search / only-on / fold tools: shown once the house is big enough to need finding things. */
+  showTools: boolean;
+  /** The room jump rail: shown once there are more room cards than fit a glance. */
+  showRail: boolean;
   /** Sensor chip tap (room-card sensor row) → the sensor detail overlay. */
   onSensorClick: (event: Event, sensorId: string) => void;
   // One channel-addressed write path (Stage 4c). Handlers take primitives

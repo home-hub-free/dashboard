@@ -41,6 +41,7 @@ import {
 } from "../../../components/time-range-track/time-range-track";
 import { Arm, ArmCondition, Effect, EffectOp, SetAction, Trigger } from "../automations.model";
 import { Channel, deviceChannels } from "../../home/devices/channels";
+import { canonicalEffect } from "../effect-canonical";
 import {
   type SentenceData, actionText, categoryLabel, channelName, effectSentence, guardText,
 } from "./automations-list.service";
@@ -95,6 +96,10 @@ export type CreateAutomationState = {
   valueToSet?: string; // the chosen channel key (auto-picked when there's only one)
   channelKind: "boolean" | "number" | null;
   channelLabel: string;
+  /** The action control must SAY which part of the device it sets («Sonidos para dormir»,
+   *  «Ventilador») — true for every channel except a device's plain on/off (`power`/`value`),
+   *  where «Hacer: Encender / Apagar» already says everything. */
+  channelNamed: boolean;
   channelUnit: string;
   channelMin: number;
   channelMax: number;
@@ -114,6 +119,13 @@ export type CreateAutomationState = {
 
   /** In-flight guard for the Save button (D5) — set by automations-list.ts around the POST. */
   saving?: boolean;
+
+  /** Row id of the EXISTING rule this session is editing (the list's ✎ on a rule with
+   *  several actions or a guard) — Save then replaces that rule in place via /update-effect
+   *  instead of adding a new one. null = authoring a new rule. */
+  editId: number | null;
+  /** The edited rule's on/off state, carried through the replace unchanged. */
+  editEnabled: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -190,6 +202,9 @@ export function destroyCreateAutomationTracks(): void {
 // user (the rest are custom `.toggle-button`s, which correctly re-render from `:class:active`
 // every time since there's no separate browser-native "dirty" value to fight).
 function syncNativeControls(state: CreateAutomationState): void {
+  const sensorSel = document.getElementById("ca-sensor-select") as HTMLSelectElement | null;
+  if (sensorSel) sensorSel.value = state.sensor?.id ?? "null";
+
   const deviceSel = document.getElementById("ca-device-select") as HTMLSelectElement | null;
   if (deviceSel) deviceSel.value = state.device?.id ?? "null";
 
@@ -207,8 +222,12 @@ function syncNativeControls(state: CreateAutomationState): void {
 
 /** The channels an automation may set on a device: every writable non-sensor
  * channel — EXCEPT the voice satellite, whose only automatable channel is the
- * master sleep-sounds toggle (locked decision 4; volume/mic/eco are user settings,
- * and a pre-noise satellite has nothing automatable — SATELLITE_SLEEP_SOUNDS 6.9). */
+ * master sleep-sounds toggle (locked decision 4; volume/mic/eco/flip are things a
+ * person sets on the bocina, not something a rutina should flip behind their back,
+ * and a pre-noise satellite has nothing automatable — SATELLITE_SLEEP_SOUNDS 6.9).
+ * A device with nothing here is never offered as a target (buildTargetOptions), and
+ * the builder always NAMES the channel it sets (`channelNamed`), so a bocina reads
+ * «Sonidos para dormir: Encender / Apagar», never a bare «Encender / Apagar». */
 export function automatableChannels(device: Device): CAChannelOption[] {
   if (device.deviceCategory === "camera") return [];
   let channels: Channel[] = deviceChannels(device).filter((c) => c.writable && c.role !== "sensor" && c.kind !== "enum");
@@ -274,6 +293,7 @@ export function emptyCreateAutomationState(devices: Device[], sensors: Sensor[])
     valueToSet: undefined,
     channelKind: null,
     channelLabel: "",
+    channelNamed: false,
     channelUnit: "",
     channelMin: 0,
     channelMax: 100,
@@ -288,6 +308,8 @@ export function emptyCreateAutomationState(devices: Device[], sensors: Sensor[])
     arms: [],
     editingIndex: null,
     saving: false,
+    editId: null,
+    editEnabled: true,
   };
 }
 
@@ -365,6 +387,7 @@ function applyChannel(state: CreateAutomationState, key: string | undefined): vo
   state.valueToSet = ch?.key;
   state.channelKind = ch?.kind ?? null;
   state.channelLabel = ch?.label ?? "";
+  state.channelNamed = !!ch && ch.key !== "power" && ch.key !== "value";
   state.channelUnit = ch?.unit ?? "";
   state.channelMin = ch?.min ?? 0;
   state.channelMax = ch?.max ?? 100;
@@ -505,6 +528,22 @@ export function computeHint(state: CreateAutomationState): string {
     if (!guardOk) return guardHint(guardType);
   }
   return "";
+}
+
+/** Whether the «Revisar y guardar» section (preview + Save) is shown yet. The builder is
+ *  progressive: until the rule has a trigger AND an action there is nothing to review, so
+ *  the sheet shows only the quiet "what's next" hint and no Save button at all. A trigger
+ *  exists once its kind is chosen (and, for a sensor, the sensor itself); an action exists
+ *  once a device is picked or at least one action is already in the list. From then on the
+ *  section stays put — Save is merely disabled, with the hint, while a detail is missing. */
+export function reviewReady(state: CreateAutomationState): boolean {
+  // Unconditional reads — see the file-section note above.
+  const triggerMode = state.triggerMode;
+  const sensor = state.sensor;
+  const device = state.device;
+  const armsLength = state.arms.length;
+  const hasTrigger = triggerMode === "time" || (triggerMode === "sensor" && !!sensor);
+  return hasTrigger && (!!device || armsLength > 0);
 }
 
 /** Live one-line summary of what Save will do right now — the form's "Review" surface
@@ -788,4 +827,140 @@ export function buildCreateEffect(state: CreateAutomationState): Effect {
   }
   const arms: Arm[] = finalArms.map((a) => ({ when: guardConditions(a), set: armSetAction(a) }));
   return { trigger, arms, enabled: true };
+}
+
+// ---------------------------------------------------------------------------
+// Editing an EXISTING rule in the builder (the list's ✎ on a rule the focused edit sheet
+// can't hold: several actions, or an action with a time/day condition).
+//
+// The builder can only author a subset of what the hub's `trigger + arms` contract allows
+// (no state conditions, no arbitrary day sets, one condition per action…), so "open it
+// pre-filled" is only honest when the pre-filled builder would save back EXACTLY the rule
+// that was opened. `stateFromEffect` therefore proves it: it projects the rule into builder
+// state, runs that state through the very same `buildCreateEffect` Save uses, and compares
+// the canonical forms (effect-canonical.ts — the hub's own identity rule). Any difference →
+// null → the list shows no ✎ for that rule, rather than an editor that would silently
+// rewrite parts of it.
+// ---------------------------------------------------------------------------
+
+const HHMM = /^\d{2}:\d{2}$/;
+const sameDays = (days: number[], want: number[]): boolean =>
+  [...new Set(days.map(Number))].sort((a, b) => a - b).join(",") === want.join(",");
+
+type GuardFields = Pick<CAStagedArm, "guardType" | "timeOp" | "timeFrom" | "timeTo" | "dow">;
+
+/** An action's conditions as the builder's single optional guard — null when they are
+ *  something the builder has no control for. */
+function guardFromConditions(when: ArmCondition[]): GuardFields | null {
+  if (when.length === 0) return { guardType: "none" };
+  if (when.length !== 1) return null;
+  const c = when[0];
+  if (c.kind === "time") {
+    if (!HHMM.test(c.from)) return null;
+    if (c.op === "between") {
+      if (!c.to || !HHMM.test(c.to)) return null;
+      return { guardType: "time", timeOp: "between", timeFrom: c.from, timeTo: c.to };
+    }
+    return { guardType: "time", timeOp: c.op, timeFrom: c.from };
+  }
+  if (c.kind === "dow") {
+    if (sameDays(c.days, [1, 2, 3, 4, 5])) return { guardType: "dow", dow: "weekday" };
+    if (sameDays(c.days, [0, 6])) return { guardType: "dow", dow: "weekend" };
+  }
+  return null;
+}
+
+/** One stored arm as builder arm fields — null when its device is gone, its channel is not
+ *  one a rutina may set, or its conditions don't fit a guard. */
+function armFieldsFrom(arm: Arm, when: ArmCondition[], state: CreateAutomationState): ArmFields | null {
+  const device = state.allTargets.find((o) => o.device.id === arm.set.nodeId)?.device;
+  if (!device) return null;
+  const channel = automatableChannels(device).find((c) => c.key === arm.set.channel);
+  const guard = guardFromConditions(when);
+  if (!channel || !guard) return null;
+  return {
+    device,
+    valueToSet: channel.key,
+    channelKind: channel.kind,
+    channelLabel: channel.label,
+    setTo: arm.set.value,
+    ...guard,
+  };
+}
+
+/** Project a stored rule into pre-filled builder state, or null when the builder cannot
+ *  reproduce it exactly (see the section note). Two shapes:
+ *   - every action goes into the «Acciones» list with the editor left empty (any rule
+ *     whose trigger carries no predicate of its own — the several-actions case);
+ *   - a single action whose conditions restate the trigger's own sensor edge («cuando hay
+ *     alguien…») plus at most one guard is loaded straight into the editor. */
+export function stateFromEffect(effect: Effect, devices: Device[], sensors: Sensor[]): CreateAutomationState | null {
+  if (effect.id == null || !Array.isArray(effect.arms) || !effect.arms.length) return null;
+  const state = emptyCreateAutomationState(devices, sensors);
+  state.editId = effect.id;
+  state.editEnabled = effect.enabled !== false;
+
+  const t = effect.trigger;
+  if (t.source === "time") {
+    if (!HHMM.test(t.at)) return null;
+    state.triggerMode = "time";
+    state.time = t.at;
+  } else {
+    const sensor = sensors.find((s) => s.id === t.nodeId);
+    if (!sensor) return null;
+    state.triggerMode = "sensor";
+    state.sensor = sensor;
+  }
+
+  const data = sentenceData(state);
+  const staged = effect.arms.map((arm) => armFieldsFrom(arm, arm.when, state));
+  if (staged.every((a): a is ArmFields => !!a)) {
+    state.arms = (staged as ArmFields[]).map((a) => ({ ...a, label: armLabel(a, data) }));
+  } else if (effect.arms.length === 1 && t.source === "sensor" && state.sensor) {
+    const arm = effect.arms[0];
+    const isEdge = (c: ArmCondition): c is Extract<ArmCondition, { kind: "sensor" }> =>
+      c.kind === "sensor" && c.nodeId === t.nodeId && c.channel === t.channel;
+    const edge = arm.when.find(isEdge);
+    const fields = edge ? armFieldsFrom(arm, arm.when.filter((c) => c !== edge), state) : null;
+    if (!edge || !fields) return null;
+    if (state.sensor.type === "boolean") {
+      if (typeof edge.value !== "boolean") return null;
+      state.sensorBool = edge.value;
+    } else {
+      state.valueToCheck = t.channel === "temperature" ? "temp" : t.channel === "humidity" ? "humidity" : null;
+      state.comparison = edge.op === "lt" ? "lower-than" : "higher-than";
+      state.threshold = String(edge.value);
+    }
+    state.device = fields.device;
+    state.channelOptions = automatableChannels(fields.device);
+    applyChannel(state, fields.valueToSet);
+    state.setTo = fields.setTo;
+    state.guardType = fields.guardType;
+    state.timeOp = fields.timeOp ?? null;
+    if (fields.timeFrom) state.timeFrom = fields.timeFrom;
+    if (fields.timeTo) state.timeTo = fields.timeTo;
+    state.dow = fields.dow ?? null;
+  } else {
+    return null;
+  }
+
+  // The proof: what Save would post right now IS the rule that was opened.
+  try {
+    if (computeHint(state)) return null;
+    if (canonicalEffect(buildCreateEffect(state)) !== canonicalEffect(effect)) return null;
+  } catch {
+    return null;
+  }
+  return state;
+}
+
+/** After the pre-filled builder is on screen: push the pre-filled values into the native
+ *  controls bindrjs can't pre-select (the sensor/device <select>s, the number inputs — see
+ *  syncNativeControls) and mount the time tracks the pre-filled state already calls for.
+ *  `state` must be the LIVE overlay data (getOverlayData()), not the object handed to
+ *  openOverlay — the overlay binds a plain clone. */
+export function hydratePrefilledBuilder(state: CreateAutomationState): void {
+  syncNativeControls(state);
+  if (state.triggerMode === "time") mountWhenTrack(state);
+  if (state.device && state.guardType === "time" && state.timeOp) mountGuardTrack(state);
 }

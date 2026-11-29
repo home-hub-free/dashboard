@@ -1,15 +1,15 @@
 <div id="create-automation" class="edit-container">
     <div class="overlay-header">
         <span class="oh-icon"><i class="iconoir-flash"></i></span>
-        <span class="oh-title">Nueva rutina</span>
+        <span class="oh-title">${this.data.editId !== null ? 'Editar rutina' : 'Nueva rutina'}</span>
     </div>
 
-    <!-- 1 · WHEN — the trigger. A time trigger needs only a time; a sensor trigger also asks
+    <!-- WHEN — the trigger. A time trigger needs only a time; a sensor trigger also asks
          for the sensor's own predicate WHILE the rule might still end up single-arm (once an
          action is staged via "Add another action", the predicate stops applying — a staged
          multi-arm rule branches by guard alone, not by the trigger's own value). -->
     <div class="ca-section">
-        <p class="section-title">1 · Cuando</p>
+        <p class="section-title">Cuando</p>
 
         <div class="form-group">
             <label>Se activa con</label>
@@ -26,7 +26,7 @@
 
         <div class="form-group" :if="this.data.triggerMode === 'sensor'">
             <label>Sensor</label>
-            <select class="dropdown" :oninput="this.actions.setSensor(event.target.value, this.data)">
+            <select id="ca-sensor-select" class="dropdown" :oninput="this.actions.setSensor(event.target.value, this.data)">
                 <option value="null">Elige un sensor…</option>
                 <option :foreach="opt in this.data.sensorOptions" :key="opt.sensor.id" :value="opt.sensor.id">${opt.label}</option>
             </select>
@@ -66,10 +66,11 @@
         </div>
     </div>
 
-    <!-- 2 · DO — the action. Target list is actuatable-only (D4): cameras and voice
-         satellites are excluded and never appear here. -->
+    <!-- DO — the action. Target list is actuatable-only (D4): a device appears only if
+         it has something a rutina can set (automatableChannels) — cameras never do; a
+         bocina only offers its sleep sounds. -->
     <div class="ca-section" :if="this.data.triggerMode">
-        <p class="section-title">2 · Hacer</p>
+        <p class="section-title">Hacer</p>
 
         <div class="form-group">
             <label>Dispositivo</label>
@@ -91,7 +92,9 @@
              channel projection (channels.ts), so a custom-built device that declares
              its own channels gets a working action form with zero code here. One
              channel is auto-picked; several (cooler fan / water / target) show a
-             picker; the control follows the channel's kind. -->
+             picker and NOTHING else until one is chosen; the control follows the
+             channel's kind and names the channel it sets («Ventilador», «Sonidos para
+             dormir») — only a plain on/off device keeps the bare «Hacer». -->
         <div :if="this.data.device">
             <div class="form-group" :if="this.data.channelOptions.length > 1">
                 <label>Qué controlar</label>
@@ -107,7 +110,7 @@
             </div>
 
             <div class="form-group" :if="this.data.channelKind === 'boolean'">
-                <label>Hacer</label>
+                <label>${this.data.channelNamed ? this.data.channelLabel : 'Hacer'}</label>
                 <div class="toggle-group">
                     <button class="toggle-button" :class:active="this.data.setTo === true" :onclick="this.actions.setBool(true, this.data)">Encender</button>
                     <button class="toggle-button" :class:active="this.data.setTo === false" :onclick="this.actions.setBool(false, this.data)">Apagar</button>
@@ -124,9 +127,9 @@
         </div>
     </div>
 
-    <!-- 3 · ONLY WHEN — optional guard on the arm currently being composed. -->
+    <!-- ONLY WHEN — optional guard on the arm currently being composed. -->
     <div class="device-setting ca-guard" :if="this.data.device">
-        <p class="section-title">3 · Solo si <span class="ca-optional">(opcional)</span></p>
+        <p class="section-title">Solo si <span class="ca-optional">(opcional)</span></p>
         <div class="toggle-group">
             <button class="toggle-button" :class:active="this.data.guardType === 'none'" :onclick="this.actions.setGuardType('none', this.data)">Siempre</button>
             <button class="toggle-button" :class:active="this.data.guardType === 'time'" :onclick="this.actions.setGuardType('time', this.data)">A cierta hora</button>
@@ -169,10 +172,13 @@
         <button class="btn-quiet" :if="this.data.editingIndex !== null" :onclick="this.actions.cancelArmEdit(this.data)">Cancelar</button>
     </div>
 
-    <!-- 4 · REVIEW & SAVE — a live one-line preview when ready; an inline hint (Save
-         disabled) otherwise. Never a toast for this — 5.2/D9/D10. -->
-    <div class="ca-section ca-save-section">
-        <p class="section-title">4 · Revisar y guardar</p>
+    <!-- REVIEW & SAVE — appears only once the rule has a trigger AND an action
+         (reviewReady). Until then: one quiet line saying what to choose next, no title,
+         no Save button. Once shown: a live one-line preview when the rule is complete; an
+         inline hint (Save disabled) while a detail is missing. Never a toast — 5.2/D9/D10. -->
+    <p class="ca-next" :if="!this.actions.reviewReady(this.data)">${this.actions.computeHint(this.data)}</p>
+    <div class="ca-section ca-save-section" :if="this.actions.reviewReady(this.data)">
+        <p class="section-title">Revisar y guardar</p>
         <p class="ca-preview" :if="!this.actions.computeHint(this.data)">${this.actions.computePreview(this.data)}</p>
         <p class="ca-hint" :if="this.actions.computeHint(this.data)">${this.actions.computeHint(this.data)}</p>
         <button
@@ -180,7 +186,7 @@
             :class:busy="this.data.saving || !!this.actions.computeHint(this.data)"
             :onclick="this.actions.save(this.data)"
         >
-            <span :if="!this.data.saving">Guardar rutina</span>
+            <span :if="!this.data.saving">${this.data.editId !== null ? 'Guardar cambios' : 'Guardar rutina'}</span>
             <span :if="this.data.saving">Guardando…</span>
         </button>
     </div>

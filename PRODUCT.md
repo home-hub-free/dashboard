@@ -1,9 +1,9 @@
 ---
 title: Product — Home Hub Dashboard
-summary: The dashboard's product/brand brief — audience (wall-first household), purpose (disappear into the house), local/private/AI-native positioning, the "Vesper" personality, and design/a11y principles.
+summary: The dashboard's product/brand brief — audience (the household, phone-first), purpose (disappear into the house), local/private/AI-native positioning, the "Vesper" personality, and design/a11y principles.
 status: LIVE
 owner: dashboard
-updated: 2026-07-11
+updated: 2026-11-29
 tags: [dashboard, product, brand]
 ---
 
@@ -19,11 +19,11 @@ web
 
 ## Users
 
-The whole household, wall-first. Primary: family members glancing at or tapping the wall-mounted touch panel in passing — often from across a room, often in low light, usually mid-task (leaving the house, settling in for the evening). Phones are the secondary surface, same app, thumb-reach bottom nav. Guests occasionally use the panel. The builder (David) also maintains the system, but the dashboard is designed for the non-builders: nobody should need to understand the stack to use it.
+The whole household, on their phones (the app is installed to the home screen) and on a laptop. There is **no wall panel** (David, 2026-11-29); the earlier "wall-first" premise is retired. Primary: family members opening it mid-task — leaving the house, settling in for the evening — and Olivia, who reads Spanish, not English. Guests occasionally get handed a phone. The builder (David) also maintains the system, but the dashboard is designed for the non-builders: nobody should need to understand the stack to use it.
 
 ## Product Purpose
 
-The single front door to a self-hosted home automation stack: live device control (lights, blinds, doors, evaporative cooler, cameras), sensor state, automation rules, and the household's AI assistant — all running on hardware in the house. Success is the dashboard **disappearing into the house**: lights, climate, and the agent just work; the panel is glanced at, not operated, and nobody thinks about the software behind it.
+The single front door to a self-hosted home automation stack: live device control (lights, blinds, doors, evaporative cooler, cameras), sensor state, automation rules, and the household's AI assistant — all running on hardware in the house. Success is the dashboard **disappearing into the house**: lights, climate, and the agent just work; the app is glanced at, not operated, and nobody thinks about the software behind it.
 
 ## Positioning
 

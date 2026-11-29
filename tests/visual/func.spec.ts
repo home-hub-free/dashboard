@@ -19,14 +19,21 @@ test.describe("functionality intact", () => {
     await page.goto("/");
     await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
 
-    // First tile is the Ceiling light; tapping the tile is the one-tap toggle.
+    // First tile is the Ceiling light. Its power switch is the one-tap toggle (the
+    // tile body opens the sheet — asserted right below).
     const [req] = await Promise.all([
       page.waitForRequest((r) => r.url().includes("/api/device-update") && r.method() === "POST"),
-      page.locator("#devices .device-tile").first().click(),
+      page.locator("#devices .device-tile").first().locator(".tile-switch").click(),
     ]);
     const body = req.postDataJSON();
     expect(body.id).toBe("dev-ceiling");
     expect(body).toHaveProperty("channel");
+    // One tap rule: the tile body never writes — it opens the device's sheet, which
+    // closes again with its own button and with Escape.
+    await page.locator("#devices .device-tile").first().locator(".tile-body").click();
+    await expect(page.locator(".edit-container .oh-title")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(".overlay-modal-content")).toHaveCount(0);
     expect(errors, "no uncaught JS errors").toEqual([]);
   });
 
@@ -148,11 +155,13 @@ test.describe("functionality intact", () => {
     // The ✎ on a simple single-arm rule opens the focused edit surface (not the cascading form).
     await page.locator(".effect-row .effect-edit").first().click();
     await expect(page.locator("#edit-automation")).toBeVisible();
+    // It is a styled sheet like the others: the shared column + header block.
+    await expect(page.locator("#edit-automation.edit-container .overlay-header .oh-title")).toHaveText("Editar rutina");
 
     // Saving posts the rebuilt rule to /update-effect (id preserved → in-place replace).
     const [req] = await Promise.all([
       page.waitForRequest((r) => r.url().includes("/api/update-effect") && r.method() === "POST"),
-      page.locator("#edit-automation .edit-save").click(),
+      page.locator("#edit-automation button.btn-primary", { hasText: "Guardar cambios" }).click(),
     ]);
     const body = req.postDataJSON();
     expect(body).toHaveProperty("id");

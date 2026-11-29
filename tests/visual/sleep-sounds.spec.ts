@@ -24,8 +24,10 @@ test.describe("sleep sounds", () => {
 
     await sat.locator(".tile-edit.iconoir-more-horiz").click();
     const overlay = page.locator(".edit-container");
-    const section = overlay.locator(".device-setting", { has: page.locator(".section-title", { hasText: "Sonidos para dormir" }) });
-    await expect(section).toBeVisible();
+    // Sleep sounds is its own fold (13 rows): the speaker sheet opens on volume + mic.
+    const section = overlay.locator("details.overlay-advanced", { has: page.locator("summary", { hasText: "Sonidos para dormir" }) });
+    await section.locator("summary").click();
+    await expect(section.locator(".noise-list")).toBeVisible();
 
     // 6 layer rows, each with a real label — never the string "undefined" (M4:
     // the labels live in noiseRows, decorated BESIDE data.value).

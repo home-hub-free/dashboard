@@ -33,6 +33,10 @@ const CAMERAS = "_cameras";
 const PINNED = "_pinned";
 // Which groups start collapsed when the user has no saved preference. Cameras default
 // to collapsed so Home opens without N live MJPEG streams running (perf + scroll).
+/** The board grows its finding tools with the house: search / only-on / fold from
+ * this many devices, the room jump rail from more than this many cards. */
+const TOOLS_AT = 12;
+const RAIL_AT = 6;
 const DEFAULT_COLLAPSED = new Set<string>([CAMERAS]);
 const COLLAPSE_KEY = "homeDeviceGroupCollapse";
 
@@ -227,6 +231,14 @@ function decorateDevice(device: Device): Device {
     ?? TILE_ICON_OFF[device.deviceCategory]
     ?? genericIcon(device, actuators));
   put("status", computeStatus(device, actuators));
+  // A power switch on the tile for the on/off-able things: one actuator, and the
+  // dashboard (not the device) owns its value — blinds position, the cooler's two
+  // chips and the printer have their own controls.
+  put(
+    "hasPower",
+    soleActuator && !actuators[0].precision &&
+      !["evap-cooler", "printer", "camera", "blinds", "voice-satellite"].includes(device.deviceCategory),
+  );
   return device;
 }
 
@@ -451,10 +463,58 @@ function groupSummary(kind: DeviceGroup["kind"], devices: Device[]): string {
   if (kind === "cameras") {
     return `${devices.length} cámara${devices.length === 1 ? "" : "s"}`;
   }
+  // The room says what a person would say: how many LIGHTS are on (a printing
+  // printer or a running fan is not "on" in that sense — its own tile says so).
   // Nothing on = nothing to say: the header stays quiet.
-  const on = devices.filter((d) => d.isOn).length;
+  const on = countLightsOn(devices);
   if (on === 0) return "";
-  return on === 1 ? "1 encendida" : `${on} encendidas`;
+  return on === 1 ? "1 luz encendida" : `${on} luces encendidas`;
+}
+
+/** What kind of thing a tile is, in one word — its title when the name alone
+ * would not tell it apart (the house has a light, a speaker and a sensor all
+ * named after their room). */
+const KIND_WORD: { [category: string]: string } = {
+  light: "Luz",
+  "dimmable-light": "Luz",
+  "voice-satellite": "Bocina",
+  "evap-cooler": "Aire",
+  blinds: "Persiana",
+  door: "Puerta",
+  camera: "Cámara",
+  printer: "Impresora",
+};
+const SENSOR_KIND_WORD: { [kind: string]: string } = {
+  presence: "Presencia",
+  motion: "Movimiento",
+  "temp/humidity": "Clima",
+};
+
+/** Titles for one card: a device named like its room (or like a sibling in the
+ * same card) is titled by its kind — "Luz", "Bocina" — and anything with a name
+ * of its own keeps it. In the pinned strip the room is appended instead, since
+ * the card no longer says where the thing is. */
+function titleTiles(devices: Device[], room: string, pinned = false): void {
+  const norm = (x?: string) => (x || "").trim().toLowerCase();
+  const counts = new Map<string, number>();
+  devices.forEach((d) => counts.set(norm(d.name), (counts.get(norm(d.name)) || 0) + 1));
+  for (const d of devices) {
+    const kind = KIND_WORD[d.deviceCategory];
+    const own = pinned ? norm(d.zone) : norm(room);
+    const ambiguous = !!kind && (norm(d.name) === own || (counts.get(norm(d.name)) || 0) > 1);
+    const title = ambiguous ? (pinned && d.zone ? `${kind} · ${roomLabel(d.zone)}` : kind) : d.name;
+    if (d.title !== title) d.title = title;
+  }
+}
+
+/** A sensor chip's label inside its room's card: its own name, or the kind of
+ * sensor when the name only repeats the room's. */
+function labelSensors(sensors: Sensor[], room: string): void {
+  const norm = (x?: string) => (x || "").trim().toLowerCase();
+  for (const s of sensors) {
+    const label = norm(s.name) === norm(room) ? SENSOR_KIND_WORD[s.sensorType] || s.name : s.name;
+    if (s.chipLabel !== label) s.chipLabel = label;
+  }
 }
 
 /** How many light/dimmable tiles in the list are on — gates "Lights off". */
@@ -564,6 +624,7 @@ function buildGroups(
     .map((id) => devices.find((d) => d.id === id))
     .filter((d): d is Device => !!d && match(d));
   if (pinned.length) {
+    titleTiles(pinned, "", true);
     groups.push({
       key: PINNED,
       label: "Fijados",
@@ -581,6 +642,8 @@ function buildGroups(
     // Same scan order in every room (lights → blinds → doors → climate →
     // speakers → cameras) — findability comes from the pattern repeating.
     const list = sortTiles(byZone.get(zone) ?? []);
+    titleTiles(list, zone === UNASSIGNED ? "" : zone);
+    labelSensors(sensorsByZone.get(zone) ?? [], zone === UNASSIGNED ? "" : zone);
     const env = zone === UNASSIGNED ? { reading: undefined, acc: undefined, humidity: undefined, motion: null } : zoneEnv(sensors, zone);
     groups.push({
       key: zone,
@@ -594,11 +657,13 @@ function buildGroups(
       envAcc: env.acc,
       envHumidity: env.humidity,
       envMotion: env.motion,
+      presenceText: env.motion === null ? "" : env.motion ? "Hay alguien" : "Vacío",
       lightsOn: countLightsOn(list),
     });
   }
 
   if (cams.length) {
+    cams.forEach((c) => { if (c.title !== c.name) c.title = c.name; });
     groups.push({
       key: CAMERAS,
       label: "Cámaras",
@@ -699,12 +764,23 @@ class DevicesTabClass extends Component<DevicesTabState> {
   private assignGroups() {
     try {
       this.bind.groups = this.groups();
+      // Finding-tools appear when there is something to find: a small house is just
+      // its room cards. (They stay while a filter is active so it can be cleared.)
+      const tools = (this.bind.devices?.length ?? 0) >= TOOLS_AT || this.onlyOn || !!this.filterText || this.bind.searchOpen;
+      const rail = tools || (this.bind.groups?.length ?? 0) > RAIL_AT;
+      if (this.bind.showTools !== tools) this.bind.showTools = tools;
+      if (this.bind.showRail !== rail) this.bind.showRail = rail;
     } catch (err) {
       console.warn("devices: groups rebind threw (bindrjs keyed-list shrink) — retrying", err);
     }
   }
 
   mount() {
+    // A second mount without an unmount (the view's `ready` can fire after a quick
+    // navigation already replaced it) used to orphan the first store subscription:
+    // it then ran against a dropped Bind on every resync and threw
+    // "mount() has not been called", aborting the sync for the whole app.
+    if (this.mounted) this.unmount();
     // ONE decorated clone set feeds both the flat list and the groups — the
     // store's own objects never enter the bind (audit D1).
     const initial = (store.get("devices") || []).map((d) => decorateDevice(plainData(d)));
@@ -724,6 +800,8 @@ class DevicesTabClass extends Component<DevicesTabState> {
           getPins(),
         ),
         hasDevices: initial.length > 0,
+        showTools: initial.length >= TOOLS_AT,
+        showRail: initial.length >= TOOLS_AT,
         // Skeleton plates until the first full resync settles (sync:done) — a
         // fresh boot has an empty store and we must not flash "no devices".
         loading: initial.length === 0,
@@ -807,25 +885,28 @@ class DevicesTabClass extends Component<DevicesTabState> {
           this.setGroups();
         },
 
-        // The whole tile is the switch for single-actuator devices.
+        // ONE rule for every tile: tapping the tile OPENS it (a camera opens its
+        // live view, everything else its sheet). Whatever acts immediately is a
+        // visible control ON the tile — the power switch, the cooler's chips, the
+        // mic chip, a slider — never the tile body. (Before, the same tap toggled a
+        // light, did nothing on the cooler and opened a sheet on the printer.)
         onTileClick: (device: Device) => {
           const cat = device.deviceCategory;
           if (cat === "camera") {
-            // Watching is the primary action — fullscreen live lightbox. Config
-            // moved behind the ⋯ on the cam label (onCamEdit).
             openCameraLive({ target: this.tileEl(device.id) }, device);
             return;
           }
-          if (cat === "blinds") {
-            this.devicesService.editClick({ target: this.tileEl(device.id) }, device);
-            return;
-          }
-          if (cat === "evap-cooler") return; // controlled via its chips/stepper
           if (cat === "printer") {
-            // The printer's tile is a glance; everything else is in its sheet.
             openPrinterSheet({ target: this.tileEl(device.id) }, device, this.devicesService.sheetSettings(device));
             return;
           }
+          this.devicesService.editClick({ target: this.tileEl(device.id) }, device);
+        },
+
+        // The tile's power switch: on/off for the device's one actuator. A dimmable
+        // light comes back at the level it had (or full the first time).
+        onTilePower: (event: Event, device: Device) => {
+          event.stopPropagation();
           const primary = (device.channels || []).find((c) => c.role === "actuator");
           if (!primary) return;
           if (primary.kind === "boolean") {
@@ -1037,6 +1118,8 @@ class DevicesTabClass extends Component<DevicesTabState> {
       if (g.envAcc !== env.acc) g.envAcc = env.acc;
       if (g.envHumidity !== env.humidity) g.envHumidity = env.humidity;
       if (g.envMotion !== env.motion) g.envMotion = env.motion;
+      const presence = env.motion === null ? "" : env.motion ? "Hay alguien" : "Vacío";
+      if (g.presenceText !== presence) g.presenceText = presence;
     });
   }
 

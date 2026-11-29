@@ -547,3 +547,15 @@ Full list in `DESIGN.md` §7. The three that matter when writing markup:
 - **Don't** add drop shadows to resting tiles/panels ("to match the glow").
 - **Don't** use `!important`; fix the scoping instead.
 - **Don't** re-declare keyframes per component — they're in `ui/base.scss`.
+
+## Added 2026-11-29 (UI follow-up to the audit)
+
+- **`.sheet-close`** — the round close button every detail sheet gets (rendered by `overlay-modal`, not by the sheet's template); Escape closes too. Hidden on the camera lightbox, which has its own.
+- **`.tile-switch`** (`.switch.tile-switch`) — the power switch on a device tile (`device.hasPower`). The tile body opens the sheet; only visible controls act.
+- **`.toggle-button.sheet-step` + `.sheet-step-value`** — a ± stepper inside a sheet: outlined keys (actions), mono value. A filled `.toggle-button.active` always means "selected".
+- **`.room-confirm`** — the inline "¿Quitar este cuarto?" row in Settings → Cuartos (same idea as `.effect-confirm`).
+- **`.hs-today`** — the house bar's one line from the agenda.
+- **`.zone-presence`** — the folded room card's presence in words.
+- **Time-range track** — the track reserves room above its rail for the value bubble; two bubbles that would collide merge into one («08:00 – 09:00»).
+- **Folds in sheets** — `details.overlay-advanced > summary` + `.disclosure-body` («Ajustes del dispositivo», «Sonidos para dormir», «Calibración y diagnóstico»).
+

@@ -1,11 +1,12 @@
 <!-- ROOM RAIL — the board's signature: switch-plate room tabs with live lamps.
      One tap jumps to (and expands) that room's section: the findability path on
      a wall panel or phone — no typing. The trailing key reveals the text filter. -->
-<nav class="room-rail" :if="this.hasDevices">
+<nav class="room-rail" :if="this.hasDevices && this.showRail">
     <!-- Board controls lead the rail so they're reachable without scrolling a
          long room list on a phone: search, "On only", fold/unfold every room. -->
     <button
         class="rail-chip rail-tool rail-search"
+        :if="this.showTools"
         :class:active="this.searchOpen"
         :onclick="this.toggleSearch()"
         title="Buscar dispositivos por nombre"
@@ -14,6 +15,7 @@
     </button>
     <button
         class="rail-chip rail-tool rail-onlyon"
+        :if="this.showTools"
         :class:active="this.onlyOn"
         :onclick="this.toggleOnlyOn()"
         title="Ver solo lo que está encendido"
@@ -22,6 +24,7 @@
     </button>
     <button
         class="rail-chip rail-tool rail-fold"
+        :if="this.showTools"
         :class:active="this.allFolded"
         :onclick="this.toggleFoldAll()"
         title="Contraer o expandir todos los cuartos"
@@ -29,7 +32,7 @@
         <i class="iconoir-compress-lines" :if="!this.allFolded"></i>
         <i class="iconoir-expand-lines" :if="this.allFolded"></i>
     </button>
-    <span class="rail-sep"></span>
+    <span class="rail-sep" :if="this.showTools"></span>
     <button
         class="rail-chip"
         :foreach="group in this.groups"
@@ -76,7 +79,7 @@
             <i class="zone-caret iconoir-nav-arrow-down"></i>
             <span class="zone-name">${group.label}</span>
             <span class="zone-env" :if="group.envReading">${group.envReading}<span class="acc" :if="group.envAcc">${group.envAcc}</span>${group.envHumidity || ''}</span>
-            <span class="zone-motion" :if="group.envMotion !== null && group.envMotion !== undefined" :class:on="group.envMotion" title="Presencia en este cuarto"></span>
+            <span class="zone-presence" :class:on="group.envMotion" :class:shown="group.presenceText">${group.presenceText}</span>
             <span class="zone-summary">${group.summary}</span>
         </button>
         <button
@@ -87,6 +90,40 @@
         >
             <i class="iconoir-light-bulb-off"></i> Apagar
         </button>
+    </div>
+
+    <!-- The room's state comes first: its sensor chips sit right under the name
+         ("Presencia · Hay alguien", the climate reading), then its devices. Tap = the
+         sensor's sheet. A chip is labelled by KIND when the sensor is just named after
+         the room. -->
+    <div class="zone-sensors" :if="!group.collapsed && group.sensors.length">
+        <div
+            class="sensor-chip"
+            :foreach="sensor in group.sensors"
+            :key="sensor.id"
+            :id="'chip-' + sensor.id"
+            :class:active="sensor.value === true"
+            :onmouseup="this.onSensorClick(event, sensor.id)"
+            oncontextmenu="return false;"
+        >
+            <div class="chip-head">
+                <i :class="sensor.icon"></i>
+                <span class="chip-name">${sensor.chipLabel}</span>
+            </div>
+            <div :if="sensor.chipKind === 'boolean'" class="chip-reading">
+                <span class="dot" :class:on="sensor.value"></span>
+                ${sensor.boolText}
+            </div>
+            <!-- A custom sensor (soil moisture, tank level…): one reading with the
+                 unit the hub forwarded — never the temp/humidity markup. -->
+            <div :if="sensor.chipKind === 'generic'" class="chip-reading">
+                <span class="metric">${sensor.reading}</span>
+            </div>
+            <div :if="sensor.chipKind === 'th'" class="chip-reading th">
+                <span class="metric"><i class="iconoir-temperature-high"></i> ${sensor.value.temperature}<span class="acc" :if="sensor.accText">${sensor.accText}</span></span>
+                <span class="metric"><i class="iconoir-droplet"></i> ${sensor.value.humidity}</span>
+            </div>
+        </div>
     </div>
 
     <section class="device-grid zone-body" :if="!group.collapsed && group.devices.length">
@@ -216,11 +253,21 @@
             <div class="tile-inner" :if="device.deviceCategory !== 'camera'">
                 <div class="tile-top">
                     <span class="tile-icon"><i :class="device.icon"></i></span>
+                    <!-- The one control that acts at a tap: on/off. The tile itself opens the sheet. -->
+                    <button
+                        class="switch tile-switch"
+                        :if="device.hasPower"
+                        :class:on="device.isOn"
+                        :aria-label="(device.isOn ? 'Apagar ' : 'Encender ') + device.title"
+                        :onclick="this.onTilePower(event, device)"
+                    >
+                        <span class="knob"></span>
+                    </button>
                     <i class="tile-edit iconoir-more-horiz" :onclick="this.onEditClick(event, device)"></i>
                 </div>
 
                 <div class="tile-body">
-                    <div class="tile-name">${device.name}</div>
+                    <div class="tile-name">${device.title}</div>
                     <div class="tile-meta">
                         <span class="tile-status" :if="device.status">${device.status}</span>
                         <span class="tile-lock" :if="device.manual" title="Manual: ignora las rutinas hasta que lo regreses a Automático">
@@ -272,37 +319,6 @@
         </div>
     </section>
 
-    <!-- The room's own instruments — sensor chips live IN the room card (tap =
-         the sensor detail sheet: rename, zone, calibration, radar debug). -->
-    <div class="zone-sensors" :if="!group.collapsed && group.sensors.length">
-        <div
-            class="sensor-chip"
-            :foreach="sensor in group.sensors"
-            :key="sensor.id"
-            :id="'chip-' + sensor.id"
-            :class:active="sensor.value === true"
-            :onmouseup="this.onSensorClick(event, sensor.id)"
-            oncontextmenu="return false;"
-        >
-            <div class="chip-head">
-                <i :class="sensor.icon"></i>
-                <span class="chip-name">${sensor.name}</span>
-            </div>
-            <div :if="sensor.chipKind === 'boolean'" class="chip-reading">
-                <span class="dot" :class:on="sensor.value"></span>
-                ${sensor.boolText}
-            </div>
-            <!-- A custom sensor (soil moisture, tank level…): one reading with the
-                 unit the hub forwarded — never the temp/humidity markup. -->
-            <div :if="sensor.chipKind === 'generic'" class="chip-reading">
-                <span class="metric">${sensor.reading}</span>
-            </div>
-            <div :if="sensor.chipKind === 'th'" class="chip-reading th">
-                <span class="metric"><i class="iconoir-temperature-high"></i> ${sensor.value.temperature}<span class="acc" :if="sensor.accText">${sensor.accText}</span></span>
-                <span class="metric"><i class="iconoir-droplet"></i> ${sensor.value.humidity}</span>
-            </div>
-        </div>
-    </div>
 </div>
 </div>
 

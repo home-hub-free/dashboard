@@ -45,6 +45,37 @@
     background-color: var(--color-surface);
   }
 
+  // The sheet's close button: one fixed corner on every sheet (a round quiet plate,
+  // 44px target). Hidden while the sheet animates and on the camera lightbox, which
+  // carries its own close in its top bar.
+  .sheet-close {
+    position: absolute;
+    z-index: 2;
+    width: var(--tap-target-min);
+    height: var(--tap-target-min);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+    background: var(--color-surface-secondary);
+    color: var(--color-text-secondary);
+    font-size: 1.15rem;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--color-text-primary);
+      border-color: var(--color-primary);
+    }
+  }
+
+  &.opening .sheet-close,
+  &.closing .sheet-close,
+  &:has(.cam-live) .sheet-close {
+    display: none;
+  }
+
   .content.opening {
     background-color: var(--color-surface);
     transition:
@@ -238,6 +269,24 @@
     &:active {
       transform: scale(0.97);
     }
+  }
+
+  // A ± stepper inside a sheet: the two keys are ACTIONS, so they are outlined —
+  // a filled key is reserved for "this option is the selected one" (DESIGN §2/§4).
+  .toggle-button.sheet-step {
+    flex: 0 0 4.5rem;
+    background: transparent;
+    color: var(--color-primary-light);
+    border: 1px solid var(--color-primary);
+    font-size: 1.2rem;
+  }
+
+  .sheet-step-value {
+    flex: 1;
+    text-align: center;
+    font-family: var(--font-family-data);
+    font-size: 1.35rem;
+    color: var(--color-text-primary);
   }
 
   // Grouped sub-settings sit on a recessed surface.

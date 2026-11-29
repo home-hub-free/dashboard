@@ -4,6 +4,8 @@ import { showToaster } from "../../../components/popup-message/popup-message";
 import { getWeather, setServerChannel, Weather } from "../../../utils/server-handler";
 import { Device } from "../devices/devices.model";
 import { deviceChannels } from "../devices/channels";
+import { bus } from "../../../core/bus";
+import { fetchAgenda, dateKey } from "../../agenda/agenda.service";
 import template from "./status.html?raw";
 import { HomeStatusState } from "./status.model";
 
@@ -70,8 +72,14 @@ class HomeStatusClass extends Component<HomeStatusState> {
   private dayTimer?: number;
   private weatherTimer?: number;
   private unsubscribeDevices?: () => void;
+  private unsubscribeAgenda?: () => void;
 
   mount() {
+    // A second mount without an unmount (the view's `ready` can fire after a quick
+    // navigation already replaced it) used to orphan the first store subscription:
+    // it then ran against a dropped Bind on every resync and threw
+    // "mount() has not been called", aborting the sync for the whole app.
+    if (this.mounted) this.unmount();
     this.createBind({
       id: "home-status",
       template,
@@ -84,7 +92,10 @@ class HomeStatusClass extends Component<HomeStatusState> {
     // Date changes slowly; a 5-min tick is plenty to roll past midnight.
     this.dayTimer = window.setInterval(() => {
       this.bind.date = dateLabel();
+      this.refreshToday();
     }, 5 * 60 * 1000);
+    this.refreshToday();
+    this.unsubscribeAgenda = bus.on("agenda:changed", () => this.refreshToday());
 
     this.applyLights(store.get("devices") || []);
     this.unsubscribeDevices = store.subscribe("devices", (devices) => this.applyLights(devices));
@@ -98,12 +109,14 @@ class HomeStatusClass extends Component<HomeStatusState> {
     if (this.dayTimer) window.clearInterval(this.dayTimer);
     if (this.weatherTimer) window.clearInterval(this.weatherTimer);
     this.unsubscribeDevices?.();
+    this.unsubscribeAgenda?.();
     super.unmount();
   }
 
   private baseState(): Omit<HomeStatusState, "onAllLightsOff"> {
     return {
       date: dateLabel(),
+      today: "",
       hasWeather: false,
       weatherIcon: "iconoir-cloud",
       temp: "—",
@@ -114,7 +127,30 @@ class HomeStatusClass extends Component<HomeStatusState> {
     };
   }
 
+  /** The next agenda entry still ahead today, as one quiet line. Entries that already
+   * started drop off; an all-day entry stays all day. A failed read just leaves the
+   * line as it was (the agenda is a nicety here, never a blocker). */
+  private async refreshToday() {
+    try {
+      const now = new Date();
+      const key = dateKey(now);
+      const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const items = (await fetchAgenda(key, key))
+        .filter((i) => i.status !== "cancelled" && i.start.slice(0, 10) === key)
+        .filter((i) => i.all_day || i.start.length <= 10 || i.start.slice(11, 16) >= hhmm)
+        .sort((a, b) => a.start.localeCompare(b.start));
+      if (!this.mounted) return;
+      const next = items[0];
+      const more = items.length > 1 ? ` · y ${items.length - 1} más` : "";
+      const line = !next ? "" : next.all_day || next.start.length <= 10 ? `Hoy: ${next.title}${more}` : `Hoy ${next.start.slice(11, 16)} · ${next.title}${more}`;
+      if (this.bind.today !== line) this.bind.today = line;
+    } catch {
+      /* keep the last line */
+    }
+  }
+
   private applyLights(devices: Device[]) {
+    if (!this.mounted) return;
     const n = litLights(devices).length;
     this.bind.lightsOn = n;
     this.bind.lightsLabel = n === 0 ? "Todas las luces apagadas" : n === 1 ? "1 luz encendida" : `${n} luces encendidas`;

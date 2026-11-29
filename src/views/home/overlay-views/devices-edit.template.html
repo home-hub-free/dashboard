@@ -6,49 +6,7 @@
                  category, including custom ones the dashboard has never seen. -->
             <i :class="this.data.icon"></i>
         </span>
-        <span class="oh-title">${this.data.name}</span>
-    </div>
-
-    <!-- Pin to top: this member's shortcut strip on Home (stored per-login) -->
-    <div class="form-group pin-row">
-        <label>Fijar arriba en Inicio</label>
-        <button class="switch" :class:on="this.data.pinned" :onclick="this.actions.togglePin(this.data)" title="Los dispositivos fijados aparecen primero, solo en tu sesión">
-            <span class="knob"></span>
-        </button>
-    </div>
-
-    <!-- Device Name -->
-    <div class="form-group">
-        <label :for="this.data.id + '_name'">Nombre</label>
-        <input
-            :id="this.data.id + '_name'"
-            :name="this.data.id + '_name'"
-            type="text"
-            :value="this.data.name"
-            :oninput="this.actions.saveProp(this.data, 'name')"
-        />
-    </div>
-
-    <!-- Zone (physical room / area) -->
-    <div class="form-group zone-field">
-        <label :for="this.data.id + '_zone'">Cuarto</label>
-        <select
-            class="dropdown"
-            :id="this.data.id + '_zone'"
-            :name="this.data.id + '_zone'"
-            :oninput="this.actions.saveZone(this.data)"
-        >
-            <option :foreach="zone in this.data.zoneOptions" :key="zone" :value="zone">${zone ? zone.charAt(0).toUpperCase() + zone.slice(1) : '— Sin cuarto —'}</option>
-        </select>
-        <div class="zone-manage">
-            <div class="zone-add-row">
-                <input :id="this.data.id + '_zoneNew'" type="text" placeholder="Nombre del cuarto nuevo" />
-                <button type="button" :onclick="this.actions.addZone(this.data)">Agregar</button>
-            </div>
-            <button type="button" :if="this.data.zone" class="zone-remove" :onclick="this.actions.removeZone(this.data)">
-                <i class="iconoir-trash"></i> Eliminar el cuarto “${(this.data.zone || '').charAt(0).toUpperCase() + (this.data.zone || '').slice(1)}”
-            </button>
-        </div>
+        <span class="oh-title">${this.data.title && this.data.title !== this.data.name ? this.data.title + ' · ' + this.data.name : this.data.name}</span>
     </div>
 
     <!-- Range Control -->
@@ -65,33 +23,6 @@
         <div class="range-value">${this.data.value}%</div>
     </div>
 
-    <!-- Auto/Manual Toggle -->
-    <div class="form-group" :if="this.data.deviceCategory !== 'camera'">
-        <label>Modo</label>
-        <div class="toggle-group">
-            <button
-                class="toggle-button"
-                :class:active="!this.data.manual"
-                :onclick="this.actions.saveProp(this.data, 'manual', false)"
-            >
-                Automático
-            </button>
-            <button
-                class="toggle-button"
-                :class:active="this.data.manual"
-                :onclick="this.actions.saveProp(this.data, 'manual', true)"
-            >
-                Manual
-            </button>
-        </div>
-        <div :if="!this.data.manual">
-            En automático, este dispositivo sigue las rutinas y los sensores.
-        </div>
-        <div :else>
-            Manual: ignora las rutinas hasta que lo regreses a Automático
-        </div>
-    </div>
-
     <!-- Evap Cooler Controls -->
     <div class="device-setting" :if="this.data.value && this.data.deviceCategory === 'evap-cooler'">
         <p class="section-title">Controles</p>
@@ -99,9 +30,9 @@
         <div class="form-group">
             <label>Temperatura deseada</label>
             <div class="toggle-group">
-                <button class="toggle-button active" :onmouseup="this.actions.updateEvapCoolerTarget(this.data, -1)">-</button>
-                <span>${this.data.value.target} °C</span>
-                <button class="toggle-button active" :onmouseup="this.actions.updateEvapCoolerTarget(this.data, 1)">+</button>
+                <button class="toggle-button sheet-step" aria-label="Bajar un grado" :onmouseup="this.actions.updateEvapCoolerTarget(this.data, -1)">−</button>
+                <span class="sheet-step-value">${Math.round(this.data.value.target)}°</span>
+                <button class="toggle-button sheet-step" aria-label="Subir un grado" :onmouseup="this.actions.updateEvapCoolerTarget(this.data, 1)">+</button>
             </div>
         </div>
 
@@ -139,12 +70,6 @@
                 </span>
             </div>
         </div>
-    </div>
-
-    <!-- Camera Preview -->
-    <div class="device-setting" :if="this.data.deviceCategory === 'camera'">
-        <p class="section-title">Vista de la cámara</p>
-        <img :src="this.data.value" alt="Imagen de la cámara" />
     </div>
 
     <!-- Satellite Controls — everything the Home tile deliberately doesn't carry
@@ -201,26 +126,6 @@
             <div>${this.data.listen.quietNote}</div>
         </div>
 
-        <!-- Camera-equipped units only (the value blob carries the key). -->
-        <div class="form-group" :if="this.data.value.flip !== undefined">
-            <label>Girar la cámara 180°</label>
-            <div class="toggle-group">
-                <button class="toggle-button" :class:active="this.data.value.flip" :onclick="this.actions.setSatChannel(this.data, 'flip', true)">Encendido</button>
-                <button class="toggle-button" :class:active="!this.data.value.flip" :onclick="this.actions.setSatChannel(this.data, 'flip', false)">Apagado</button>
-            </div>
-            <div>Para bocinas montadas de cabeza: gira la imagen de la cámara.</div>
-        </div>
-
-        <!-- Firmware with presence power-save reports the key. -->
-        <div class="form-group" :if="this.data.value.eco !== undefined">
-            <label>Modo eco</label>
-            <div class="toggle-group">
-                <button class="toggle-button" :class:active="this.data.value.eco" :onclick="this.actions.setSatChannel(this.data, 'eco', true)">Encendido</button>
-                <button class="toggle-button" :class:active="!this.data.value.eco" :onclick="this.actions.setSatChannel(this.data, 'eco', false)">Apagado</button>
-            </div>
-            <div>Apaga la cámara y el micrófono mientras el cuarto está vacío.</div>
-        </div>
-
         <div class="status-group" :if="this.data.value.battery >= 0">
             <div class="status-item">
                 <span class="status-label">Batería</span>
@@ -239,8 +144,13 @@
          this.data.noiseRows (decorated BESIDE value, never inside it — M4: the
          overlay wholesale-replaces data.value from the store's blob on every WS
          echo, which would wipe a label decorated into the value object itself). -->
-    <div class="device-setting" :if="this.data.value && this.data.value.noiseLayers">
-        <p class="section-title">Sonidos para dormir</p>
+    <details class="overlay-advanced" :if="this.data.value && this.data.value.noiseLayers">
+        <summary>
+            <i class="iconoir-sound-high"></i>
+            <span>Sonidos para dormir</span>
+            <i class="iconoir-nav-arrow-down adv-chevron"></i>
+        </summary>
+        <div class="device-setting">
 
         <div class="form-group">
             <label>Sonidos</label>
@@ -287,27 +197,118 @@
 
         <p class="setting-hint">Mientras suenan los sonidos para dormir, el micrófono se pausa y la bocina no responde a su nombre.</p>
     </div>
+    </details>
 
-    <!-- Satellite: what the device's LED ring colors mean (matches the firmware
-         states). Reference material — lives here, not on the Home tile. -->
-    <div class="device-setting" :if="this.data.deviceCategory === 'voice-satellite'">
-        <p class="section-title">Anillo de luz</p>
-        <div class="led-legend">
-            <span class="led-key"><i class="led-dot amber"></i>por hablar</span>
-            <span class="led-key"><i class="led-dot orange"></i>hablando</span>
-            <span class="led-key"><i class="led-dot cyan"></i>escuchando</span>
-            <span class="led-key"><i class="led-dot violet"></i>enviando</span>
+    <!-- Camera Preview -->
+    <div class="device-setting" :if="this.data.deviceCategory === 'camera'">
+        <p class="section-title">Vista de la cámara</p>
+        <img :src="this.data.value" alt="Imagen de la cámara" />
+    </div>
+
+    <!-- Auto/Manual Toggle -->
+    <div class="form-group" :if="this.data.deviceCategory !== 'camera' && this.data.deviceCategory !== 'voice-satellite'">
+        <label>Modo</label>
+        <div class="toggle-group">
+            <button
+                class="toggle-button"
+                :class:active="!this.data.manual"
+                :onclick="this.actions.saveProp(this.data, 'manual', false)"
+            >
+                Automático
+            </button>
+            <button
+                class="toggle-button"
+                :class:active="this.data.manual"
+                :onclick="this.actions.saveProp(this.data, 'manual', true)"
+            >
+                Manual
+            </button>
+        </div>
+        <div :if="!this.data.manual">
+            En automático, este dispositivo sigue las rutinas y los sensores.
+        </div>
+        <div :else>
+            Manual: ignora las rutinas hasta que lo regreses a Automático
         </div>
     </div>
 
-    <!-- Advanced: installer / setup controls, tucked away so the overlay opens on
-         the everyday controls (name, zone, mode, device controls). -->
+    <!-- Setup, behind one fold: the sheet opens on what you DO with the device
+         (controls, mode); what you configure once (pin, name, room, mounting, routine
+         hours) lives here. -->
     <details class="overlay-advanced">
         <summary>
             <i class="iconoir-settings"></i>
-            <span>Avanzado</span>
+            <span>Ajustes del dispositivo</span>
             <i class="iconoir-nav-arrow-down adv-chevron"></i>
         </summary>
+        <div class="disclosure-body">
+
+        <!-- Pin to top: this member's shortcut strip on Home (stored per-login) -->
+        <div class="form-group pin-row">
+            <label>Fijar arriba en Inicio</label>
+            <button class="switch" :class:on="this.data.pinned" :onclick="this.actions.togglePin(this.data)" title="Los dispositivos fijados aparecen primero, solo en tu sesión">
+                <span class="knob"></span>
+            </button>
+        </div>
+
+        <!-- Device Name -->
+        <div class="form-group">
+            <label :for="this.data.id + '_name'">Nombre</label>
+            <input
+                :id="this.data.id + '_name'"
+                :name="this.data.id + '_name'"
+                type="text"
+                :value="this.data.name"
+                :oninput="this.actions.saveProp(this.data, 'name')"
+            />
+        </div>
+
+        <!-- Room: pick only. Rooms are added, ordered and removed in Ajustes → Cuartos
+             (one place, with a confirmation) — a room is the whole house's, not this device's. -->
+        <div class="form-group zone-field">
+            <label :for="this.data.id + '_zone'">Cuarto</label>
+            <select
+                class="dropdown"
+                :id="this.data.id + '_zone'"
+                :name="this.data.id + '_zone'"
+                :oninput="this.actions.saveZone(this.data)"
+            >
+                <option :foreach="zone in this.data.zoneOptions" :key="zone" :value="zone">${zone ? zone.charAt(0).toUpperCase() + zone.slice(1) : '— Sin cuarto —'}</option>
+            </select>
+            <div class="setting-hint">Los cuartos se agregan y se eliminan en Ajustes → Cuartos.</div>
+        </div>
+
+        <!-- Camera-equipped units only (the value blob carries the key). -->
+        <div class="form-group" :if="this.data.deviceCategory === 'voice-satellite' && this.data.value && this.data.value.flip !== undefined">
+            <label>Girar la cámara 180°</label>
+            <div class="toggle-group">
+                <button class="toggle-button" :class:active="this.data.value.flip" :onclick="this.actions.setSatChannel(this.data, 'flip', true)">Encendido</button>
+                <button class="toggle-button" :class:active="!this.data.value.flip" :onclick="this.actions.setSatChannel(this.data, 'flip', false)">Apagado</button>
+            </div>
+            <div>Para bocinas montadas de cabeza: gira la imagen de la cámara.</div>
+        </div>
+
+        <!-- Firmware with presence power-save reports the key. -->
+        <div class="form-group" :if="this.data.deviceCategory === 'voice-satellite' && this.data.value && this.data.value.eco !== undefined">
+            <label>Modo eco</label>
+            <div class="toggle-group">
+                <button class="toggle-button" :class:active="this.data.value.eco" :onclick="this.actions.setSatChannel(this.data, 'eco', true)">Encendido</button>
+                <button class="toggle-button" :class:active="!this.data.value.eco" :onclick="this.actions.setSatChannel(this.data, 'eco', false)">Apagado</button>
+            </div>
+            <div>Apaga la cámara y el micrófono mientras el cuarto está vacío.</div>
+        </div>
+
+        <!-- Satellite: what the device's LED ring colors mean (matches the firmware
+             states). Reference material — lives here, not on the Home tile. -->
+        <div class="device-setting" :if="this.data.deviceCategory === 'voice-satellite'">
+            <p class="section-title">Anillo de luz</p>
+            <div class="led-legend">
+                <span class="led-key"><i class="led-dot amber"></i>por hablar</span>
+                <span class="led-key"><i class="led-dot orange"></i>hablando</span>
+                <span class="led-key"><i class="led-dot cyan"></i>escuchando</span>
+                <span class="led-key"><i class="led-dot violet"></i>enviando</span>
+            </div>
+        </div>
 
         <!-- Blinds setup (one-time installer calibration) -->
         <div class="device-setting" :if="this.data.deviceCategory === 'blinds'">
@@ -372,6 +373,7 @@
             <button class="add-range-btn" :onmouseup="this.actions.saveOperationalRanges(this.data)">
                 + Agregar horario
             </button>
+        </div>
         </div>
     </details>
 </div>

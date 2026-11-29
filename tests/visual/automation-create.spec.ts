@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+import * as fs from "fs";
+import * as path from "path";
 import { seedSession, stubBackend } from "./stub";
 import { expectOverlayScrollSane } from "./scroll-checks";
 import * as fx from "./fixtures";
@@ -507,6 +509,8 @@ test.describe("automation creation — feedback & failure paths", () => {
 
     await ov.locator("#ca-device-select").selectOption("dev-sat");
     await expect(ov.locator("#ca-setto-input")).toHaveCount(0); // never the numeric input for a satellite
+    // The on/off control says WHAT it turns on — a bare «Encender / Apagar» on a bocina means nothing.
+    await expect(ov.locator(".form-group", { has: page.locator(".toggle-button", { hasText: "Encender" }) }).locator("label")).toHaveText("Sonidos para dormir");
     await ov.locator(".toggle-button", { hasText: "Encender" }).click();
 
     await ov.locator("button.btn-primary", { hasText: "Guardar rutina" }).click();
@@ -517,3 +521,269 @@ test.describe("automation creation — feedback & failure paths", () => {
     expect(posts[0]?.effect?.arms[0].set).toEqual({ nodeId: "dev-sat", channel: "noise", value: true });
   });
 });
+
+// ── The real house, 2026-11-28 (the Rutinas audit) ──────────────────────────────────────────
+// One dimmable light «Cocina», one bocina «Cocina», the cooler «Aire oficina», three presence
+// sensors, and the two rules that live on the hub: a three-action rule (id 161) and the
+// simple «nobody → lights off» rule whose value is 0 (id 162).
+const houseDevices = [
+  { id: "280157858428", name: "Cocina", value: { volume: 70, mic: true, battery: 100, wake: true, eco: false, noise: false, noiseLevel: 100, noiseTimerMin: 0, noiseLayers: [] }, type: "value", deviceCategory: "voice-satellite", manual: false, operationalRanges: [], zone: "cocina" },
+  { id: "10260975", name: "Aire oficina", value: { fan: false, water: false, target: 24, "room-temp": 26, "unit-temp": 19 }, type: "value", deviceCategory: "evap-cooler", manual: false, operationalRanges: [], zone: "oficina" },
+  { id: "10039254", name: "Cocina", value: 40, type: "value", deviceCategory: "dimmable-light", manual: false, operationalRanges: [], zone: "cocina" },
+  { id: "c110-6946", name: "Cocina", value: null, type: "value", deviceCategory: "camera", manual: false, operationalRanges: [], zone: "cocina" },
+];
+const houseEffects = [
+  { id: 161, enabled: true, trigger: { source: "sensor", nodeId: "10192655", channel: "presence" }, arms: [
+    { when: [{ kind: "time", op: "between", from: "06:00", to: "10:00" }], set: { nodeId: "10039254", channel: "brightness", value: 40 } },
+    { when: [{ kind: "time", op: "between", from: "10:00", to: "20:00" }], set: { nodeId: "10039254", channel: "brightness", value: 80 } },
+    { when: [{ kind: "time", op: "between", from: "20:00", to: "06:00" }], set: { nodeId: "10039254", channel: "brightness", value: 20 } },
+  ] },
+  { id: 162, enabled: true, trigger: { source: "sensor", nodeId: "10192655", channel: "presence" }, arms: [
+    { when: [{ kind: "sensor", nodeId: "10192655", channel: "presence", op: "eq", value: false }], set: { nodeId: "10039254", channel: "brightness", value: 0 } },
+  ] },
+  // A rule the builder has no controls for (a state condition): toggle + trash only.
+  { id: 163, enabled: true, trigger: { source: "sensor", nodeId: "9675492", channel: "presence" }, arms: [
+    { when: [{ kind: "state", nodeId: "10039254", channel: "brightness", op: "gt", value: 50 }], set: { nodeId: "10260975", channel: "fan", value: true } },
+    { when: [], set: { nodeId: "10260975", channel: "fan", value: false } },
+  ] },
+];
+
+const SHOTS = path.resolve(process.cwd(), "test-results", "automations");
+fs.mkdirSync(SHOTS, { recursive: true });
+
+for (const vp of [{ name: "desktop", width: 1280, height: 800 }, { name: "phone", width: 390, height: 844 }]) {
+  test.describe(`rutinas — the real house (${vp.name})`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+
+    test.beforeEach(async ({ context, page }) => {
+      await seedSession(context, true);
+      await page.route("**/socket.io/**", (r) => r.abort());
+      await page.route("**/vision/**", (r) => r.fulfill(json({ ok: true })));
+      await page.route("**/memory/**", (r) => r.fulfill(json({ ok: true, candidates: [] })));
+      await page.route("**/api/**", (r) => r.fulfill(json({ success: true })));
+      await page.route("**/api/auth/me", (r) => r.fulfill(json({ user: { id: "u1", username: "david", displayName: "David", prefs: {} } })));
+      await page.route("**/api/get-devices", (r) => r.fulfill(json(houseDevices)));
+      await page.route("**/api/get-sensors", (r) => r.fulfill(json(realSensors)));
+      await page.route("**/api/get-effects-dynamic", (r) => r.fulfill(json(houseEffects)));
+      await page.route("**/api/get-effects", (r) => r.fulfill(json([])));
+      await page.route("**/api/get-zones", (r) => r.fulfill(json(["sala", "cocina", "comedor", "oficina"])));
+      await page.route("**/api/update-effect", (r) => r.fulfill(json({ ok: true, id: r.request().postDataJSON()?.id })));
+    });
+
+    async function openRutinas(page: import("@playwright/test").Page) {
+      await page.goto("/");
+      await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
+      await page.locator(".menu-item", { hasText: "Rutinas" }).first().click();
+      await expect(page.locator(".effect-row")).toHaveCount(3);
+    }
+    const row = (page: import("@playwright/test").Page, text: string) => page.locator(".effect-row", { hasText: text });
+    // Screenshot once the sheet has stopped moving (its entrance settles over a few frames).
+    const shot = async (page: import("@playwright/test").Page, name: string) => {
+      const content = page.locator(".overlay-modal-content .content");
+      await expect(content).not.toHaveClass(/opening/); // the grow-from-rect entrance has a 150ms lead-in
+      const rect = () => content.evaluate((el) => JSON.stringify(el.getBoundingClientRect()));
+      let last = "";
+      for (let i = 0; i < 40; i++) {
+        const now = await rect();
+        if (now === last) break;
+        last = now;
+        await page.waitForTimeout(100);
+      }
+      await page.screenshot({ path: path.join(SHOTS, `${name}-${vp.name}.png`) });
+    };
+
+    test("the edit sheet is a styled sheet and shows a value of 0 as «0»", async ({ page }) => {
+      await openRutinas(page);
+      await row(page, "no hay nadie").locator(".effect-edit").click();
+      const ed = page.locator("#edit-automation");
+      await expect(ed).toBeVisible();
+
+      // Same anatomy as every other sheet: the shared column, a header block, real padding.
+      await expect(ed).toHaveClass(/edit-container/);
+      await expect(ed.locator(".overlay-header .oh-title")).toHaveText("Editar rutina");
+      const box = await ed.evaluate((el) => {
+        const cs = getComputedStyle(el);
+        return { padLeft: parseFloat(cs.paddingLeft), padTop: parseFloat(cs.paddingTop), width: el.getBoundingClientRect().width };
+      });
+      expect(box.padLeft).toBeGreaterThanOrEqual(16);
+      expect(box.padTop).toBeGreaterThanOrEqual(16);
+      expect(box.width).toBeLessThanOrEqual(560); // the max-width reading column
+      // Labels are not jammed against their controls.
+      const gap = await ed.locator(".form-group").first().evaluate((el) => parseFloat(getComputedStyle(el).rowGap));
+      expect(gap).toBeGreaterThanOrEqual(8);
+
+      // 0 is a value, not "nothing": the field shows it, and it names what it sets.
+      await expect(ed.locator("#edit-setto-input")).toHaveValue("0");
+      await expect(ed.locator(".form-group", { has: page.locator("#edit-setto-input") }).locator("label")).toHaveText("Cocina · Brillo");
+      await expect(ed.locator(".ca-unit")).toHaveText("%");
+      await expect(ed.locator(".toggle-button.active")).toHaveText("No hay nadie");
+      await expect(ed.locator(".edit-sentence")).toHaveText("Cuando no hay nadie en la cocina, apagar la luz Cocina.");
+      await shot(page, "edit-sheet");
+
+      // The sentence follows the edit, an empty number can't be saved, and Save replaces by id.
+      await ed.locator("#edit-setto-input").fill("");
+      await expect(ed.locator("button.btn-primary")).toHaveClass(/busy/);
+      await ed.locator("#edit-setto-input").fill("15");
+      await expect(ed.locator(".edit-sentence")).toHaveText("Cuando no hay nadie en la cocina, poner la luz Cocina al 15%.");
+      const [req] = await Promise.all([
+        page.waitForRequest((r) => r.url().includes("/api/update-effect") && r.method() === "POST"),
+        ed.locator("button.btn-primary", { hasText: "Guardar cambios" }).click(),
+      ]);
+      expect(req.postDataJSON().id).toBe(162);
+      expect(req.postDataJSON().effect.arms[0].set).toEqual({ nodeId: "10039254", channel: "brightness", value: 15 });
+      await expect(page.locator(".overlay-modal-content")).toBeHidden({ timeout: 5000 });
+    });
+
+    test("the builder's steps appear in order, unnumbered, and Save only once there is a trigger and an action", async ({ page }) => {
+      await openRutinas(page);
+      await page.locator(".effects-actions .add-range-btn", { hasText: "Agregar rutina" }).click();
+      const ov = page.locator("#create-automation");
+      await expect(ov).toBeVisible();
+      const titles = async () => (await ov.locator(".section-title").allTextContents()).map((t) => t.replace(/\s+/g, " ").trim());
+
+      // Nothing chosen: only «Cuando», a quiet next-step line, no review section, no Save.
+      expect(await titles()).toEqual(["Cuando"]);
+      await expect(ov.locator(".ca-save-section")).toHaveCount(0);
+      await expect(ov.locator("button.btn-primary")).toHaveCount(0);
+      await expect(ov.locator(".ca-next")).toHaveText("Elige con qué se activa esta rutina.");
+      await shot(page, "builder-empty");
+
+      await ov.locator(".toggle-button", { hasText: "Un sensor" }).click();
+      expect(await titles()).toEqual(["Cuando", "Hacer"]);
+      await expect(ov.locator("button.btn-primary")).toHaveCount(0);
+      await ov.locator("#ca-sensor-select").selectOption("10192655");
+      await ov.locator(".toggle-button", { hasText: /^Hay alguien$/ }).click();
+      await expect(ov.locator("button.btn-primary")).toHaveCount(0); // a trigger alone is not a rule
+
+      await ov.locator("#ca-device-select").selectOption("10039254");
+      expect(await titles()).toEqual(["Cuando", "Hacer", "Solo si (opcional)", "Revisar y guardar"]);
+      expect((await titles()).some((t) => /\d/.test(t))).toBe(false); // no step numbers to skip
+      const save = ov.locator("button.btn-primary", { hasText: "Guardar rutina" });
+      await expect(save).toHaveClass(/busy/); // shown, but not pressable until the action is complete
+      await ov.locator("#ca-setto-input").fill("60");
+      await expect(save).not.toHaveClass(/busy/);
+      await expect(ov.locator(".ca-preview")).toHaveText("Cuando hay alguien en la cocina, poner la luz Cocina al 60%.");
+    });
+
+    test("a device is only a target for what a rutina can set, and the control names it", async ({ page }) => {
+      await openRutinas(page);
+      await page.locator(".effects-actions .add-range-btn", { hasText: "Agregar rutina" }).click();
+      const ov = page.locator("#create-automation");
+      await ov.locator(".toggle-button", { hasText: "Una hora" }).click();
+
+      // The bocina: its one thing a rutina sets is the sleep sounds — the control says so.
+      await ov.locator("#ca-device-select").selectOption("280157858428");
+      const onOff = ov.locator(".form-group", { has: page.locator(".toggle-button", { hasText: "Encender" }) });
+      await expect(onOff.locator("label")).toHaveText("Sonidos para dormir");
+      await expect(ov.locator(".ca-channels")).toHaveCount(0);
+
+      // The cooler has several: nothing to turn on until one is chosen, then it is named.
+      await ov.locator("#ca-device-select").selectOption("10260975");
+      await expect(ov.locator(".ca-channels .toggle-button")).toHaveText(["Ventilador", "Bomba de agua", "Temperatura deseada"]);
+      await expect(ov.locator(".toggle-button", { hasText: "Encender" })).toHaveCount(0);
+      await expect(ov.locator("#ca-setto-input")).toHaveCount(0);
+      await ov.locator(".ca-channels .toggle-button", { hasText: "Ventilador" }).click();
+      await expect(onOff.locator("label")).toHaveText("Ventilador");
+      await ov.locator(".ca-channels .toggle-button", { hasText: "Temperatura deseada" }).click();
+      await expect(ov.locator(".form-group", { has: page.locator("#ca-setto-input") }).locator("label")).toHaveText("Poner temperatura deseada en");
+
+      // A plain light keeps the bare «Hacer» (on/off is the whole device)… the dimmable names its level.
+      await ov.locator("#ca-device-select").selectOption("10039254");
+      await expect(ov.locator(".form-group", { has: page.locator("#ca-setto-input") }).locator("label")).toHaveText("Poner brillo en");
+    });
+
+    test("the time bubbles stay inside the track's own box and merge instead of overlapping", async ({ page }) => {
+      await openRutinas(page);
+      await page.locator(".effects-actions .add-range-btn", { hasText: "Agregar rutina" }).click();
+      const ov = page.locator("#create-automation");
+
+      // Trigger track («Una hora»): the bubble must not ride up onto the buttons above it.
+      await ov.locator(".toggle-button", { hasText: "Una hora" }).click();
+      await page.waitForSelector("#ca-when-time-mount .tt-bubble");
+      const clears = async (mount: string) => {
+        const m = (await ov.locator(mount).boundingBox())!;
+        const b = (await ov.locator(`${mount} .tt-bubble:visible`).first().boundingBox())!;
+        expect(b.y).toBeGreaterThanOrEqual(m.y); // inside the component's own box
+        expect(b.x).toBeGreaterThanOrEqual(m.x - 1);
+        expect(b.x + b.width).toBeLessThanOrEqual(m.x + m.width + 1);
+      };
+      await clears("#ca-when-time-mount");
+      await expect(ov.locator("#ca-when-time-mount .tt-bubble")).toHaveText("08:00");
+
+      // Guard track, default 08:00–09:00: ONE merged bubble, below the «Entre» row.
+      await ov.locator("#ca-device-select").selectOption("10039254");
+      await ov.locator(".toggle-button", { hasText: "A cierta hora" }).click();
+      await ov.locator(".toggle-button", { hasText: /^Entre$/ }).click();
+      await page.waitForSelector("#ca-guard-time-mount .tt-bubble");
+      const visible = ov.locator("#ca-guard-time-mount .tt-bubble:visible");
+      await expect(visible).toHaveCount(1);
+      await expect(visible).toHaveText("08:00 – 09:00");
+      await clears("#ca-guard-time-mount");
+      const buttons = (await ov.locator(".toggle-button", { hasText: /^Entre$/ }).boundingBox())!;
+      const bubble = (await visible.boundingBox())!;
+      expect(bubble.y).toBeGreaterThanOrEqual(buttons.y + buttons.height);
+      await ov.locator("#ca-guard-time-mount").scrollIntoViewIfNeeded();
+      await shot(page, "builder-guard-between");
+
+      // Far apart again → two separate bubbles.
+      await ov.locator('#ca-guard-time-mount input[data-kind="to"]').fill("20:00");
+      await ov.locator('#ca-guard-time-mount input[data-kind="to"]').dispatchEvent("change");
+      await expect(visible).toHaveText(["08:00", "20:00"]);
+    });
+
+    test("the rule with several actions opens in the builder pre-filled, and saving replaces it", async ({ page }) => {
+      const adds: any[] = [];
+      page.on("request", (r) => {
+        if (r.method() === "POST" && /\/api\/set-effects?$/.test(r.url())) adds.push(r.postDataJSON());
+      });
+      await openRutinas(page);
+
+      // Every rule the editors can reproduce exactly gets the pencil; the one with a
+      // condition the builder has no control for keeps only toggle + trash.
+      await expect(row(page, "06:00").locator(".effect-edit")).toHaveCount(1);
+      await expect(row(page, "no hay nadie").locator(".effect-edit")).toHaveCount(1);
+      await expect(row(page, "Aire oficina").locator(".effect-edit")).toHaveCount(0);
+
+      await row(page, "06:00").locator(".effect-edit").click();
+      const ov = page.locator("#create-automation");
+      await expect(ov).toBeVisible();
+      await expect(ov.locator(".oh-title")).toHaveText("Editar rutina");
+      await expect(ov.locator("#ca-sensor-select")).toHaveValue("10192655");
+      await expect(ov.locator(".toggle-button.active", { hasText: "Un sensor" })).toHaveCount(1);
+      const arms = ov.locator(".ca-arm-row .ca-arm-label");
+      await expect(arms).toHaveText([
+        "Poner la luz Cocina al 40% (de 06:00 a 10:00)",
+        "Poner la luz Cocina al 80% (de 10:00 a 20:00)",
+        "Poner la luz Cocina al 20% (de 20:00 a 06:00)",
+      ]);
+      const save = ov.locator("button.btn-primary", { hasText: "Guardar cambios" });
+      await expect(save).not.toHaveClass(/busy/);
+      await shot(page, "builder-edit-multi");
+
+      // Change the middle action 80 → 70 and save.
+      await ov.locator(".ca-arm-row").nth(1).locator(".ca-arm-edit").click();
+      await expect(ov.locator("#ca-device-select")).toHaveValue("10039254");
+      await expect(ov.locator("#ca-setto-input")).toHaveValue("80");
+      await expect(ov.locator('#ca-guard-time-mount input[data-kind="from"]')).toHaveValue("10:00");
+      await ov.locator("#ca-setto-input").fill("70");
+      await ov.locator("button", { hasText: "Guardar acción" }).click();
+      await expect(arms.nth(1)).toHaveText("Poner la luz Cocina al 70% (de 10:00 a 20:00)");
+
+      const [req] = await Promise.all([
+        page.waitForRequest((r) => r.url().includes("/api/update-effect") && r.method() === "POST"),
+        save.click(),
+      ]);
+      const body = req.postDataJSON();
+      expect(body.id).toBe(161); // the SAME rule, replaced in place
+      expect(body.effect.enabled).toBe(true);
+      expect(body.effect.trigger).toEqual(houseEffects[0].trigger);
+      expect(body.effect.arms).toEqual([
+        houseEffects[0].arms[0],
+        { when: [{ kind: "time", op: "between", from: "10:00", to: "20:00" }], set: { nodeId: "10039254", channel: "brightness", value: 70 } },
+        houseEffects[0].arms[2],
+      ]);
+      await expect(page.locator(".overlay-modal-content")).toBeHidden({ timeout: 5000 });
+      expect(adds).toEqual([]); // never added as a second rule
+    });
+  });
+}

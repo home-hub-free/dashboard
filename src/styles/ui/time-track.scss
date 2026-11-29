@@ -19,6 +19,11 @@
 .tt-rail {
   position: relative;
   height: 44px; // the rail doubles as the window-drag tap target (--tap-target-min)
+  // The value bubble floats ABOVE the rail (it clears the 24px handle by 8px and is
+  // ~24px tall, so it reaches ~22px past the rail's top edge). Reserve that room
+  // inside the component's own box — otherwise the bubble lands on whatever sits
+  // above the track (the «Antes de / Después de / Entre» row in the rutina builder).
+  margin-top: 26px;
 }
 
 // The clipped inner layer: hour ticks + fill(s). Handles live OUTSIDE this (as
@@ -113,6 +118,12 @@
   white-space: nowrap;
   pointer-events: none; // never steal the drag/click meant for the handle beneath it
   box-shadow: var(--shadow-sm);
+
+  // Range mode: the `to` bubble steps aside when the two would collide and the
+  // `from` bubble carries the merged «08:00 – 09:00» label (paintBubbles).
+  &[hidden] {
+    display: none;
+  }
 }
 
 .tt-inputs {

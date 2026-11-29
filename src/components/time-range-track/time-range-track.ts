@@ -50,6 +50,8 @@ type HandleKind = "from" | "to" | "at";
 
 const MINUTES_PER_DAY = 1440;
 const SNAP_MINUTES = 15;
+/** Smallest gap (px) two value bubbles keep between them before they merge into one. */
+const BUBBLE_GAP_PX = 6;
 
 function normalize(minutes: number): number {
   return ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
@@ -143,6 +145,9 @@ export class TimeRangeTrack {
    * currently pointer-captured. Null when nothing is being dragged. */
   private dragging: HandleKind | "window" | null = null;
   private windowDragStart = { a: 0, b: 0, frac: 0 };
+  /** Re-places the bubbles when the rail's width changes (a sheet still growing
+   * open, a rotated phone) — their clamp/merge geometry is measured in px. */
+  private resizeObserver: ResizeObserver | null = null;
 
   constructor(mountEl: HTMLElement, options: TimeRangeTrackOptions) {
     this.mount = mountEl;
@@ -194,6 +199,8 @@ export class TimeRangeTrack {
    * a document-level listener, so clearing the mount's subtree is the whole
    * teardown — nothing else to unhook. */
   destroy(): void {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     this.mount.innerHTML = "";
   }
 
@@ -268,6 +275,12 @@ export class TimeRangeTrack {
 
     this.paintPositions();
     this.syncInputs();
+
+    if (typeof ResizeObserver === "function") {
+      this.resizeObserver?.disconnect();
+      this.resizeObserver = new ResizeObserver(() => this.paintBubbles());
+      this.resizeObserver.observe(this.rail);
+    }
   }
 
   private wireHandle(handle: HTMLElement, kind: HandleKind): void {
@@ -415,41 +428,65 @@ export class TimeRangeTrack {
 
     this.positionHandle(this.handleA, this.aMinutes);
     if (this.handleB) this.positionHandle(this.handleB, this.bMinutes);
+    this.paintBubbles();
   }
 
   private positionHandle(handle: HTMLElement, minutes: number): void {
     const leftPct = (minutes / MINUTES_PER_DAY) * 100;
     handle.style.left = `${leftPct}%`;
     handle.setAttribute("aria-valuenow", String(minutes));
-    const label = formatHHMM(minutes);
-    handle.setAttribute("aria-valuetext", label);
+    handle.setAttribute("aria-valuetext", formatHHMM(minutes));
+  }
 
-    const bubble = handle.querySelector<HTMLElement>(".tt-bubble");
-    if (!bubble) return;
-    bubble.textContent = label;
+  /** Paint the floating value bubbles. Each handle carries its own bubble, clamped
+   * so it never spills past the rail's ends. In range mode two handles that sit
+   * close together (the default 08:00–09:00 window is ~4% of the rail) would stack
+   * their bubbles into one unreadable blob — so when they would collide, the `to`
+   * bubble is hidden and the `from` bubble becomes ONE merged label
+   * («08:00 – 09:00») centred between the two handles.
+   *
+   * Bubble geometry crosses a coordinate-space boundary: a handle sits at a
+   * percentage of the RAIL, but its bubble's `left` is relative to the HANDLE. So
+   * the wanted centre is computed in rail px (clamped into the rail), then
+   * re-expressed as an offset from the handle's own centre — 12px, half its 24px
+   * width. Skipped while unlaid-out (width 0, e.g. inside a hidden sheet): the CSS
+   * default centres each bubble on its handle until the next real paint. */
+  private paintBubbles(): void {
+    const bubbleA = this.handleA.querySelector<HTMLElement>(".tt-bubble");
+    const bubbleB = this.handleB?.querySelector<HTMLElement>(".tt-bubble") ?? null;
+    if (!bubbleA) return;
+    const labelA = formatHHMM(this.aMinutes);
+    const labelB = formatHHMM(this.bMinutes);
+    bubbleA.textContent = labelA;
+    if (bubbleB) {
+      bubbleB.textContent = labelB;
+      bubbleB.hidden = false;
+    }
+    this.mount.classList.remove("tt-merged");
 
-    // Clamp the bubble horizontally so it never spills past the rail's edge
-    // near 00:00/23:45 — measured against the rendered width (not hardcoded,
-    // though HH:MM is fixed-width under the mono/tabular-nums styling), same
-    // idea as the camera timeline's scrub bubble (camera-ctl.service.ts's
-    // tlHover). Skipped while unlaid-out (e.g. mounted inside a hidden
-    // overlay) — the next real paint recomputes it once width is real.
-    //
-    // The math has to cross a coordinate-space boundary: `handle` (this
-    // bubble's containing block, since both are position:absolute) sits at
-    // `leftPct` of the RAIL, but the bubble's own `left` is relative to the
-    // HANDLE, not the rail. So compute the desired position in rail-relative
-    // px first (clamped into the rail's bounds), then re-express it as an
-    // offset from the handle's own center — 12px (half the handle's 24px
-    // width) is that center under the CSS default, so the delta from the
-    // unclamped rail-relative center is what actually needs to move.
-    const railBox = this.rail.getBoundingClientRect();
-    if (railBox.width === 0) return;
-    const half = (bubble.offsetWidth || 34) / 2;
-    const handleCenterPx = (leftPct / 100) * railBox.width; // rail-relative
-    const desiredCenterPx = Math.min(railBox.width - half, Math.max(half, handleCenterPx));
-    bubble.style.left = `${12 + (desiredCenterPx - handleCenterPx)}px`;
-    bubble.style.transform = "translateX(-50%)";
+    const railWidth = this.rail.getBoundingClientRect().width;
+    if (railWidth === 0) return;
+    const centerOf = (minutes: number) => (minutes / MINUTES_PER_DAY) * railWidth;
+    const place = (bubble: HTMLElement, handleCenter: number, wanted: number) => {
+      const half = (bubble.offsetWidth || 34) / 2;
+      const center = Math.min(railWidth - half, Math.max(half, wanted));
+      bubble.style.left = `${12 + (center - handleCenter)}px`;
+      bubble.style.transform = "translateX(-50%)";
+      return { center, half };
+    };
+
+    const cA = centerOf(this.aMinutes);
+    const a = place(bubbleA, cA, cA);
+    if (!bubbleB) return;
+    const cB = centerOf(this.bMinutes);
+    const b = place(bubbleB, cB, cB);
+    // Collision is judged on where the two bubbles actually LAND (after the edge
+    // clamp), with a small breathing gap between them.
+    if (Math.abs(a.center - b.center) >= a.half + b.half + BUBBLE_GAP_PX) return;
+    bubbleB.hidden = true;
+    bubbleA.textContent = `${labelA} – ${labelB}`;
+    this.mount.classList.add("tt-merged");
+    place(bubbleA, cA, (cA + cB) / 2);
   }
 
   private syncInputs(): void {

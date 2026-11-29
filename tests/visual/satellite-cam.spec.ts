@@ -30,6 +30,9 @@ test.describe("satellite camera tile", () => {
     await sat.locator(".tile-edit.iconoir-more-horiz").click();
     const overlay = page.locator(".edit-container");
     await expect(overlay.locator(".form-group", { has: page.locator("label", { hasText: /^Volumen$/ }) })).toBeVisible();
+    // Mounting options (flip, eco) are setup: behind the sheet's one fold.
+    await expect(overlay.locator(".form-group", { hasText: "Girar la cámara" })).toBeHidden();
+    await overlay.locator("details.overlay-advanced > summary", { hasText: "Ajustes del dispositivo" }).click();
     await expect(overlay.locator(".form-group", { hasText: "Girar la cámara" })).toBeVisible();
     await expect(overlay.locator(".form-group", { has: page.locator("label", { hasText: /^Micrófono$/ }) })).toBeVisible();
 

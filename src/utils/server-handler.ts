@@ -1283,7 +1283,12 @@ export function updateEffect(id: number, effect: any) {
   return authedFetch(server + "update-effect", {
     method: "POST",
     body: JSON.stringify({ id, effect }),
-  }).then((res) => res.json());
+  }).then(async (res) => {
+    // The hub answers an unknown id with HTTP 200 + {ok:false}: both are a failed update.
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data?.ok === false) throw Object.assign(new Error(data?.error || "update failed"), { data });
+    return data;
+  });
 }
 
 /** Reversibly enable/disable one rule by its row id (hub /set-effect-enabled). */

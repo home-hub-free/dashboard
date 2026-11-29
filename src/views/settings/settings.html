@@ -378,7 +378,7 @@
             <div class="room-row" :foreach="room in this.rooms" :key="room.name">
                 <div class="room-name">
                     <i class="iconoir-home-simple-door"></i>
-                    <span class="room-label">${room.name}</span>
+                    <span class="room-label">${room.label}</span>
                     <span class="room-summary">${room.summary}</span>
                 </div>
                 <button class="room-move" :class:hidden="room.first" :onmouseup="this.moveRoom(room.name, -1)" title="Subir" aria-label="Subir">
@@ -387,9 +387,16 @@
                 <button class="room-move" :class:hidden="room.last" :onmouseup="this.moveRoom(room.name, 1)" title="Bajar" aria-label="Bajar">
                     <i class="iconoir-nav-arrow-down"></i>
                 </button>
-                <button class="remove-btn" :onmouseup="this.removeRoom(room.name)" title="Quitar este cuarto de la lista" aria-label="Quitar cuarto">
+                <button class="remove-btn" :onmouseup="this.askRemoveRoom(room.name)" title="Quitar este cuarto de la lista" aria-label="Quitar cuarto">
                     <i class="iconoir-trash"></i>
                 </button>
+                <!-- One tap never removes a room: the row asks first (same inline pattern as
+                     deleting a rutina). Its devices keep working; they just lose the room. -->
+                <div class="room-confirm" :if="this.roomAsk === room.name">
+                    <span class="room-confirm-q">¿Quitar este cuarto? Sus dispositivos se quedan sin cuarto.</span>
+                    <button class="btn-danger btn-inline" :onmouseup="this.removeRoom(room.name)">Quitar</button>
+                    <button class="btn-outline btn-inline" :onmouseup="this.askRemoveRoom('')">Cancelar</button>
+                </div>
             </div>
         </div>
         <div class="household-add rooms-add">

@@ -16,12 +16,17 @@ import {
   CreateAutomationState, buildCreateEffect, cancelArmEdit, canStageArm, computeHint, computePreview,
   destroyCreateAutomationTracks, editArm, emptyCreateAutomationState, removeArm, setBool, setChannel,
   setComparison, setDevice, setDow, setGuardType, setSensor, setSensorBool, setTimeOp, setTriggerMode,
-  setValueToCheck, stageArm, filterTargets,
+  setValueToCheck, stageArm, filterTargets, reviewReady, stateFromEffect, hydratePrefilledBuilder,
 } from "./create-automation";
-import { AutomationsListTabService, AutomationsListTabServiceClass, channelName, sensorPlace } from "./automations-list.service";
+import { AutomationsListTabService, AutomationsListTabServiceClass, channelName, effectSentence, sensorPlace } from "./automations-list.service";
+import { deviceChannels } from "../../home/devices/channels";
 import { Device } from "../../home/devices/devices.model";
 import { Sensor } from "../../home/sensors/sensors.model";
 import { AutomationsListTabState, EffectsGroup } from "./automations-list.model";
+
+/** Both rutina sheets (builder + focused edit) are tall forms: give them the same near-full
+ *  height the agenda/device sheets use, so Save isn't cut off below the fold on a laptop. */
+const SHEET_PADDING = { x: 10, y: 60 };
 
 /** Group heading for rules whose target device has no room (COPY.md glossary). */
 const NO_ROOM = 'Sin cuarto';
@@ -78,14 +83,15 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
   }
 
   private parseEffects() {
+    const devices: Device[] = store.get('devices') || [];
+    const sensors: Sensor[] = store.get('sensors') || [];
     this.effects.forEach((effect: Effect) => {
-      effect.sentence = this.automationsListTabService.parseEffectSentense({
-        devices: store.get('devices') || [],
-        sensors: store.get('sensors') || [],
-      }, effect);
-      // Gate the per-row ✎: only simple single-arm rules round-trip through the focused
-      // edit overlay (multi-arm / conditioned rules are authored, not edited here).
-      effect.editable = isSimpleEditable(effect);
+      effect.sentence = this.automationsListTabService.parseEffectSentense({ devices, sensors }, effect);
+      // Gate the per-row ✎ on "can be edited without changing anything the editor doesn't
+      // show": a simple single-arm rule (focused edit sheet), or one the builder reproduces
+      // exactly — several actions, an action with a time/day condition (stateFromEffect
+      // proves the round-trip). A temporary one-shot rule is never edited here.
+      effect.editable = canEdit(effect, devices, sensors);
     });
     this.groupEffects();
   }
@@ -174,21 +180,42 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
       });
   }
 
-  // ── Edit a simple single-arm rule (the per-row ✎) ────────────────────────────────────
-  // Opens a FOCUSED overlay (not the cascading new-automation form): device + sensor identity
-  // are fixed, only the action value + trigger predicate are editable. Built from the rule's
-  // current state and saved in place via /update-effect (the id + list position survive).
+  // ── Edit a rule (the per-row ✎) ─────────────────────────────────────────────────────
+  // A SIMPLE single-arm rule opens a FOCUSED sheet (not the cascading builder): device +
+  // sensor identity are fixed, only the action value + trigger predicate are editable.
+  // Any other editable rule (several actions, or an action with a time/day condition)
+  // opens the BUILDER pre-filled with its trigger and every action. Both save in place via
+  // /update-effect — the rule keeps its id + list position; nothing is ever added.
 
   // `event` first so the loop var `effect` ends the template call — a loop var followed by a
   // comma silently fails to substitute in bindrjs (DESIGN.md §7).
   private editEffect(event: MouseEvent, effect: Effect) {
     if (effect.id == null || !effect.editable) return;
-    const edit = buildEditState(effect, store.get('devices') || [], store.get('sensors') || []);
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    const devices: Device[] = store.get('devices') || [];
+    const sensors: Sensor[] = store.get('sensors') || [];
+    const rect = getGlobalPosition(event.target as HTMLElement);
+
+    if (!isSimpleEditable(effect)) {
+      const state = stateFromEffect(effect, devices, sensors);
+      if (!state) {
+        showToaster({ from: 'bottom', message: 'Esta rutina no se puede editar', timer: 2000 });
+        return;
+      }
+      this.openBuilder(state, rect);
+      // The pre-filled <select>s/number inputs and the time tracks are native/imperative
+      // DOM bindrjs can't pre-set — fill them once the sheet's markup is really there.
+      whenOverlayReady('#create-automation', (live) => live?.editId === effect.id, hydratePrefilledBuilder);
+      return;
+    }
+
+    const edit = buildEditState(effect, devices, sensors);
     if (!edit) {
       showToaster({ from: 'bottom', message: 'Esta rutina no se puede editar', timer: 2000 });
       return;
     }
-    const rect = getGlobalPosition(event.target as HTMLElement);
+    const data = { devices, sensors };
     openOverlay({
       template: EditAutomationOverlay,
       data: edit,
@@ -196,30 +223,46 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
         setActionBool: (v: boolean, e: EditEffect) => { e.setTo = v; },
         setSensorState: (v: boolean, e: EditEffect) => { e.sensorState = v; },
         setOp: (v: 'gt' | 'lt', e: EditEffect) => { e.op = v; },
+        canSave: (e: EditEffect) => canSaveEdit(e),
+        preview: (e: EditEffect) => editPreview(data, e),
         saveEdit: (e: EditEffect) => this.saveEditedEffect(e),
         cancelEdit: () => closeOverlay(),
       },
       onClose: () => destroyEditTimeTrack(),
       startRect: rect,
-      padding: { x: 10, y: 140 },
+      padding: SHEET_PADDING,
     });
     // Trigger identity (time vs sensor) is fixed for the life of this overlay (only the
     // predicate/value is editable), so this is the only mount this session ever needs —
     // no re-mount path like the create-flow's (Phase 5.3).
     if (edit.triggerKind === 'time') {
-      setTimeout(() => mountEditTimeTrack(edit), 0);
+      whenOverlayReady('#edit-time-track-mount', (live) => live?.id === edit.id, () => mountEditTimeTrack(edit));
     }
-    event.stopImmediatePropagation();
-    event.preventDefault();
   }
 
   private saveEditedEffect(e: EditEffect) {
+    if (e.saving || !canSaveEdit(e)) return;
+    e.saving = true;
     // Optimistic close (D5): the update POST resolving IS the save — close + confirm right
     // away rather than gating on a second round-trip that has nothing to do with whether the
     // edit itself succeeded (the old chain kept the modal open, and blamed the edit, on a
     // refresh failure alone).
-    updateEffect(e.id, buildEditedEffect(e))
-      .then(() => {
+    this.replaceEffect(e.id, buildEditedEffect(e), () => { e.saving = false; });
+  }
+
+  /** Replace rule `id` in place (hub /update-effect: same row id, same list position, arms
+   *  rebuilt) and re-pull the list. The hub answers `{ ok: false }` — NOT an HTTP error the
+   *  fetch helper would throw on — for an unknown id or a duplicate of another rule, so the
+   *  body is read here: only a real replace closes the sheet and says «Rutina actualizada». */
+  private replaceEffect(id: number, effect: Effect, onFail: () => void) {
+    updateEffect(id, effect)
+      .then((res: any) => {
+        if (res?.duplicate) {
+          onFail();
+          showToaster({ from: 'bottom', message: 'Esa rutina ya existe', timer: 2500 });
+          return;
+        }
+        if (res?.ok === false) throw new Error(res?.error || 'update-effect refused');
         closeOverlay();
         showToaster({ from: 'bottom', message: 'Rutina actualizada', timer: 2000 });
         return this.reloadEffects().catch((err) => {
@@ -228,6 +271,7 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
         });
       })
       .catch((err) => {
+        onFail();
         showToaster({ from: 'bottom', message: 'No se pudo actualizar la rutina', timer: 2500 });
         console.warn('automations-list: edit failed', err);
       });
@@ -243,35 +287,49 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
   // the rule list, not buried under it) and delegates here.
   openCreateAutomation(event: MouseEvent) {
     const rect = getGlobalPosition(event.target as HTMLElement);
-    const state = emptyCreateAutomationState(store.get('devices') || [], store.get('sensors') || []);
+    this.openBuilder(emptyCreateAutomationState(store.get('devices') || [], store.get('sensors') || []), rect);
+    event.stopImmediatePropagation();
+    event.preventDefault();
+  }
+
+  /** The builder sheet — empty for «Agregar rutina», pre-filled (`state.editId` set) for
+   *  the ✎ on a rule with several actions. */
+  private openBuilder(state: CreateAutomationState, rect: ReturnType<typeof getGlobalPosition>) {
     openOverlay({
       template: CreateAutomationOverlay,
       data: state,
       actions: {
         setTriggerMode, setSensor, setSensorBool, setValueToCheck, setComparison,
         setDevice, setBool, setChannel, setGuardType, setTimeOp, setDow, filterTargets,
-        stageArm, editArm, removeArm, cancelArmEdit, canStageArm, computeHint, computePreview,
+        stageArm, editArm, removeArm, cancelArmEdit, canStageArm, computeHint, computePreview, reviewReady,
         save: (s: CreateAutomationState) => this.saveCreateEffect(s),
       },
       onClose: () => destroyCreateAutomationTracks(),
       startRect: rect,
-      padding: { x: 10, y: 140 },
+      padding: SHEET_PADDING,
     });
-    event.stopImmediatePropagation();
-    event.preventDefault();
   }
 
   private saveCreateEffect(state: CreateAutomationState) {
     if (state.saving) return; // in-flight guard (D5) — a double-tap can't fire a second create
     const built = buildCreateEffect(state);
+    const editId = state.editId;
+    if (editId != null) built.enabled = state.editEnabled; // editing never flips a rule on/off
     // Client pre-check (D2/3.2): catch the common case (re-tapping Save, or authoring a rule
     // that already exists) instantly, with zero round-trip — the server 409 below stays as the
     // belt for state the client's local store hasn't caught up with yet.
-    if (findDuplicateEffect(built, store.get('effects'))) {
+    // (When editing, the rule being replaced is not a duplicate of itself.)
+    const others: Effect[] = (store.get('effects') || []).filter((e: Effect) => editId == null || e.id !== editId);
+    if (findDuplicateEffect(built, others)) {
       showToaster({ from: 'bottom', message: 'Esa rutina ya existe', timer: 2500 });
       return; // no POST; the modal stays open, `saving` was never set
     }
     state.saving = true;
+    if (editId != null) {
+      // Editing an existing rule: REPLACE it by id — never a second rule next to the old one.
+      this.replaceEffect(editId, built, () => { state.saving = false; });
+      return;
+    }
     // Optimistic close (D5): the POST resolving IS the save — close + confirm immediately,
     // then re-pull the dynamic server view in the background so the list reflects the
     // canonical, server-assigned form. A refresh failure there only warns; it must never
@@ -349,6 +407,25 @@ function coerce(v: any): boolean | number {
   return isNaN(n) ? (v as any) : n;
 }
 
+/** Whether a rule gets the ✎ at all (see Effect.editable). */
+function canEdit(effect: Effect, devices: Device[], sensors: Sensor[]): boolean {
+  if (effect.id == null || effect.once) return false;
+  if (isSimpleEditable(effect)) return true;
+  return stateFromEffect(effect, devices, sensors) !== null;
+}
+
+/** Run `fn` on the LIVE overlay data once the sheet's own markup exists and it is the
+ *  session we opened. openOverlay normally paints within the same tick, but when another
+ *  sheet is still closing it defers the open until that teardown ends (~300ms) — so this
+ *  waits on the DOM instead of guessing a delay. Gives up quietly after ~1.5s. */
+function whenOverlayReady(selector: string, isOurs: (live: any) => boolean, fn: (live: any) => void, tries = 90): void {
+  setTimeout(() => {
+    const live = getOverlayData();
+    if (document.querySelector(selector) && isOurs(live)) fn(live);
+    else if (tries > 0) whenOverlayReady(selector, isOurs, fn, tries - 1);
+  }, tries === 90 ? 0 : 16);
+}
+
 /** True for a rule the focused edit overlay can round-trip: one arm, and either a time trigger with
  *  no guard or a sensor trigger whose sole guard restates that sensor edge. Multi-arm / conditioned
  *  rules (time-of-day, day-of-week, state guards) are authored via the unified overlay, not edited here. */
@@ -362,11 +439,6 @@ function isSimpleEditable(effect: Effect): boolean {
   return c.kind === 'sensor' && c.nodeId === t.nodeId && c.channel === t.channel;
 }
 
-/** Human label for a cooler's actuator sub-channel (shown fixed in the edit header). */
-function coolerChannelLabel(channel: string): string {
-  return channelName(channel) || channel;
-}
-
 /** Project a simple single-arm Effect into the focused edit overlay's working state. Returns null
  *  if the rule's target device is unknown (nothing to render the action editor against). */
 function buildEditState(effect: Effect, devices: Device[], sensors: Sensor[]): EditEffect | null {
@@ -375,18 +447,28 @@ function buildEditState(effect: Effect, devices: Device[], sensors: Sensor[]): E
   const device = devices.find((d) => d.id === set.nodeId);
   if (!device) return null;
 
-  const isCooler = device.deviceCategory === 'evap-cooler';
+  // The control follows the CHANNEL being set (its kind, range and unit), falling back to
+  // the stored value's own type for a channel the device no longer reports.
+  const spec = deviceChannels(device).find((c) => c.key === set.channel);
+  const valueKind: EditEffect['valueKind'] =
+    spec?.kind === 'boolean' || (!spec && typeof set.value === 'boolean') ? 'boolean' : 'number';
+  // A plain on/off or single-level device needs no channel name («Cocina»); a part of a
+  // device does («Aire oficina · Ventilador», «Cocina · Sonidos para dormir»).
+  const plain = set.channel === 'power' || set.channel === 'value';
+  const label = plain ? '' : channelName(set.channel) || spec?.label || '';
   const base: EditEffect = {
     id: effect.id!,
-    sentence: effect.sentence || '',
     device,
-    deviceType: device.type,
-    category: device.deviceCategory,
     channel: set.channel,
-    channelLabel: isCooler ? coolerChannelLabel(set.channel) : undefined,
+    valueKind,
+    actionLabel: label ? `${device.name} · ${label}` : device.name,
+    unit: device.deviceCategory === 'blinds' ? '% abierta' : spec?.unit === 'C' ? '°C' : spec?.unit ?? '',
+    min: spec?.min ?? 0,
+    max: spec?.max ?? 100,
     setTo: set.value,
     triggerKind: 'time',
     enabled: effect.enabled !== false,
+    saving: false,
   };
 
   const trigger = effect.trigger; // local const so TS keeps the discriminated narrowing below
@@ -410,6 +492,32 @@ function buildEditState(effect: Effect, devices: Device[], sensors: Sensor[]): E
     base.threshold = Number(cond.value);
   }
   return base;
+}
+
+/** A number field that is empty or not a number can't be saved (it would silently store 0). */
+const isNumberLike = (v: unknown): boolean => v !== '' && v !== null && v !== undefined && !isNaN(Number(v));
+
+/** Whether the focused edit sheet holds a saveable rule (gates «Guardar cambios»). Every
+ *  field is read before branching so bindrjs tracks them all (create-automation.ts note). */
+function canSaveEdit(e: EditEffect): boolean {
+  const setTo = e.setTo;
+  const threshold = e.threshold;
+  const kind = e.valueKind;
+  const triggerKind = e.triggerKind;
+  if (kind === 'number' && !isNumberLike(setTo)) return false;
+  if (triggerKind === 'sensorValue' && !isNumberLike(threshold)) return false;
+  return true;
+}
+
+/** The rule as «Guardar cambios» would store it right now, as one plain sentence. */
+function editPreview(data: { devices: Device[]; sensors: Sensor[] }, e: EditEffect): string {
+  const reads = [e.setTo, e.time, e.sensorState, e.op, e.threshold]; // tracked unconditionally
+  if (!reads.length || !canSaveEdit(e)) return 'Escribe el número que falta.';
+  try {
+    return effectSentence(data, buildEditedEffect(e), false);
+  } catch {
+    return '';
+  }
 }
 
 /** Inverse of buildEditState: reassemble the dynamic `trigger + arms` rule from the edited state.

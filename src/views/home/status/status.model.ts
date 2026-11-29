@@ -5,6 +5,9 @@ export type HomeStatusState = {
   /** "Saturday 28 June" — date only (no time), refreshed past midnight. */
   date: string;
 
+  /** The next agenda entry still ahead today ("Hoy 16:00 · Dentista"), or "" when the day is clear. */
+  today: string;
+
   /** Whether a forecast has loaded (gates the whole weather readout). */
   hasWeather: boolean;
   /** Iconoir class for the current conditions, e.g. "iconoir-sun-light". */

@@ -156,6 +156,23 @@
   border-radius: var(--radius-control);
   background: var(--color-surface);
 
+  // The inline "¿Quitar este cuarto?" row: its own full-width line under the name.
+  .room-confirm {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .room-confirm-q {
+    flex: 1 1 14rem;
+    font-size: 0.86rem;
+    color: var(--color-text-secondary);
+  }
+
   .room-name {
     display: flex;
     align-items: center;
@@ -1273,9 +1290,20 @@
   // keeps a rushed thumb from crossing the line.
   gap: var(--space-3);
 
+  // Up to five slots share a 390px row, so they wrap (two per line at phone width)
+  // instead of squeezing: a long name used to spill out of its button and cover the
+  // next one, and a tap on «Es Sam» assigned the face to the neighbour. A label
+  // never leaves its own button now — it wraps inside it and anything longer is cut.
+  flex-wrap: wrap;
+
   .review-btn {
-    flex: 1 1 0;
+    flex: 1 1 8.5rem;
+    min-width: 0;
     min-height: 52px; // fat thumb targets — this is a run-through-30-cards flow
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.15;
   }
 
   // Identity slots: outline at rest so the ONE the ranking points at can carry

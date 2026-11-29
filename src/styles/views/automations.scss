@@ -652,147 +652,30 @@
   }
 }
 
-// ---- Edit-automation overlay (the per-row ✎) -----------------------------------------
-// Only the action value + trigger predicate are editable; identity is fixed.
+// ---- Edit-automation overlay (the per-row ✎ on a simple rule) -------------------------
+// Only the action value + trigger predicate are editable; identity is fixed. The sheet is
+// the SAME anatomy as the builder below — ui/overlay.scss's `.edit-container` column +
+// `.overlay-header`, shared .form-group / .toggle-group / .btn-* — so this block adds only
+// the live sentence and the button stack. (`.ca-section` / `.ca-num-row` / `.ca-unit` are
+// shared with #create-automation, see the next block.)
 #edit-automation {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  text-align: left;
-
-  .edit-head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
-  }
-
-  .edit-kicker {
-    font-family: var(--font-family-data);
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    font-weight: var(--font-weight-medium);
-    color: var(--color-text-tertiary);
-  }
-
-  .edit-sentence {
-    font-size: 1.05rem;
-    line-height: 1.4;
-    color: var(--color-text-secondary);
-
-    strong {
-      color: var(--color-text-primary);
-      font-weight: var(--font-weight-bold);
-    }
-  }
-
-  .edit-section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-  }
-
-  .edit-label {
-    font-size: 0.88rem;
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text-secondary);
-  }
-
-  // Segmented control — content-width pills, current value filled in brand.
-  .edit-seg {
-    display: inline-flex;
-    gap: var(--space-2);
-    flex-wrap: wrap;
-  }
-
-  .edit-seg-btn {
-    width: auto;
-    min-height: var(--tap-target-min);
-    padding: 0 var(--space-4);
-    border-radius: var(--radius-control);
-    border: 1px solid var(--color-border-light);
-    background: var(--color-surface-tertiary);
-    color: var(--color-text-secondary);
-    font-family: inherit;
-    font-size: 0.92rem;
-    font-weight: var(--font-weight-semibold);
-    cursor: pointer;
-    transition: background 160ms var(--ease-in-out), color 160ms, border-color 160ms;
-
-    &:hover {
-      color: var(--color-text-primary);
-      border-color: var(--color-text-tertiary);
-    }
-
-    &.active {
-      background: var(--color-primary);
-      color: var(--color-on-fill);
-      border-color: transparent;
-    }
-  }
-
-  .edit-num-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  // The time-trigger field is now the mounted TimeRangeTrack (Phase 5.3, .time-track-mount);
-  // .edit-num stays for the value-sensor threshold's plain numeric input.
-  .edit-num {
-    min-height: var(--tap-target-min);
-    width: 7rem;
-    padding: 0 var(--space-3);
-    border-radius: var(--radius-control);
-    border: 1px solid var(--color-border-light);
-    background: var(--color-surface-tertiary);
-    color: var(--color-text-primary);
-    font-family: inherit;
+  // The rule as it will be saved, updating as the controls change.
+  p.edit-sentence {
+    margin: 0;
     font-size: 1rem;
-  }
-
-  .edit-unit {
+    line-height: 1.45;
     color: var(--color-text-secondary);
-    font-weight: var(--font-weight-semibold);
   }
 
   .edit-actions {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    margin-top: var(--space-2);
-  }
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
 
-  .edit-save,
-  .edit-cancel {
-    width: 100%;
-    min-height: var(--tap-target-min);
-    border-radius: var(--radius-control);
-    font-family: inherit;
-    font-size: 1rem;
-    font-weight: var(--font-weight-bold);
-    cursor: pointer;
-    transition: background 160ms var(--ease-in-out), color 160ms, border-color 160ms;
-  }
-
-  .edit-save {
-    background: var(--color-primary);
-    color: var(--color-on-fill);
-    border: 1px solid transparent;
-
-    &:hover {
-      background: var(--color-primary-light);
-    }
-  }
-
-  .edit-cancel {
-    background: transparent;
-    color: var(--color-text-tertiary);
-    border: 1px solid var(--color-border-light);
-
-    &:hover {
-      color: var(--color-text-primary);
-      border-color: var(--color-text-tertiary);
+    @media (min-width: 640px) {
+      flex-direction: row;
     }
   }
 }
@@ -802,7 +685,8 @@
 // Built from ui/overlay.scss's `.edit-container` (column + header) plus the shared
 // .form-group / .toggle-group / .device-setting / .section-title primitives already
 // scoped under #overlay-modal — this block only adds the bits unique to this flow.
-#create-automation {
+#create-automation,
+#edit-automation {
   .ca-section {
     display: flex;
     flex-direction: column;
@@ -929,5 +813,14 @@
     margin: 0;
     font-size: 0.88rem;
     color: var(--color-warning);
+  }
+
+  // Before there is anything to review (no trigger + action yet): one quiet line saying
+  // what to choose next — no section title, no Save button.
+  // (`p.` — must outrank ui/overlay.scss's `.edit-container > p` helper-copy colour.)
+  p.ca-next {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--color-text-tertiary);
   }
 }
