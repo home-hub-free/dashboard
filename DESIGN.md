@@ -177,7 +177,7 @@ else its sheet. Whatever acts at a tap is a visible control on the tile: the **p
 (`.tile-switch`, on tiles with one on/off-able actuator — `hasPower`), the cooler's chips, the
 mic chip, a lit dimmable's slider. The tile body never toggles. A tile is **titled by its kind**
 ("Luz", "Bocina") when its name only repeats the room's or a sibling's (`titleTiles`), and a
-sensor chip likewise ("Presencia"); in the Pinned strip the room is appended ("Luz · Cocina"). Tiles are **channel-driven**:
+sensor chip likewise ("Presencia"). Tiles are **channel-driven**:
 `decorateDevice()` projects each device into channels, each tagged with a `control`
 (`chip` / `slider` / `stepper` / `readout` / `none`), and the template renders
 generically — no per-category layout. Lit tiles get the gold/dusk-blue fill + glow +
@@ -204,7 +204,7 @@ data point to any tile.
 
 **One scan order in every room** (`sortTiles` in `devices.ts`): lights → blinds →
 doors → climate → speakers → cameras/media last — findability comes from the
-pattern repeating room after room (the Pinned strip keeps the member's own order).
+pattern repeating room after room.
 
 ### Camera tile & lightbox (`ui/tiles.scss`, `ui/overlay.scss`)
 Tap = **fullscreen live lightbox** (`openCameraLive` → `.cam-live`): the stream

@@ -500,19 +500,17 @@ const SENSOR_KIND_WORD: { [kind: string]: string } = {
   "temp/humidity": "Clima",
 };
 
-/** Titles for one card: a device named like its room (or like a sibling in the
- * same card) is titled by its kind — "Luz", "Bocina" — and anything with a name
- * of its own keeps it. In the pinned strip the room is appended instead, since
- * the card no longer says where the thing is. */
-function titleTiles(devices: Device[], room: string, pinned = false): void {
+/** Titles for one room: a device named like its room (or like a sibling in the
+ * same room) is titled by its kind — "Luz", "Bocina" — and anything with a name
+ * of its own keeps it. */
+function titleTiles(devices: Device[], room: string): void {
   const norm = (x?: string) => (x || "").trim().toLowerCase();
   const counts = new Map<string, number>();
   devices.forEach((d) => counts.set(norm(d.name), (counts.get(norm(d.name)) || 0) + 1));
   for (const d of devices) {
     const kind = KIND_WORD[d.deviceCategory];
-    const own = pinned ? norm(d.zone) : norm(room);
-    const ambiguous = !!kind && (norm(d.name) === own || (counts.get(norm(d.name)) || 0) > 1);
-    const title = ambiguous ? (pinned && d.zone ? `${kind} · ${roomLabel(d.zone)}` : kind) : d.name;
+    const ambiguous = !!kind && (norm(d.name) === norm(room) || (counts.get(norm(d.name)) || 0) > 1);
+    const title = ambiguous ? kind : d.name;
     if (d.title !== title) d.title = title;
   }
 }
@@ -678,7 +676,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
 
   /** Rebuild the room-grouped view from the flat `devices` array. Cheap + derived, so
    * we recompute (and reassign, to re-render the gated sections) on any structural
-   * change: store sync, declare, zone edit, collapse toggle, filter, pins. Per-report
+   * change: store sync, declare, zone edit, opening a room. Per-report
    * sensor ticks take the refreshZoneEnv leaf path instead. */
   private groups(): DeviceGroup[] {
     const groups = buildGroups(this.bind.devices || [], store.get("zones") || [], this.sensorsSnapshot(), this.openKey);

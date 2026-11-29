@@ -255,10 +255,6 @@
       }
     }
 
-    .rail-pin {
-      font-size: 14px;
-      color: var(--color-text-tertiary);
-    }
 
     .rail-name {
       white-space: nowrap;
@@ -595,7 +591,6 @@
     margin: 0 0 var(--space-4); // the flow owns the gaps
   }
 
-  .zone-section.zsec-pinned,
   .zone-section.zsec-cameras {
     column-span: all;
   }
@@ -616,9 +611,7 @@
     grid-column: 1 / -1;
   }
 
-  // Full-width strips get four tracks: Pinned = a 4-up shortcut row; Cameras =
-  // two live views side by side.
-  #main-content #tab-content #devices .zone-section.zsec-pinned .device-grid,
+  // A full-width camera strip gets four tracks: two live views side by side.
   #main-content #tab-content #devices .zone-section.zsec-cameras .device-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

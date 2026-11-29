@@ -20,8 +20,6 @@ export type BusEvents = {
   // Fired when a full-state resync settles — success or failure. Views use it to
   // leave their skeleton first-load state (and show real empty/error states).
   'sync:done': { ok: boolean };
-  // The signed-in member's pinned-device list changed (see pins.service).
-  'pins:changed': string[];
   // The hub's agenda changed (an entry was created/edited/removed, or the scheduler fired one) —
   // the socket mirror of `agenda-update`; the Agenda view refetches (LOCAL_AGENDA).
   'agenda:changed': { reason?: string; id?: string };

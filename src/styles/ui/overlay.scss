@@ -1267,8 +1267,8 @@
   }
 }
 
-// ---- Pin row (device sheet) -----------------------------------------------------
-// Label + switch on one line: "Pin to the top of Home".
+// ---- Switch row (sheets) ---------------------------------------------------------
+// Label + switch on one line (the presence sensor's "LED encendido cuando hay alguien").
 .pin-row {
   flex-direction: row !important;
   align-items: center;

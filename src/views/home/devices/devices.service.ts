@@ -26,7 +26,6 @@ import {
 } from "../../../utils/zones.service";
 import DeviceEditView from "../overlay-views/devices-edit.template.html?raw";
 import { Device } from "./devices.model";
-import { isPinned, togglePin } from "./pins.service";
 
 const DeviceInputType: { [key in Device["deviceCategory"]]?: string } = {
   "evap-cooler": "button",
@@ -168,7 +167,6 @@ export class DevicesServiceClass {
           ...device,
           inputType,
           parsedRanges,
-          pinned: isPinned(device.id),
           // Options for the zone <select>, current value ordered first (see
           // zoneOptions). Picks from the shared registry instead of free-typing.
           zoneOptions: zoneOptions(device.zone, store.get("zones")),
@@ -196,7 +194,6 @@ export class DevicesServiceClass {
           saveZone: this.saveZone.bind(this),
           addZone: this.addZone.bind(this),
           removeZone: this.removeZone.bind(this),
-          togglePin: this.togglePin.bind(this),
         },
         startRect: rect,
         padding: { x: 6, y: 50 },
@@ -204,11 +201,6 @@ export class DevicesServiceClass {
     }, 600);
   }
 
-  /** Pin/unpin from the detail sheet — reflects the new state back into the
-   * open overlay (the board's Pinned strip follows via the pins:changed bus). */
-  togglePin(data: any) {
-    updateOverlayData({ ...data, pinned: togglePin(data.id) });
-  }
 
   deviceTouchMove(event: TouchEvent, device: Device) {
     const newTouchPositionX: any = event.touches[0][this.swipeOnAxis];
@@ -273,17 +265,16 @@ export class DevicesServiceClass {
     }
   }
 
-  /** The name / zone / pin block every device sheet shares: its data and its actions.
+  /** The name / room block every device sheet shares: its data and its actions.
    *  The printer's own sheet carries it too, so a printer has a single sheet. */
   sheetSettings(device: Device) {
     return {
-      data: { pinned: isPinned(device.id), zoneOptions: zoneOptions(device.zone, store.get("zones")) },
+      data: { zoneOptions: zoneOptions(device.zone, store.get("zones")) },
       actions: {
         saveProp: this.saveProp.bind(this),
         saveZone: this.saveZone.bind(this),
         addZone: this.addZone.bind(this),
         removeZone: this.removeZone.bind(this),
-        togglePin: this.togglePin.bind(this),
       },
     };
   }
@@ -301,7 +292,6 @@ export class DevicesServiceClass {
         icon: device.icon || "iconoir-electronics-chip",
         inputType,
         parsedRanges,
-        pinned: isPinned(device.id),
         // Options for the zone <select>, current value ordered first (see
         // zoneOptions). Picks from the shared registry instead of free-typing.
         zoneOptions: zoneOptions(device.zone, store.get("zones")),
@@ -329,7 +319,6 @@ export class DevicesServiceClass {
         saveZone: this.saveZone.bind(this),
         addZone: this.addZone.bind(this),
         removeZone: this.removeZone.bind(this),
-        togglePin: this.togglePin.bind(this),
       },
       startRect: rect,
       padding: { x: 6, y: 50 },

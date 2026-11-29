@@ -117,14 +117,14 @@ export type DeviceWSEvents = {
  * place without rebuilding the groups.
  */
 export type DeviceGroup = {
-  /** Stable key for :key + collapse persistence (zone name, "_unassigned", "_cameras", "_pinned"). */
+  /** Stable key for :key + collapse persistence (zone name, or "_unassigned"). */
   key: string;
   /** Header label shown to the user. */
   label: string;
-  kind: "zone" | "cameras" | "pinned";
+  kind: "zone" | "cameras";
   devices: Device[];
   /** The zone's own sensor chips, rendered inside the room card (the room is
-   * the ONE place to find everything about the room). Empty for pinned/cameras. */
+   * the ONE place to find everything about the room). */
   sensors: Sensor[];
   /** Right-aligned header summary ("2 on", "4 cameras"). */
   summary: string;

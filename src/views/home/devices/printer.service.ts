@@ -145,7 +145,7 @@ function sheet(id: string): any | null {
   return data && data.id === id && data.printerSheet ? data : null;
 }
 
-/** `settings`: the generic device sheet's name / zone / pin actions and data (devices.service),
+/** `settings`: the generic device sheet's name / room actions and data (devices.service),
  * so the printer has one sheet and the tile's ⋯ opens the same one. */
 export function openPrinterSheet(event: any, device: Device, settings: { data?: Record<string, unknown>; actions?: Record<string, unknown> } = {}) {
   const id = device.id;
