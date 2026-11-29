@@ -2,6 +2,7 @@ import { test, expect, Page } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
 import { seedSession, stubBackend } from "./stub";
+import { openMenu, waitHome } from "./nav";
 
 // Reproduction for the settings-tab horizontal overflow introduced with the
 // calendar integration. The calendar section (service-account mode) renders one
@@ -42,8 +43,8 @@ async function gotoSettings(page: Page) {
   await page.route("**/calendar/status", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(calStatus) }));
   await page.route("**/calendar/calendars", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(calCalendars) }));
   await page.goto("/");
-  await page.waitForSelector("#devices .device-tile", { timeout: 30_000 }).catch(() => {});
-  await page.locator(".menu-item", { hasText: "Ajustes" }).first().click();
+  await waitHome(page);
+  await openMenu(page, "Ajustes");
   await page.waitForSelector(".settings-view", { timeout: 20_000 });
   // The household roster is the long-content region now (the Google Calendar card, whose
   // long ids/emails this check was born from, retired with LOCAL_AGENDA).

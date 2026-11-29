@@ -139,6 +139,10 @@ export type DeviceGroup = {
   envMotion?: boolean | null;
   /** The same answer in words for the header ("Hay alguien" / "Vacío"; "" when the room has no such sensor). */
   presenceText?: string;
+  /** The room in one line, as a person would say it: «Hay alguien · 18° · luz al 60%». */
+  sentence?: string;
+  /** The room has at least one light, so its row carries the room's switch. */
+  hasLights?: boolean;
   /** How many light/dimmable tiles are on — gates the header "Lights off" action. */
   lightsOn: number;
 };
@@ -151,30 +155,20 @@ export type DevicesTabState = {
   hasDevices: boolean;
   /** First-load: the initial resync hasn't settled yet → skeleton plates. */
   loading: boolean;
-  /** The search field is revealed (the room rail is the primary finder). */
-  searchOpen: boolean;
-  /** "On only" board view — just the devices that are currently on. */
-  onlyOn: boolean;
-  /** Every room is folded (drives the fold chip's icon/label). */
-  allFolded: boolean;
-  toggleOnlyOn: () => void;
-  toggleFoldAll: () => void;
-  /** Room-rail tap: expand the group and scroll its section into view. */
-  jumpTo: (key: string) => void;
-  /** Reveal/hide the name filter input. */
-  toggleSearch: () => void;
   /** Header action: turn every light in the group off. */
   onLightsOff: (event: Event, key: string) => void;
-  /** Toggle a group's collapsed state (persisted). */
-  toggleGroup: (key: string) => void;
-  /** Filter tiles by name/zone substring (uncontrolled input → recompute groups). */
-  onFilter: (event: Event) => void;
   onTileClick: (device: Device) => void;
   onTilePower: (event: Event, device: Device) => void;
-  /** Search / only-on / fold tools: shown once the house is big enough to need finding things. */
-  showTools: boolean;
-  /** The room jump rail: shown once there are more room cards than fit a glance. */
-  showRail: boolean;
+  /** The open room's key ("" = the list; on a phone the room then takes the screen). */
+  openKey: string;
+  /** Devices that belong to no room: one row each under the rooms. */
+  things: Device[];
+  openRoom: (key: string) => void;
+  closeRoom: () => void;
+  onRoomPower: (event: Event, key: string) => void;
+  onThingClick: (id: string) => void;
+  onRowKey: (event: KeyboardEvent, key: string, thing: boolean) => void;
+  onThingPower: (event: Event, id: string) => void;
   /** Sensor chip tap (room-card sensor row) → the sensor detail overlay. */
   onSensorClick: (event: Event, sensorId: string) => void;
   // One channel-addressed write path (Stage 4c). Handlers take primitives

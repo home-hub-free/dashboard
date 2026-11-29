@@ -559,3 +559,10 @@ Full list in `DESIGN.md` §7. The three that matter when writing markup:
 - **Time-range track** — the track reserves room above its rail for the value bubble; two bubbles that would collide merge into one («08:00 – 09:00»).
 - **Folds in sheets** — `details.overlay-advanced > summary` + `.disclosure-body` («Ajustes del dispositivo», «Sonidos para dormir», «Calibración y diagnóstico»).
 
+## Added 2026-11-29 (Casa)
+
+- **`.casa` / `.room-list` / `.casa-row`** — the house as one list: `.rr-name`, `.rr-say` (the room's sentence; `.someone` = sage), `.rr-switch` (the room's lights; `.shown` where the room has one), `.rr-chev`; `.lit` = lamp bar; `.thing-row` = a roomless device. NB `.room-row` is Settings → Cuartos, a different component.
+- **`.room-page` / `.room-head` / `.room-back`** — the open room; back is phone-only.
+- **`.more-view` / `.more-row`** — the «Más» screen's rows.
+- Retired: `.room-rail`, `.rail-chip` on Home, `.device-filter`, `.zone-head`/`.zone-row`, `.pin-row` in sheets.
+

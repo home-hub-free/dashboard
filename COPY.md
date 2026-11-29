@@ -33,10 +33,11 @@ One idea, one word. Use exactly these.
 | Idea | Spanish | Never |
 |---|---|---|
 | The assistant | **Catalina** | Aura, asistente (as a name) |
-| Home (nav) | Inicio | Casa, Home |
+| Home (nav) | Casa | Inicio, Home |
 | Automations (nav + noun) | Rutinas · una rutina | Automatizaciones, efectos, reglas |
 | Agenda | Agenda | Calendario |
 | Settings | Ajustes | Configuración |
+| The set-up tab (Rutinas + Ajustes) | Más | Menú |
 | Room / zone | cuarto | zona, habitación |
 | No room | Sin cuarto | Sin asignar |
 | Device | dispositivo | equipo, nodo |
@@ -46,7 +47,7 @@ One idea, one word. Use exactly these.
 | Evaporative cooler | aire (the device's own name wins) | cooler |
 | Printer | impresora | |
 | Presence: someone there | Hay alguien | Detectado, Activo |
-| Presence: nobody | Vacío | Libre, Inactivo, Clear |
+| Presence: nobody | No hay nadie (a camera with nobody in view: «Nadie a la vista») | Vacío (needs the room's gender), Libre, Inactivo |
 | On / off (state) | Encendida/o · Apagada/o (agree with the noun) | On, Off |
 | Turn on / off (action) | Encender · Apagar | Prender (voice says it; the screen does not) |
 | All off | Apagar todo | |

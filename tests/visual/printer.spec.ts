@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedSession, stubBackend } from "./stub";
+import { gotoRoom } from "./nav";
 import * as fx from "./fixtures";
 
 // The 3D printer (printer-node on a Pi): a wide glance tile on Home (status line,
@@ -59,7 +60,7 @@ test.describe("3D printer", () => {
   test("tile: status line, progress with the layer, nozzle and bed", async ({ page, context }) => {
     await boot(page, context, printing);
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/");
+    await gotoRoom(page, "Garage"); // the fixture printer lives in the Garage
     const tile = page.locator("#tile-printer-1");
     await tile.waitFor({ timeout: 30_000 });
     await expect(tile).toHaveClass(/cat-printer/);
@@ -78,7 +79,7 @@ test.describe("3D printer", () => {
   test("tile when idle: no progress readout", async ({ page, context }) => {
     await boot(page, context, { state: "idle", online: true, printing: false, progress: 0, nozzle: 21, nozzleTarget: 0, bed: 22, bedTarget: 0, file: "" });
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
+    await gotoRoom(page, "Garage"); // the fixture printer lives in the Garage
     const tile = page.locator("#tile-printer-1");
     await tile.waitFor({ timeout: 30_000 });
     await expect(tile.locator(".tile-status")).toHaveText("En reposo");
@@ -90,7 +91,7 @@ test.describe("3D printer", () => {
     test(`sheet while printing (${vp.name}): camera, job, files, controls`, async ({ page, context }) => {
       const calls = await boot(page, context, printing);
       await page.setViewportSize({ width: vp.width, height: vp.height });
-      await page.goto("/");
+      await gotoRoom(page, "Garage"); // the fixture printer lives in the Garage
       await page.locator("#tile-printer-1").waitFor({ timeout: 30_000 });
       await page.locator("#tile-printer-1 .tile-name").click();
 
@@ -134,10 +135,10 @@ test.describe("3D printer", () => {
     });
   }
 
-  test("one sheet: the tile's ⋯ opens the same sheet, which carries name, zone and pin", async ({ page, context }) => {
+  test("one sheet: the tile's ⋯ opens the same sheet, which carries name and room", async ({ page, context }) => {
     await boot(page, context, printing);
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
+    await gotoRoom(page, "Garage"); // the fixture printer lives in the Garage
     await page.locator("#tile-printer-1").waitFor({ timeout: 30_000 });
     await page.locator("#tile-printer-1 .tile-edit").click();
     const sheet = page.locator(".printer-sheet");
@@ -147,11 +148,8 @@ test.describe("3D printer", () => {
     await sheet.locator(".printer-settings summary").click();
     await expect(sheet.locator("#printer-1_name")).toHaveValue("Printer");
     await expect(sheet.locator("#printer-1_zone")).toHaveValue("Garage");
-    // Pinning re-renders the sheet's data: it stays the printer sheet and the stream is not restarted.
-    await sheet.locator(".pin-row .switch").click();
-    await expect(sheet.locator(".pin-row .switch")).toHaveClass(/on/);
-    await expect(sheet.locator("#printer-cam img")).toHaveCount(1);
-    await expect(sheet.locator(".printer-state")).toHaveText("Imprimiendo");
+    // The Pinned strip is gone from Home, and its switch with it.
+    await expect(sheet.locator(".pin-row")).toHaveCount(0);
     await sheet.locator(".printer-settings").scrollIntoViewIfNeeded();
     await page.screenshot({ path: "test-results/printer-sheet-settings-mobile.png" });
   });
@@ -159,7 +157,7 @@ test.describe("3D printer", () => {
   test("sheet when idle: print a file in two steps; no camera service = no camera box", async ({ page, context }) => {
     const calls = await boot(page, context, { state: "idle", online: true, printing: false, progress: 0, nozzle: 21, nozzleTarget: 0, bed: 22, bedTarget: 0, file: "" }, { camera: false });
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/");
+    await gotoRoom(page, "Garage"); // the fixture printer lives in the Garage
     await page.locator("#tile-printer-1").waitFor({ timeout: 30_000 });
     await page.locator("#tile-printer-1 .tile-name").click();
     const sheet = page.locator(".printer-sheet");

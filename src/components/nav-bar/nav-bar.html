@@ -3,7 +3,7 @@
   :foreach="item in this.items"
   :key="item.id"
   :onmousedown="this.setActiveNavBarItem(item)"
-  :class:active="this.activeMenuItemId === item.id"
+  :class:active="this.activeTabId === item.id"
 >
   <div class="item-container">
     <span class="menu-item-icon">

@@ -1,56 +1,8 @@
-<!-- ROOM RAIL — the board's signature: switch-plate room tabs with live lamps.
-     One tap jumps to (and expands) that room's section: the findability path on
-     a wall panel or phone — no typing. The trailing key reveals the text filter. -->
-<nav class="room-rail" :if="this.hasDevices && this.showRail">
-    <!-- Board controls lead the rail so they're reachable without scrolling a
-         long room list on a phone: search, "On only", fold/unfold every room. -->
-    <button
-        class="rail-chip rail-tool rail-search"
-        :if="this.showTools"
-        :class:active="this.searchOpen"
-        :onclick="this.toggleSearch()"
-        title="Buscar dispositivos por nombre"
-    >
-        <i class="iconoir-search"></i>
-    </button>
-    <button
-        class="rail-chip rail-tool rail-onlyon"
-        :if="this.showTools"
-        :class:active="this.onlyOn"
-        :onclick="this.toggleOnlyOn()"
-        title="Ver solo lo que está encendido"
-    >
-        <i class="iconoir-light-bulb-on"></i><span class="rail-name">Encendidos</span>
-    </button>
-    <button
-        class="rail-chip rail-tool rail-fold"
-        :if="this.showTools"
-        :class:active="this.allFolded"
-        :onclick="this.toggleFoldAll()"
-        title="Contraer o expandir todos los cuartos"
-    >
-        <i class="iconoir-compress-lines" :if="!this.allFolded"></i>
-        <i class="iconoir-expand-lines" :if="this.allFolded"></i>
-    </button>
-    <span class="rail-sep" :if="this.showTools"></span>
-    <button
-        class="rail-chip"
-        :foreach="group in this.groups"
-        :key="group.key"
-        :onclick="this.jumpTo(group.key)"
-    >
-        <i class="rail-pin iconoir-star" :if="group.kind === 'pinned'"></i>
-        <i class="rail-pin iconoir-video-camera" :if="group.kind === 'cameras'"></i>
-        <span class="rail-lamp" :if="group.kind === 'zone'" :class:lit="group.lightsOn > 0"></span>
-        <span class="rail-name">${group.label}</span>
-    </button>
-</nav>
-
-<div class="device-filter" :if="this.searchOpen">
-    <i class="iconoir-search"></i>
-    <input class="device-filter-input" type="text" placeholder="Nombre del dispositivo o del cuarto…" :oninput="this.onFilter(event)" />
-</div>
-
+<!-- CASA — the whole house on one screen: one ROW per room that says what is true
+     there («Hay alguien · luz al 60%») with the room's light switch on it. Tapping a
+     row opens the ROOM: its camera, its devices, its sensors. On a phone the room
+     takes the screen (back arrow returns to the list); on a wide screen the list
+     stays on the left and the open room sits beside it. -->
 <!-- First load: skeleton plates until the initial resync settles — never flash
      an empty state before the hub has answered once. -->
 <section class="device-grid" :if="this.loading">
@@ -60,11 +12,68 @@
     <div class="device-tile skeleton"><div class="tile-inner"><div class="sk-icon"></div><div class="sk-line w60"></div><div class="sk-line w35"></div></div></div>
 </section>
 
-<!-- One collapsible section per room (pinned strip first, cameras last). A room
-     header fuses the zone's sensor glance: temp/humidity readout + motion lamp.
-     Collapsing removes tiles from the DOM via :if — which also stops camera streams. -->
-<!-- The rooms flow in CSS columns on wide boards (home.scss .zone-flow) so a
-     short/folded room never leaves a void beside a tall one. -->
+<div class="casa" :class:has-open="this.openKey">
+<section class="room-list">
+    <div
+        class="casa-row"
+        role="button"
+        tabindex="0"
+        :foreach="group in this.groups"
+        :key="group.key"
+        :id="'row-' + group.key"
+        :class:open="!group.collapsed"
+        :class:lit="group.lightsOn > 0"
+        :onclick="this.openRoom(group.key)"
+        :onkeydown="this.onRowKey(event, group.key, false)"
+    >
+        <span class="rr-main">
+            <span class="rr-name">${group.label}</span>
+            <span class="rr-say" :class:someone="group.envMotion">${group.sentence}</span>
+        </span>
+        <!-- The room's main switch: its lights. Present only in rooms that have one. -->
+        <button
+            class="switch tile-switch rr-switch"
+            :class:shown="group.hasLights"
+            :class:on="group.lightsOn > 0"
+            :aria-label="(group.lightsOn > 0 ? 'Apagar las luces de ' : 'Encender las luces de ') + group.label"
+            :onclick="this.onRoomPower(event, group.key)"
+        >
+            <span class="knob"></span>
+        </button>
+        <i class="iconoir-nav-arrow-right rr-chev"></i>
+    </div>
+
+    <!-- Things that belong to no room (the printer): a row each, saying what they are
+         doing. Tap = the thing's own sheet. -->
+    <div
+        class="casa-row thing-row"
+        role="button"
+        tabindex="0"
+        :foreach="thing in this.things"
+        :key="thing.id"
+        :id="'thing-' + thing.id"
+        :class:lit="thing.isOn"
+        :onclick="this.onThingClick(thing.id)"
+        :onkeydown="this.onRowKey(event, thing.id, true)"
+    >
+        <span class="rr-main">
+            <span class="rr-name">${thing.title}</span>
+            <span class="rr-say">${thing.status}</span>
+        </span>
+        <button
+            class="switch tile-switch rr-switch"
+            :class:shown="thing.hasPower"
+            :class:on="thing.isOn"
+            :aria-label="(thing.isOn ? 'Apagar ' : 'Encender ') + thing.title"
+            :onclick="this.onThingPower(event, thing.id)"
+        >
+            <span class="knob"></span>
+        </button>
+        <i class="iconoir-nav-arrow-right rr-chev"></i>
+    </div>
+</section>
+
+<section class="room-page">
 <div class="zone-flow">
 <div
     class="zone-section"
@@ -74,14 +83,14 @@
     :class="'zsec-' + group.kind"
     :class:collapsed="group.collapsed"
 >
-    <div class="zone-row">
-        <button class="zone-head" :onclick="this.toggleGroup(group.key)">
-            <i class="zone-caret iconoir-nav-arrow-down"></i>
-            <span class="zone-name">${group.label}</span>
-            <span class="zone-env" :if="group.envReading">${group.envReading}<span class="acc" :if="group.envAcc">${group.envAcc}</span>${group.envHumidity || ''}</span>
-            <span class="zone-presence" :class:on="group.envMotion" :class:shown="group.presenceText">${group.presenceText}</span>
-            <span class="zone-summary">${group.summary}</span>
+    <div class="room-head" :if="!group.collapsed">
+        <button class="room-back" :onclick="this.closeRoom()" aria-label="Volver a la casa" title="Volver a la casa">
+            <i class="iconoir-nav-arrow-left"></i>
         </button>
+        <span class="room-head-main">
+            <span class="zone-name">${group.label}</span>
+            <span class="rr-say" :class:someone="group.envMotion">${group.sentence}</span>
+        </span>
         <button
             class="zone-off"
             :class:shown="group.lightsOn > 0"
@@ -90,40 +99,6 @@
         >
             <i class="iconoir-light-bulb-off"></i> Apagar
         </button>
-    </div>
-
-    <!-- The room's state comes first: its sensor chips sit right under the name
-         ("Presencia · Hay alguien", the climate reading), then its devices. Tap = the
-         sensor's sheet. A chip is labelled by KIND when the sensor is just named after
-         the room. -->
-    <div class="zone-sensors" :if="!group.collapsed && group.sensors.length">
-        <div
-            class="sensor-chip"
-            :foreach="sensor in group.sensors"
-            :key="sensor.id"
-            :id="'chip-' + sensor.id"
-            :class:active="sensor.value === true"
-            :onmouseup="this.onSensorClick(event, sensor.id)"
-            oncontextmenu="return false;"
-        >
-            <div class="chip-head">
-                <i :class="sensor.icon"></i>
-                <span class="chip-name">${sensor.chipLabel}</span>
-            </div>
-            <div :if="sensor.chipKind === 'boolean'" class="chip-reading">
-                <span class="dot" :class:on="sensor.value"></span>
-                ${sensor.boolText}
-            </div>
-            <!-- A custom sensor (soil moisture, tank level…): one reading with the
-                 unit the hub forwarded — never the temp/humidity markup. -->
-            <div :if="sensor.chipKind === 'generic'" class="chip-reading">
-                <span class="metric">${sensor.reading}</span>
-            </div>
-            <div :if="sensor.chipKind === 'th'" class="chip-reading th">
-                <span class="metric"><i class="iconoir-temperature-high"></i> ${sensor.value.temperature}<span class="acc" :if="sensor.accText">${sensor.accText}</span></span>
-                <span class="metric"><i class="iconoir-droplet"></i> ${sensor.value.humidity}</span>
-            </div>
-        </div>
     </div>
 
     <section class="device-grid zone-body" :if="!group.collapsed && group.devices.length">
@@ -319,7 +294,42 @@
         </div>
     </section>
 
+    <!-- The room's sensors, after its devices: what they read already speaks in the
+         room's sentence; a chip here is the door to that sensor's own sheet. -->
+    <div class="zone-sensors" :if="!group.collapsed && group.sensors.length">
+        <div
+            class="sensor-chip"
+            :foreach="sensor in group.sensors"
+            :key="sensor.id"
+            :id="'chip-' + sensor.id"
+            :class:active="sensor.value === true"
+            :onmouseup="this.onSensorClick(event, sensor.id)"
+            oncontextmenu="return false;"
+        >
+            <div class="chip-head">
+                <i :class="sensor.icon"></i>
+                <span class="chip-name">${sensor.chipLabel}</span>
+            </div>
+            <div :if="sensor.chipKind === 'boolean'" class="chip-reading">
+                <span class="dot" :class:on="sensor.value"></span>
+                ${sensor.boolText}
+            </div>
+            <!-- A custom sensor (soil moisture, tank level…): one reading with the
+                 unit the hub forwarded — never the temp/humidity markup. -->
+            <div :if="sensor.chipKind === 'generic'" class="chip-reading">
+                <span class="metric">${sensor.reading}</span>
+            </div>
+            <div :if="sensor.chipKind === 'th'" class="chip-reading th">
+                <span class="metric"><i class="iconoir-temperature-high"></i> ${sensor.value.temperature}<span class="acc" :if="sensor.accText">${sensor.accText}</span></span>
+                <span class="metric"><i class="iconoir-droplet"></i> ${sensor.value.humidity}</span>
+            </div>
+        </div>
+    </div>
+
+
 </div>
+</div>
+</section>
 </div>
 
 <div class="empty-state" :if="!this.loading && !this.hasDevices">

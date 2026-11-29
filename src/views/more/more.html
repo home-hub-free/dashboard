@@ -1,0 +1,19 @@
+<!-- «Más»: the set-up screens, one row each. Daily screens are in the bar. -->
+<div class="more-view">
+    <button class="more-row" :onclick="this.go('automations')">
+        <span class="more-icon"><i class="iconoir-timer"></i></span>
+        <span class="more-main">
+            <span class="more-name">Rutinas</span>
+            <span class="more-say">Lo que la casa hace sola: «cuando no hay nadie en la cocina, apagar la luz».</span>
+        </span>
+        <i class="iconoir-nav-arrow-right more-chev"></i>
+    </button>
+    <button class="more-row" :onclick="this.go('settings')">
+        <span class="more-icon"><i class="iconoir-settings"></i></span>
+        <span class="more-main">
+            <span class="more-name">Ajustes</span>
+            <span class="more-say">Tu cuenta, los cuartos, la familia, los invitados y las cámaras.</span>
+        </span>
+        <i class="iconoir-nav-arrow-right more-chev"></i>
+    </button>
+</div>

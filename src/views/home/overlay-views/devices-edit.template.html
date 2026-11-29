@@ -205,33 +205,6 @@
         <img :src="this.data.value" alt="Imagen de la cámara" />
     </div>
 
-    <!-- Auto/Manual Toggle -->
-    <div class="form-group" :if="this.data.deviceCategory !== 'camera' && this.data.deviceCategory !== 'voice-satellite'">
-        <label>Modo</label>
-        <div class="toggle-group">
-            <button
-                class="toggle-button"
-                :class:active="!this.data.manual"
-                :onclick="this.actions.saveProp(this.data, 'manual', false)"
-            >
-                Automático
-            </button>
-            <button
-                class="toggle-button"
-                :class:active="this.data.manual"
-                :onclick="this.actions.saveProp(this.data, 'manual', true)"
-            >
-                Manual
-            </button>
-        </div>
-        <div :if="!this.data.manual">
-            En automático, este dispositivo sigue las rutinas y los sensores.
-        </div>
-        <div :else>
-            Manual: ignora las rutinas hasta que lo regreses a Automático
-        </div>
-    </div>
-
     <!-- Setup, behind one fold: the sheet opens on what you DO with the device
          (controls, mode); what you configure once (pin, name, room, mounting, routine
          hours) lives here. -->
@@ -242,14 +215,6 @@
             <i class="iconoir-nav-arrow-down adv-chevron"></i>
         </summary>
         <div class="disclosure-body">
-
-        <!-- Pin to top: this member's shortcut strip on Home (stored per-login) -->
-        <div class="form-group pin-row">
-            <label>Fijar arriba en Inicio</label>
-            <button class="switch" :class:on="this.data.pinned" :onclick="this.actions.togglePin(this.data)" title="Los dispositivos fijados aparecen primero, solo en tu sesión">
-                <span class="knob"></span>
-            </button>
-        </div>
 
         <!-- Device Name -->
         <div class="form-group">
@@ -307,6 +272,34 @@
                 <span class="led-key"><i class="led-dot orange"></i>hablando</span>
                 <span class="led-key"><i class="led-dot cyan"></i>escuchando</span>
                 <span class="led-key"><i class="led-dot violet"></i>enviando</span>
+            </div>
+        </div>
+
+        <!-- Automático / Manual: set-up, not daily control. When a device IS in manual its
+             tile and its room's line say so. -->
+        <div class="form-group" :if="this.data.deviceCategory !== 'camera' && this.data.deviceCategory !== 'voice-satellite'">
+            <label>Modo</label>
+            <div class="toggle-group">
+                <button
+                    class="toggle-button"
+                    :class:active="!this.data.manual"
+                    :onclick="this.actions.saveProp(this.data, 'manual', false)"
+                >
+                    Automático
+                </button>
+                <button
+                    class="toggle-button"
+                    :class:active="this.data.manual"
+                    :onclick="this.actions.saveProp(this.data, 'manual', true)"
+                >
+                    Manual
+                </button>
+            </div>
+            <div :if="!this.data.manual">
+                En automático, este dispositivo sigue las rutinas y los sensores.
+            </div>
+            <div :else>
+                Manual: ignora las rutinas hasta que lo regreses a Automático
             </div>
         </div>
 

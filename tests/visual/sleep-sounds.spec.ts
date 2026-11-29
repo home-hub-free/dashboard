@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedSession, stubBackend } from "./stub";
+import { gotoRoom } from "./nav";
 
 // Sleep sounds — the on-device white-noise mixer section on the voice-satellite
 // detail sheet (docs/plans/SATELLITE_SLEEP_SOUNDS.md, Phase 6). The tile itself
@@ -15,8 +16,8 @@ test.describe("sleep sounds", () => {
   });
 
   test("tile stays mic-chip-only; the sheet's Sleep sounds section drives master/level/layers/timer", async ({ page }) => {
-    await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
+    // A tile exists only while its room is the open one: dev-sat lives in Bedroom.
+    await gotoRoom(page, "Bedroom");
 
     // Tile: only the mic chip — sleep sounds adds no second glance-surface control.
     const sat = page.locator("#tile-dev-sat");
@@ -76,8 +77,7 @@ test.describe("sleep sounds", () => {
     expect(levelBody.layers.find((l: any) => l.id === "pink")).toEqual({ id: "pink", on: true, level: 80 });
 
     // The pre-noise-firmware satellite (no noiseLayers key at all) gets no section.
-    await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
+    await gotoRoom(page, "Kitchen");
     const sat2 = page.locator("#tile-dev-sat2");
     await sat2.locator(".tile-edit.iconoir-more-horiz").click();
     await expect(page.locator(".edit-container .oh-title")).toHaveText("Sala Sat");

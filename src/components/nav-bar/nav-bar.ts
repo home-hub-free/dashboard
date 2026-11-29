@@ -17,7 +17,8 @@ class NavBarClass extends Component<NavBarState> {
       template,
       bind: {
         activeMenuItemId: this.activeMenuItemId,
-        items: NavBarItems,
+        activeTabId: this.activeMenuItemId,
+        items: NavBarItems.filter((item) => !item.under),
         setActiveNavBarItem: (i) => this.setActiveNavBarItem(i),
         wsState: 'connected',
         refresh: () => refreshNow(),
@@ -41,6 +42,7 @@ class NavBarClass extends Component<NavBarState> {
 
   private setActiveNavBarItem(menuItem: IMenuItem) {
     this.bind.activeMenuItemId = menuItem.id;
+    this.bind.activeTabId = menuItem.under || menuItem.id;
     storageSet('activeMenuItemId', menuItem.id);
     NavActions.setMenu(menuItem.id);
     this.emitMenuChange(menuItem);
@@ -52,6 +54,12 @@ class NavBarClass extends Component<NavBarState> {
       menuName: menuItem.name,
       tabs: menuItem.tabs || []
     });
+  }
+
+  /** Open a screen by id from inside the app (the «Más» screen's rows). */
+  go(menuId: string) {
+    const item = NavBarItems.find((menuItem) => menuItem.id === menuId);
+    if (item) this.setActiveNavBarItem(item);
   }
 
   getActiveMenuItem(): IMenuItem | null {

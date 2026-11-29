@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedSession, stubBackend } from "./stub";
+import { openRoom, waitHome } from "./nav";
 
 /**
  * Camera control tile (CAMERA_ONVIF_CONTROL_PLAN §2/§4):
@@ -22,13 +23,11 @@ test.describe("camera controls", () => {
     const errors: string[] = [];
     page.on("pageerror", (e: Error) => errors.push(e.message));
     await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    // The camera group starts collapsed and the synthesized tile lands with the
-    // first occupancy poll — wait for the section, then expand it.
-    const camsHead = page.locator(".zsec-cameras .zone-head");
-    await expect(camsHead).toBeVisible({ timeout: 15_000 });
-    await expect(camsHead).toContainText("2 cámaras", { timeout: 15_000 });
-    await camsHead.click();
+    await waitHome(page);
+    // A camera lives in the room it watches. The synthesized MC200 tile (and its
+    // room, "entrance") lands with the first occupancy poll — openRoom waits for the
+    // row, then opens it.
+    await openRoom(page, "entrance");
     return errors;
   }
 
@@ -42,7 +41,10 @@ test.describe("camera controls", () => {
     await expect(mc200.locator(".cam-preset")).toHaveCount(2);
     await expect(mc200.locator(".cam-preset").nth(1)).toContainText("Door");
 
-    // The hub-declared ESP32 cam has no ONVIF — no control bar at all.
+    // The hub-declared ESP32 cam (in the Garage, the room it watches) has no ONVIF —
+    // no control bar at all.
+    await openRoom(page, "Garage");
+    await expect(page.locator("#tile-dev-cam")).toBeVisible();
     await expect(page.locator("#tile-dev-cam .cam-ctrl")).toHaveCount(0);
     expect(errors, "no uncaught JS errors").toEqual([]);
   });

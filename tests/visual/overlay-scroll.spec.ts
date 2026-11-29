@@ -1,5 +1,6 @@
 import { test, expect, Page } from "@playwright/test";
 import { seedSession, stubBackend } from "./stub";
+import { openMenu } from "./nav";
 
 // Full-screen overlays must pin to the VIEWPORT even when the page is scrolled.
 // Regression: the rd-rise view-entrance animation used fill-mode `both`, and the
@@ -46,7 +47,7 @@ test("settings overlays pin to the viewport while the page is scrolled", async (
   await stubBackend(page);
   await stubVision(page);
   await page.goto("/");
-  await page.locator(".menu-item", { hasText: "Ajustes" }).first().click();
+  await openMenu(page, "Ajustes");
   await page.waitForSelector(".settings-view", { timeout: 20_000 });
 
   // Scroll deep into settings (#tab-content owns the page scroll).

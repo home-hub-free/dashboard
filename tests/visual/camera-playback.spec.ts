@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedSession, stubBackend } from "./stub";
+import { openRoom, waitHome } from "./nav";
 
 /**
  * In-lightbox footage playback — re-watch a camera's archived recordings:
@@ -99,12 +100,12 @@ test.describe("camera playback", () => {
     const errors: string[] = [];
     page.on("pageerror", (e: Error) => errors.push(e.message));
     await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
+    await waitHome(page);
     // Timeline geometry assertions divide pixel widths — text metrics must be
     // final first, or a late font swap reflows the flexed bar mid-test (the
     // 10-minute segment is a ~9px target).
     await page.evaluate(() => (document as any).fonts.ready);
-    await page.locator(".zsec-cameras .zone-head").click();
+    await openRoom(page, "entrance");
     await page.locator("#tile-mc200-entrance .cam-wrap").click();
     await expect(page.locator(".cam-live")).toBeVisible();
     return errors;

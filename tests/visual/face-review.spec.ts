@@ -2,6 +2,7 @@ import { test, expect, Page } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
 import { seedSession, stubBackend } from "./stub";
+import { openMenu } from "./nav";
 
 // Face review — the "Is this you?" swipeable card stack (Settings → People).
 // The queue is confidence-tiered by the vision-service: sure matches auto-merge
@@ -150,7 +151,7 @@ async function stubVision(page: Page, posted: string[]) {
 async function gotoSettings(page: Page) {
   await page.route("**/calendar/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false }) }));
   await page.goto("/");
-  await page.locator(".menu-item", { hasText: "Ajustes" }).first().click();
+  await openMenu(page, "Ajustes");
   await page.waitForSelector(".settings-view", { timeout: 20_000 });
 }
 

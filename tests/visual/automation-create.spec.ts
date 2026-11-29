@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
 import { seedSession, stubBackend } from "./stub";
+import { openMenu, waitHome } from "./nav";
 import { expectOverlayScrollSane } from "./scroll-checks";
 import * as fx from "./fixtures";
 
@@ -66,8 +67,8 @@ test.describe("automation creation — real hub data shapes (phone)", () => {
 
   async function openCreateOverlay(page: import("@playwright/test").Page) {
     await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    await page.locator(".menu-item", { hasText: "Rutinas" }).first().click();
+    await waitHome(page);
+    await openMenu(page, "Rutinas");
     await expect(page.locator(".effects-list")).toBeVisible();
     await page.locator(".effects-actions .add-range-btn", { hasText: "Agregar rutina" }).click();
     const ov = page.locator("#create-automation");
@@ -274,8 +275,8 @@ test.describe("automation creation — feedback & failure paths", () => {
 
   async function openCreateOverlay(page: import("@playwright/test").Page) {
     await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    await page.locator(".menu-item", { hasText: "Rutinas" }).first().click();
+    await waitHome(page);
+    await openMenu(page, "Rutinas");
     await page.locator(".effects-actions .add-range-btn", { hasText: "Agregar rutina" }).click();
     const ov = page.locator("#create-automation");
     await expect(ov).toBeVisible();
@@ -572,8 +573,8 @@ for (const vp of [{ name: "desktop", width: 1280, height: 800 }, { name: "phone"
 
     async function openRutinas(page: import("@playwright/test").Page) {
       await page.goto("/");
-      await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-      await page.locator(".menu-item", { hasText: "Rutinas" }).first().click();
+      await waitHome(page);
+      await openMenu(page, "Rutinas");
       await expect(page.locator(".effect-row")).toHaveCount(3);
     }
     const row = (page: import("@playwright/test").Page, text: string) => page.locator(".effect-row", { hasText: text });

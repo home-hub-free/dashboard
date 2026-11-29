@@ -132,46 +132,32 @@ A lit tile is a flat lamp fill — never add a glow or drop shadow to signal sta
 ## 4. Core patterns
 
 ### App bar (`ui/nav.scss`, `ui/layout.scss`)
+**Four destinations**: Casa · Agenda · Catalina · Más. Rutinas and Ajustes are set-up screens reached from «Más» (`views/more/`; `under: "more"` in `nav-bar.constants.ts` keeps «Más» lit while one is open).
 Desktop (≥640px) chrome is a slim fixed **top bar**: brand nameplate · destination
 pills (active = raised pill + iris lamp bar underneath) · connection status at the
 right edge. The full viewport width below it belongs to content (the shell offsets
 by `$topbar-height`). Phones keep the fixed **bottom bar** (thumb reach).
 
-### Room cards + room rail (`views/home.scss`, `views/home/devices/`)
-The board's **signature**: every room is a bounded CARD — header instruments on
-top (name · temp/humidity mono readout · motion lamp · "N on" · "Lights off"
-while lit), device plates inside, and **the room's own sensor chips along the
-card's foot** (tap = the sensor detail sheet). The room is the ONE place to find
-everything about the room; zones with only sensors still render as cards. On
-≥1000px the cards flow in **two CSS columns** (`.zone-flow { columns: 2 }`, cards
-`break-inside: avoid`, Pinned and Cameras `column-span: all` — a 4-up shortcut
-strip and side-by-side live views) so a folded room beside a tall one never
-leaves a row-sized void; phones stack them. On the wall panel
-(≥1400px) the board doesn't just widen: the **glance tier** steps up — room and
-tile names, live readouts and the cooler hero grow a size, one-row plates get
-taller (`--tile-min-height-compact` 68px) and the between-card gap steps to
-`--space-5` (see the `wall-up` block in `views/home.scss`).
+### Casa: room rows + the open room (`views/home.scss`, `views/home/devices/`)
+The board's shape since 2026-11-29 (David: "the habits are breakable, now is the time to get
+the UI right"; direction C of https://claude.ai/artifact/DFz9yGwLvk9eTGvxmtbNxL). **The whole
+house is one list**: a row per room (`.casa-row`) with the room's name, **one sentence that says
+what is true there** (`roomSentence`: who or whether someone is there · temperature · what is on —
+«Hay alguien · 18° · luz al 60%») and, where the room has a light, **the room's switch**
+(`.rr-switch`: any light on → all off; all off → all on). A lit room carries a gold lamp bar on
+its leading edge. Tapping a row **opens the room** (`.room-page`): its camera first, then its
+devices in the usual scan order, then its sensor chips (the door to each sensor's sheet — what
+they read is already in the sentence). Phone (<900px): list OR room, back arrow returns. Wide:
+the list stays on the left (sticky) and the first room opens beside it.
 
-The room's **state comes first** inside its card: sensor chips sit right under the name, then the devices; a folded card says the presence in words in its header. The header count is lights only («1 luz encendida»).
-
-The board grows its finding tools with the house (`TOOLS_AT`/`RAIL_AT` in `devices.ts`): search / only-on / fold appear from 12 devices, the room rail from more than 6 cards. When shown: above the board sits the sticky **room rail** — three board tools first (search,
-**On** = only what's running, **fold/unfold every room**), then switch-plate room
-tabs (Pinned → rooms in registry order → Cameras), each with a lamp dot that
-lights gold when the room has lights on. Tap = expand + scroll to that card. The
-rail's trailing edge fades (mask) as the overflow affordance for a long room
-list; room order itself is edited in **Settings → Rooms**. The same jump-rail idiom heads Settings
-(`.settings-rail`); both rails compose the shared `.rail-chip` plate
-(`ui/nav.scss` — geometry, plate look, 44px touch expansion), while type voice
-stays per-view (Home's chips carry room names → display voice; Settings chips
-are quiet labels). On phones the header's env readout shows only while the card
-is collapsed (the chips carry it when open) so room names never truncate.
-
-### Pinned strip (`views/home/devices/pins.service.ts`)
-Per-member shortcuts: the device sheet's "Pin to the top of Home" switch stores
-device ids in the signed-in user's `prefs.pins` (hub `PATCH /auth/users/:id` —
-NB the hub replaces the whole prefs blob; always spread the existing prefs). The
-Pinned group renders first on the board, per login — the wall panel's login is
-the wall's pin set.
+- A **camera lives in the room it watches**; there is no camera section. Only the open room's
+  tiles exist in the DOM, so only its stream runs.
+- A device with **no room is a "thing"** (the printer): a row of its own under the rooms saying
+  what it is doing; tap = its sheet.
+- Sensors are not listed as things: presence becomes the words «Hay alguien» / «No hay nadie»
+  on the room (a camera-only room says «Nadie a la vista» or who is there).
+- There is no rail, search, filter, fold, or pinned strip — a house that outgrows one screen of
+  rows gets search then, not before.
 
 ### House bar (`views/home/status/`)
 One slim instrument row atop Home: date · today's next agenda entry · "N lights on" lamp readout with a
@@ -239,7 +225,7 @@ it; the chips render from the store via the devices template. (The old bottom
 `#sensors.env-band` is retired.)
 
 ### Detail overlay (`ui/overlay.scss`, `overlay-modal.ts`)
-**Control first, setup behind one fold.** A device sheet opens on what you do with the device (its controls, then Automático/Manual); pin, name, room, mounting options and routine hours live in the «Ajustes del dispositivo» fold, a sensor's installer tools in «Calibración y diagnóstico». Rooms are only picked here — they are added, ordered and removed in Ajustes → Cuartos, which asks before removing. Every sheet has the same close button (`.sheet-close`, top-right) and closes on Escape. In a sheet a **filled** key means "this option is selected"; an action (the ± stepper) is **outlined**.
+**Control first, setup behind one fold.** A device sheet opens on what you do with the device (its controls); name, room, Automático/Manual, mounting options and routine hours live in the «Ajustes del dispositivo» fold, a sensor's installer tools in «Calibración y diagnóstico». Rooms are only picked here — they are added, ordered and removed in Ajustes → Cuartos, which asks before removing. Every sheet has the same close button (`.sheet-close`, top-right) and closes on Escape. In a sheet a **filled** key means "this option is selected"; an action (the ± stepper) is **outlined**.
 
 A floating sheet that animates open from the tapped element's rect to a near-full
 viewport rect, with `maxHeight` + internal `overflow: scroll` (never let content

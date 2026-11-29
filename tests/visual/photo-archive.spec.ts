@@ -2,6 +2,7 @@ import { test, expect, Page } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
 import { seedSession, stubBackend } from "./stub";
+import { openMenu } from "./nav";
 
 // Photo archive — "re-do the soup" (Settings → People → a member → Photo archive).
 // The vision-service permanently archives every crop behind a member's recognition;
@@ -78,7 +79,7 @@ async function gotoSettings(page: Page) {
   await page.route("**/calendar/**", (r) =>
     r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false }) }));
   await page.goto("/");
-  await page.locator(".menu-item", { hasText: "Ajustes" }).first().click();
+  await openMenu(page, "Ajustes");
   await page.waitForSelector(".settings-view", { timeout: 20_000 });
 }
 

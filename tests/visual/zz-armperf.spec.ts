@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedSession, stubBackend } from "./stub";
+import { openMenu, waitHome } from "./nav";
 
 // TEMPORARY diagnostic (bindrjs perf audit 2026-07-26): stage 12 arms in the unified
 // builder and time each stage. Managed by docs/plans/archive/BINDRJS_REPROXY_PERF_HANDOFF.md
@@ -24,8 +25,8 @@ test.describe.skip("arm staging perf probe", () => {
     page.on("pageerror", (e) => errors.push(e.message));
 
     await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    await page.locator(".menu-item", { hasText: "Rutinas" }).first().click();
+    await waitHome(page);
+    await openMenu(page, "Rutinas");
     await page.locator(".effects-actions button").first().click();
     const ov = page.locator("#create-automation");
     await expect(ov).toBeVisible();

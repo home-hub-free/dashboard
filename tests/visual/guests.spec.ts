@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedSession, stubBackend } from "./stub";
+import { openMenu, waitHome } from "./nav";
 
 // Settings → Guests: the guest registry (non-members + relationship per member + tú/usted).
 // Guards the panel's three writes against the stubbed hub routes (stub.ts keeps an in-memory list).
@@ -10,8 +11,8 @@ test.describe("settings guests", () => {
     await seedSession(context, true);
     await stubBackend(page);
     await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    await page.locator(".menu-item", { hasText: "Ajustes" }).first().click();
+    await waitHome(page);
+    await openMenu(page, "Ajustes");
     await expect(page.locator("#set-guests")).toBeVisible();
   });
 

@@ -18,7 +18,6 @@ import template from "./devices.html?raw";
 import { Device, DeviceGroup, DevicesTabState, roomLabel } from "./devices.model";
 import { Sensor } from "../sensors/sensors.model";
 import { SensorsTab } from "../sensors/sensors";
-import { getPins } from "./pins.service";
 import { Channel, deviceChannels, isKnownCategory, isPlainObject, titleCaseKey, withChannelValue } from "./channels";
 import { DevicesService, DevicesServiceClass } from "./devices.service";
 import { openPrinterSheet, printerActive, printerStatusLine } from "./printer.service";
@@ -26,19 +25,10 @@ import { CAM_NUDGE_MS, CAM_NUDGE_SPEED, openCameraControls, openCameraLive } fro
 import { startVisionOccupancy, stopVisionOccupancy } from "../../../utils/vision-handler";
 import { markSelfWrite } from "../../../utils/live-motion";
 
-// Tiles with no zone set fall under this bucket; cameras get their own group.
+// Sensors and cameras with no room set fall under this bucket («Sin cuarto»).
 const UNASSIGNED = "_unassigned";
-const CAMERAS = "_cameras";
-// The signed-in member's pinned devices render first (see pins.service).
-const PINNED = "_pinned";
-// Which groups start collapsed when the user has no saved preference. Cameras default
-// to collapsed so Home opens without N live MJPEG streams running (perf + scroll).
-/** The board grows its finding tools with the house: search / only-on / fold from
- * this many devices, the room jump rail from more than this many cards. */
-const TOOLS_AT = 12;
-const RAIL_AT = 6;
-const DEFAULT_COLLAPSED = new Set<string>([CAMERAS]);
-const COLLAPSE_KEY = "homeDeviceGroupCollapse";
+/** From this width the room list and the open room sit side by side. */
+const WIDE_AT = 900;
 
 const TILE_ICON_ON: { [cat: string]: string } = {
   light: "iconoir-light-bulb-on",
@@ -73,6 +63,9 @@ const CATEGORY_ORDER: { [cat: string]: number } = {
 };
 
 function tileOrder(device: Device): number {
+  // The room's own camera opens its page (you look at the room, then act in it);
+  // a camera-equipped speaker stays with the speakers.
+  if (device.deviceCategory === "camera") return -1;
   const base = CATEGORY_ORDER[device.deviceCategory] ?? 5;
   return hasCamView(device) ? base + 10 : base;
 }
@@ -341,7 +334,7 @@ export function accText(acc: unknown): string {
  * there"; any other on/off probe just says whether it is on. */
 function boolText(sensor: Sensor): string {
   const on = sensor.value === true;
-  if (sensor.sensorType === "presence" || sensor.sensorType === "motion") return on ? "Hay alguien" : "Vacío";
+  if (sensor.sensorType === "presence" || sensor.sensorType === "motion") return on ? "Hay alguien" : "No hay nadie";
   return on ? "Encendido" : "Apagado";
 }
 
@@ -382,7 +375,7 @@ function sensorReading(sensor: Sensor): string {
 const GUEST_CONF_FLOOR = 0.45;
 
 function summariseOccupants(occ: ZoneOccupant[] | undefined): string {
-  if (!occ || occ.length === 0) return "Vacío";
+  if (!occ || occ.length === 0) return "Nadie a la vista";
   const names = occ
     .filter((o) => o.class === "household" && o.name)
     .map((o) => (o.assumed ? `${o.name}?` : (o.name as string)));
@@ -437,28 +430,6 @@ function camDisplayName(status: VisionCameraStatus): string {
   return status.id;
 }
 
-/** Persisted collapse state — a Set of group keys the user has collapsed. Survives
- * reloads so a wall-mounted hub keeps the rooms you fold. Falls back to the defaults
- * (cameras collapsed) on first run / unreadable storage. */
-function loadCollapse(): Set<string> {
-  try {
-    const raw = localStorage.getItem(COLLAPSE_KEY);
-    if (raw) return new Set<string>(JSON.parse(raw));
-  } catch {
-    /* ignore */
-  }
-  return new Set<string>(DEFAULT_COLLAPSED);
-}
-
-function saveCollapse(set: Set<string>) {
-  try {
-    localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...set]));
-  } catch {
-    /* ignore */
-  }
-}
-
-/** Right-aligned header summary: "2 on" for a room, "4 cameras" for the camera group. */
 function groupSummary(kind: DeviceGroup["kind"], devices: Device[]): string {
   if (kind === "cameras") {
     return `${devices.length} cámara${devices.length === 1 ? "" : "s"}`;
@@ -469,6 +440,45 @@ function groupSummary(kind: DeviceGroup["kind"], devices: Device[]): string {
   const on = countLightsOn(devices);
   if (on === 0) return "";
   return on === 1 ? "1 luz encendida" : `${on} luces encendidas`;
+}
+
+/** A light's level in words for the room's sentence. */
+function lightPhrase(devices: Device[]): string {
+  const lights = devices.filter((d) => d.deviceCategory === "light" || d.deviceCategory === "dimmable-light");
+  const on = lights.filter((d) => d.isOn);
+  if (!on.length) return "";
+  if (on.length > 1) return `${on.length} luces encendidas`;
+  const level = on[0].deviceCategory === "dimmable-light" ? Number(on[0].value) : NaN;
+  return Number.isFinite(level) && level > 0 && level < 100 ? `luz al ${Math.round(level)}%` : "luz encendida";
+}
+
+/**
+ * The room in one line, the way a person would say it: who or whether someone is
+ * there, how warm it is, and what is on. Built only from what the room really has —
+ * a room with no presence sensor and no camera says nothing about people.
+ *   «Hay alguien · 18° · luz al 60%»   «No hay nadie»   «Ana · aire encendido»
+ */
+function roomSentence(g: DeviceGroup, who?: string): string {
+  const parts: string[] = [];
+  if (who) parts.push(who);
+  else if (g.envMotion === true) parts.push("Hay alguien");
+  else if (g.envMotion === false) parts.push("No hay nadie");
+  const cooler = g.devices.find((d) => d.deviceCategory === "evap-cooler");
+  const roomTemp = cooler ? Number((cooler.value ?? {})["room-temp"]) : NaN;
+  if (g.envReading) parts.push(g.envReading);
+  else if (Number.isFinite(roomTemp)) parts.push(`${Math.round(roomTemp)}°`);
+  const light = lightPhrase(g.devices);
+  if (light) parts.push(light);
+  if (cooler?.isOn) parts.push("aire encendido");
+  for (const d of g.devices) {
+    if (d.deviceCategory === "blinds" && d.isOn) parts.push("persiana abierta");
+    if (d.manual && (d.deviceCategory === "light" || d.deviceCategory === "dimmable-light")) parts.push("luz en manual");
+  }
+  return parts.join(" · ");
+}
+
+function hasLights(devices: Device[]): boolean {
+  return devices.some((d) => d.deviceCategory === "light" || d.deviceCategory === "dimmable-light");
 }
 
 /** What kind of thing a tile is, in one word — its title when the name alone
@@ -561,121 +571,70 @@ function zoneEnv(sensors: Sensor[], zone: string): { reading?: string; acc?: str
 }
 
 /**
- * Split the flat device list into the rendered, room-grouped, optionally-filtered
- * groups. The signed-in member's PINNED devices render first; cameras keep their
- * own group; everything else groups by `zone` (registry order first, then any
- * extra zones, then Unassigned). Each room header fuses in its sensors' ambient
- * glance (temp/humidity + motion), and zones that have sensors but no devices
- * still render as rooms (header only). A non-empty filter matches device name or
- * zone and force-expands every surviving group; empty groups drop out.
+ * The house as rooms: every device and sensor grouped by its `zone` (registry order
+ * first, then any zone that only appears on a device/sensor). A camera belongs to the
+ * room it watches. Rooms that only have sensors still get a row; a sensor or camera
+ * with no room lands in «Sin cuarto». Devices with no room are NOT here — they are
+ * the roomless "things" (see roomlessThings). Exactly one group is open (`open`): its
+ * tiles render in the room page; every other group is just its row.
  */
-function buildGroups(
-  devices: Device[],
-  zoneOrder: string[],
-  collapsed: Set<string>,
-  filter: string,
-  sensors: Sensor[],
-  pins: string[],
-  onlyOn = false,
-): DeviceGroup[] {
-  const f = filter.trim().toLowerCase();
-  const match = (d: Device) =>
-    (!f || d.name.toLowerCase().includes(f) || (d.zone || "").toLowerCase().includes(f)) &&
-    (!onlyOn || d.isOn === true);
-  // "On only" is a device view — the room's instruments step aside so the board
-  // is just what's running right now.
-  if (onlyOn) sensors = [];
-
-  const cams: Device[] = [];
+function buildGroups(devices: Device[], zoneOrder: string[], sensors: Sensor[], open = ""): DeviceGroup[] {
   const byZone = new Map<string, Device[]>();
   for (const d of devices) {
-    if (!match(d)) continue;
-    if (d.deviceCategory === "camera") {
-      cams.push(d);
-      continue;
-    }
-    const zone = d.zone && d.zone.trim() ? d.zone : UNASSIGNED;
+    const zoned = !!(d.zone && d.zone.trim());
+    if (!zoned && d.deviceCategory !== "camera") continue;
+    const zone = zoned ? d.zone! : UNASSIGNED;
     (byZone.get(zone) ?? byZone.set(zone, []).get(zone)!).push(d);
   }
-
-  // Sensors group into their zone's card (empty zone → Unassigned); rooms that
-  // only have sensors still deserve a card (Outdoor readings).
   const sensorsByZone = new Map<string, Sensor[]>();
   for (const s of sensors) {
     const zone = (s.zone || "").trim() || UNASSIGNED;
-    if (f && !zone.toLowerCase().includes(f) && !(s.name || "").toLowerCase().includes(f)) continue;
     (sensorsByZone.get(zone) ?? sensorsByZone.set(zone, []).get(zone)!).push(s);
   }
-  const sensorZones = new Set([...sensorsByZone.keys()].filter((z) => z !== UNASSIGNED));
 
-  // Registry order first, then any zones present on devices/sensors but not in
-  // the registry, then the Unassigned bucket — the house's configured order.
   const ordered: string[] = [];
-  const wants = (z: string) => byZone.has(z) || sensorZones.has(z);
+  const wants = (z: string) => byZone.has(z) || sensorsByZone.has(z);
   for (const z of zoneOrder) if (wants(z) && z !== UNASSIGNED) ordered.push(z);
-  for (const z of byZone.keys()) if (!ordered.includes(z) && z !== UNASSIGNED) ordered.push(z);
-  for (const z of sensorZones) if (!ordered.includes(z) && z !== UNASSIGNED) ordered.push(z);
-  if (byZone.has(UNASSIGNED) || sensorsByZone.has(UNASSIGNED)) ordered.push(UNASSIGNED);
+  for (const z of [...byZone.keys(), ...sensorsByZone.keys()]) if (!ordered.includes(z) && z !== UNASSIGNED) ordered.push(z);
+  if (wants(UNASSIGNED)) ordered.push(UNASSIGNED);
 
-  const groups: DeviceGroup[] = [];
-
-  // Pinned strip — the member's own shortcuts, in the order they pinned them.
-  const pinned = pins
-    .map((id) => devices.find((d) => d.id === id))
-    .filter((d): d is Device => !!d && match(d));
-  if (pinned.length) {
-    titleTiles(pinned, "", true);
-    groups.push({
-      key: PINNED,
-      label: "Fijados",
-      kind: "pinned",
-      devices: pinned,
-      sensors: [],
-      summary: groupSummary("pinned", pinned),
-      collapsed: !f && !onlyOn && collapsed.has(PINNED),
-      lightsOn: countLightsOn(pinned),
-    });
-  }
-
-  for (const zone of ordered) {
-    if (onlyOn && !(byZone.get(zone) ?? []).length) continue;
-    // Same scan order in every room (lights → blinds → doors → climate →
-    // speakers → cameras) — findability comes from the pattern repeating.
+  return ordered.map((zone) => {
+    // Same scan order in every room: its camera, then lights → blinds → doors →
+    // climate → speakers. Findability comes from the pattern repeating.
     const list = sortTiles(byZone.get(zone) ?? []);
-    titleTiles(list, zone === UNASSIGNED ? "" : zone);
-    labelSensors(sensorsByZone.get(zone) ?? [], zone === UNASSIGNED ? "" : zone);
-    const env = zone === UNASSIGNED ? { reading: undefined, acc: undefined, humidity: undefined, motion: null } : zoneEnv(sensors, zone);
-    groups.push({
+    const room = zone === UNASSIGNED ? "" : zone;
+    titleTiles(list, room);
+    labelSensors(sensorsByZone.get(zone) ?? [], room);
+    const env = room ? zoneEnv(sensors, zone) : { reading: undefined, acc: undefined, humidity: undefined, motion: null };
+    const g: DeviceGroup = {
       key: zone,
-      label: zone === UNASSIGNED ? "Sin cuarto" : roomLabel(zone),
+      label: room ? roomLabel(zone) : "Sin cuarto",
       kind: "zone",
       devices: list,
       sensors: sensorsByZone.get(zone) ?? [],
-      summary: list.length ? groupSummary("zone", list) : "",
-      collapsed: !f && !onlyOn && collapsed.has(zone),
+      summary: groupSummary("zone", list),
+      collapsed: zone !== open,
       envReading: env.reading,
       envAcc: env.acc,
       envHumidity: env.humidity,
       envMotion: env.motion,
-      presenceText: env.motion === null ? "" : env.motion ? "Hay alguien" : "Vacío",
+      presenceText: env.motion === null ? "" : env.motion ? "Hay alguien" : "No hay nadie",
       lightsOn: countLightsOn(list),
-    });
-  }
+      hasLights: hasLights(list),
+    };
+    g.sentence = roomSentence(g);
+    return g;
+  });
+}
 
-  if (cams.length) {
-    cams.forEach((c) => { if (c.title !== c.name) c.title = c.name; });
-    groups.push({
-      key: CAMERAS,
-      label: "Cámaras",
-      kind: "cameras",
-      devices: sortTiles(cams),
-      sensors: [],
-      summary: groupSummary("cameras", cams),
-      collapsed: !f && !onlyOn && collapsed.has(CAMERAS),
-      lightsOn: 0,
-    });
-  }
-  return groups;
+/** Devices that belong to no room, each titled and ready to be a row of its own. */
+function roomlessThings(devices: Device[]): Device[] {
+  const things = sortTiles(devices.filter((d) => !(d.zone && d.zone.trim()) && d.deviceCategory !== "camera"));
+  things.forEach((d) => {
+    const title = d.name && d.name.toLowerCase() !== d.deviceCategory ? d.name : KIND_WORD[d.deviceCategory] || d.name;
+    if (d.title !== title) d.title = title;
+  });
+  return things;
 }
 
 class DevicesTabClass extends Component<DevicesTabState> {
@@ -685,14 +644,12 @@ class DevicesTabClass extends Component<DevicesTabState> {
   private unsubscribeCameras?: () => void;
   private unsubscribeDevices?: () => void;
   private unsubscribeSensors?: () => void;
-  private unsubscribePins?: () => void;
   private unsubscribeSync?: () => void;
   private zoneOccupants: Record<string, ZoneOccupant[]> = {};
   private camStatus: Record<string, VisionCameraStatus> = {};
-  private collapsed = loadCollapse();
-  private filterText = "";
+  /** The open room ("" = just the list). Not persisted: the app opens on the house. */
+  private openKey = "";
   // "On only" board view (session-only, not persisted).
-  private onlyOn = false;
   // Latest per-camera worker statuses (vision poll) — kept so vision-only tiles can
   // be re-synthesized after a store sync replaces bind.devices.
   private lastCameras: VisionCameraStatus[] = [];
@@ -724,15 +681,9 @@ class DevicesTabClass extends Component<DevicesTabState> {
    * change: store sync, declare, zone edit, collapse toggle, filter, pins. Per-report
    * sensor ticks take the refreshZoneEnv leaf path instead. */
   private groups(): DeviceGroup[] {
-    return buildGroups(
-      this.bind.devices || [],
-      store.get("zones") || [],
-      this.collapsed,
-      this.filterText,
-      this.sensorsSnapshot(),
-      getPins(),
-      this.onlyOn,
-    );
+    const groups = buildGroups(this.bind.devices || [], store.get("zones") || [], this.sensorsSnapshot(), this.openKey);
+    groups.forEach((g) => { g.sentence = this.sentenceFor(g); });
+    return groups;
   }
 
   /**
@@ -748,7 +699,25 @@ class DevicesTabClass extends Component<DevicesTabState> {
    * once more if they disagree. No flicker in the common case; self-heals in
    * the buggy one.
    */
-  private setGroups() {
+/** The room's sentence with what the cameras add: who is there by name, or — in a
+   * room that only has a camera — that nobody is in view. */
+  private sentenceFor(g: DeviceGroup): string {
+    const occ = this.zoneOccupants[g.key];
+    if (occ && occ.length) return roomSentence(g, summariseOccupants(occ));
+    const watched = g.envMotion == null && g.devices.some((d) => d.deviceCategory === "camera" && !d.privacy && this.camStatus[d.id]);
+    return roomSentence(g, watched ? "Nadie a la vista" : undefined);
+  }
+
+  /** Leaf refresh of every row's sentence (lights flip, sensors tick, people move). */
+  private refreshSentences() {
+    if (!this.mounted) return;
+    (this.bind.groups || []).forEach((g) => {
+      const sentence = this.sentenceFor(g);
+      if (g.sentence !== sentence) g.sentence = sentence;
+    });
+  }
+
+    private setGroups() {
     this.assignGroups();
     setTimeout(() => {
       if (!this.mounted) return;
@@ -763,13 +732,16 @@ class DevicesTabClass extends Component<DevicesTabState> {
 
   private assignGroups() {
     try {
-      this.bind.groups = this.groups();
-      // Finding-tools appear when there is something to find: a small house is just
-      // its room cards. (They stay while a filter is active so it can be cleared.)
-      const tools = (this.bind.devices?.length ?? 0) >= TOOLS_AT || this.onlyOn || !!this.filterText || this.bind.searchOpen;
-      const rail = tools || (this.bind.groups?.length ?? 0) > RAIL_AT;
-      if (this.bind.showTools !== tools) this.bind.showTools = tools;
-      if (this.bind.showRail !== rail) this.bind.showRail = rail;
+      let groups = this.groups();
+      // A wide screen has room for the list AND a room: open the first one rather
+      // than leaving half the screen empty. A phone opens on the list.
+      if (!groups.some((g) => !g.collapsed)) {
+        this.openKey = groups.length && window.innerWidth >= WIDE_AT ? groups[0].key : "";
+        if (this.openKey) groups = this.groups();
+      }
+      this.bind.groups = groups;
+      this.bind.things = roomlessThings(this.bind.devices || []);
+      if (this.bind.openKey !== this.openKey) this.bind.openKey = this.openKey;
     } catch (err) {
       console.warn("devices: groups rebind threw (bindrjs keyed-list shrink) — retrying", err);
     }
@@ -791,69 +763,74 @@ class DevicesTabClass extends Component<DevicesTabState> {
       template,
       bind: {
         devices: initial,
-        groups: buildGroups(
-          initial,
-          store.get("zones") || [],
-          this.collapsed,
-          "",
-          this.sensorsSnapshot(),
-          getPins(),
-        ),
+        groups: buildGroups(initial, store.get("zones") || [], this.sensorsSnapshot()),
         hasDevices: initial.length > 0,
-        showTools: initial.length >= TOOLS_AT,
-        showRail: initial.length >= TOOLS_AT,
+        openKey: "",
+        things: [],
         // Skeleton plates until the first full resync settles (sync:done) — a
         // fresh boot has an empty store and we must not flash "no devices".
         loading: initial.length === 0,
-        searchOpen: false,
-        onlyOn: false,
-        allFolded: false,
 
-        // Rail: "On only" — the board shows just what's running (sensors step
-        // aside, empty rooms drop out, every surviving room is open).
-        toggleOnlyOn: () => {
-          this.onlyOn = !this.onlyOn;
-          this.bind.onlyOn = this.onlyOn;
+        // A row tap opens the room (structural: the open group's tiles render, the
+        // previous one's are removed — which also stops its camera stream).
+        openRoom: (key: string) => {
+          if (this.openKey === key && window.innerWidth >= WIDE_AT) return;
+          this.openKey = key;
+          this.setGroups();
+          document.getElementById("main-content")?.scrollTo?.({ top: 0 });
+        },
+        closeRoom: () => {
+          this.openKey = "";
+          // setGroups would re-open the first room on a wide screen; a phone gets the list.
           this.setGroups();
         },
 
-        // Rail: fold every room (or unfold all when everything is folded) — the
-        // 14-room board collapses to a list of headers with their glance data.
-        toggleFoldAll: () => {
-          const zones = (this.bind.groups || []).filter((g) => g.kind !== "pinned").map((g) => g.key);
-          const allFolded = zones.length > 0 && zones.every((k) => this.collapsed.has(k));
-          if (allFolded) zones.forEach((k) => this.collapsed.delete(k));
-          else zones.forEach((k) => this.collapsed.add(k));
-          saveCollapse(this.collapsed);
-          this.bind.allFolded = !allFolded;
-          this.setGroups();
+        // The row's switch = the room's lights. Any light on → all off; all off →
+        // all on (a dimmable returns to the level it had, or full the first time).
+        onRoomPower: (event: Event, key: string) => {
+          event.stopPropagation();
+          const group = (this.bind.groups || []).find((g) => g.key === key);
+          if (!group) return;
+          const lights = (this.bind.devices || []).filter(
+            (d) => (d.zone || "") === key && (d.deviceCategory === "light" || d.deviceCategory === "dimmable-light"),
+          );
+          const turnOn = !lights.some((d) => d.isOn);
+          for (const device of lights) {
+            const primary = (device.channels || []).find((c) => c.role === "actuator");
+            if (!primary || !!device.isOn === turnOn) continue;
+            if (primary.kind === "boolean") this.writeChannel(device, primary, turnOn);
+            else {
+              if (!turnOn) (device as any)._last = primary.value;
+              this.writeChannel(device, primary, turnOn ? (device as any)._last || primary.max : 0);
+            }
+          }
+          this.refreshSummaries();
         },
 
-        // Room-rail tap: make sure the section is expanded, then bring it up.
-        jumpTo: (key: string) => {
-          if (this.collapsed.has(key)) {
-            this.collapsed.delete(key);
-            saveCollapse(this.collapsed);
-            this.bind.groups = this.groups();
-          }
-          requestAnimationFrame(() => {
-            document.getElementById(`zsec-${key}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-          });
+        // Rows are buttons: Enter / Space do what a tap does.
+        onRowKey: (event: KeyboardEvent, key: string, thing: boolean) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          if ((event.target as HTMLElement).closest(".switch")) return; // the switch handles its own keys
+          event.preventDefault();
+          if (thing) this.bind.onThingClick(key);
+          else this.bind.openRoom(key);
         },
 
-        // The rail is the primary finder; the text filter hides behind this.
-        toggleSearch: () => {
-          const open = !this.bind.searchOpen;
-          this.bind.searchOpen = open;
-          if (!open && this.filterText) {
-            this.filterText = "";
-            this.setGroups();
-          }
-          if (open) {
-            requestAnimationFrame(() =>
-              (document.querySelector(".device-filter-input") as HTMLInputElement | null)?.focus(),
-            );
-          }
+        // A roomless thing with one on/off actuator (a light with no room) gets the
+        // same switch a tile would.
+        onThingPower: (event: Event, id: string) => {
+          const device = (this.bind.devices || []).find((d) => d.id === id);
+          if (device) this.bind.onTilePower(event, device);
+          else event.stopPropagation();
+        },
+
+        // A roomless thing's row opens its own sheet.
+        onThingClick: (id: string) => {
+          const device = (this.bind.devices || []).find((d) => d.id === id);
+          if (!device) return;
+          const target = document.getElementById(`thing-${id}`) || document.body;
+          if (device.deviceCategory === "printer") openPrinterSheet({ target }, device, this.devicesService.sheetSettings(device));
+          else this.devicesService.editClick({ target }, device);
         },
 
         // Header action: every light in the room, off — one tap on the way out.
@@ -867,23 +844,10 @@ class DevicesTabClass extends Component<DevicesTabState> {
             if (!primary || !device.isOn) continue;
             this.writeChannel(device, primary, primary.kind === "boolean" ? false : 0);
           }
-          this.bind.groups = this.groups();
+          this.assignGroups();
         },
 
-        // Collapse/expand a zone (or the camera group) — persisted across reloads.
-        toggleGroup: (key: string) => {
-          if (this.collapsed.has(key)) this.collapsed.delete(key);
-          else this.collapsed.add(key);
-          saveCollapse(this.collapsed);
-          this.bind.groups = this.groups();
-        },
 
-        // Uncontrolled filter input (no :value binding) so typing never loses the
-        // caret to a re-render; just read it and rebuild the groups.
-        onFilter: (event: Event) => {
-          this.filterText = (event.target as HTMLInputElement).value || "";
-          this.setGroups();
-        },
 
         // ONE rule for every tile: tapping the tile OPENS it (a camera opens its
         // live view, everything else its sheet). Whatever acts immediately is a
@@ -1017,6 +981,10 @@ class DevicesTabClass extends Component<DevicesTabState> {
       },
     });
 
+    // One path builds the list (open room on a wide screen, roomless things, sentences):
+    // run it once for the first paint too.
+    this.assignGroups();
+
     this.unsubscribeDevices = store.subscribe("devices", (devices) => {
       // Same array reference = a per-device update tick — that delta already
       // arrived as the bus `device:update` leaf-patch; only a structural
@@ -1035,13 +1003,9 @@ class DevicesTabClass extends Component<DevicesTabState> {
         return;
       }
       this.lastSensorsRef = sensors;
-      this.bind.groups = this.groups();
+      this.assignGroups();
     });
 
-    // The member's pinned strip.
-    this.unsubscribePins = bus.on("pins:changed", () => {
-      this.bind.groups = this.groups();
-    });
 
     // First full resync settled (either way) → leave the skeleton state. On
     // failure the empty state + offline banner tell the real story.
@@ -1074,7 +1038,6 @@ class DevicesTabClass extends Component<DevicesTabState> {
   unmount() {
     this.unsubscribeDevices?.();
     this.unsubscribeSensors?.();
-    this.unsubscribePins?.();
     this.unsubscribeSync?.();
     this.unsubscribeUpdate?.();
     this.unsubscribeOccupancy?.();
@@ -1092,7 +1055,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
     this.syncVisionTiles(this.lastCameras);
     this.bind.hasDevices = this.bind.devices.length > 0;
     if (this.bind.hasDevices) this.bind.loading = false;
-    this.bind.groups = this.groups();
+    this.assignGroups();
     this.applyOccupancy();
   }
 
@@ -1118,9 +1081,10 @@ class DevicesTabClass extends Component<DevicesTabState> {
       if (g.envAcc !== env.acc) g.envAcc = env.acc;
       if (g.envHumidity !== env.humidity) g.envHumidity = env.humidity;
       if (g.envMotion !== env.motion) g.envMotion = env.motion;
-      const presence = env.motion === null ? "" : env.motion ? "Hay alguien" : "Vacío";
+      const presence = env.motion === null ? "" : env.motion ? "Hay alguien" : "No hay nadie";
       if (g.presenceText !== presence) g.presenceText = presence;
     });
+    this.refreshSentences();
   }
 
   /** Recompute each group's header summary in place (leaf mutation → just the header
@@ -1136,6 +1100,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
       const lightsOn = countLightsOn(g.devices);
       if (g.lightsOn !== lightsOn) g.lightsOn = lightsOn;
     });
+    this.refreshSentences();
   }
 
   /** Reconcile tiles for cameras that live only in the vision roster (static RTSP
@@ -1184,7 +1149,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
       // Whole-array reassignment (never push into the bound array) — the only
       // add-an-item path bindrjs re-renders reliably (DESIGN.md §7).
       this.bind.devices = next;
-      this.bind.groups = this.groups();
+      this.assignGroups();
     }
   }
 
@@ -1292,6 +1257,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
       put("privacy", !!this.camStatus[device.id]?.privacy);
       put("privacyClass", device.privacy ? "cam-priv--on" : "cam-priv--off");
     });
+    this.refreshSentences();
   }
 
   /** Flip a camera's privacy mode (stop/resume streaming + recording + perception).
@@ -1384,7 +1350,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
     // A zone/name change reshuffles which section the tile belongs to → rebuild;
     // otherwise the in-place leaf patch above already repainted the tile, so just
     // refresh the header counts.
-    if (zoneChanged) this.bind.groups = this.groups();
+    if (zoneChanged) this.assignGroups();
     else this.refreshSummaries();
     if (device.deviceCategory === "camera") this.applyOccupancy();
   }

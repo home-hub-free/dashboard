@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedSession, stubBackend } from "./stub";
+import { gotoRoom } from "./nav";
 
 // Listen mode on the satellite sheet (docs/plans/LISTEN_MODE.md): a member sees whether the
 // house hears that room, turns it off/on, and sets the room's own quiet hours. The block
@@ -25,8 +26,7 @@ test.describe("satellite listen mode", () => {
       await route.fulfill({ json: room });
     });
 
-    await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
+    await gotoRoom(page, "Bedroom");
     await page.locator("#tile-dev-sat .tile-edit.iconoir-more-horiz").click();
     const sheet = page.locator(".edit-container");
     const listen = sheet.locator(".form-group", { hasText: "Escuchar el cuarto" });
@@ -66,8 +66,7 @@ test.describe("satellite listen mode", () => {
 
   test("with the listen service down the sheet has no listen block", async ({ page }) => {
     await page.route("**/listen/room**", (route) => route.fulfill({ status: 502, json: { error: "listen service unreachable" } }));
-    await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
+    await gotoRoom(page, "Bedroom");
     await page.locator("#tile-dev-sat .tile-edit.iconoir-more-horiz").click();
     await expect(page.locator(".edit-container .form-group", { has: page.locator("label", { hasText: /^Micrófono$/ }) })).toBeVisible();
     await expect(page.locator(".edit-container .form-group", { hasText: "Escuchar el cuarto" })).toHaveCount(0);

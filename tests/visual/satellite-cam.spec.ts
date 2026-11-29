@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedSession, stubBackend } from "./stub";
+import { gotoRoom } from "./nav";
 
 // Camera-equipped voice satellite (dev-sat declares a stream block; dev-sat2 is
 // audio-only): the tile shows the slim live banner with an expand affordance that
@@ -14,8 +15,8 @@ test.describe("satellite camera tile", () => {
   });
 
   test("tile = banner + mic chip; Flip lives in the sheet, gated on the blob", async ({ page }) => {
-    await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
+    // A tile exists only while its room is the open one: dev-sat lives in Bedroom.
+    await gotoRoom(page, "Bedroom");
 
     // Camera satellite: banner + expand pill; mic is the only tile chip.
     const sat = page.locator("#tile-dev-sat");
@@ -38,8 +39,7 @@ test.describe("satellite camera tile", () => {
 
     // Audio-only satellite: no banner; sheet shows Controls but no Flip row
     // (the value blob never carries the key).
-    await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
+    await gotoRoom(page, "Kitchen");
     const sat2 = page.locator("#tile-dev-sat2");
     await expect(sat2.locator(".cam-wrap")).toHaveCount(0);
     await expect(sat2.locator(".chip", { hasText: "Micrófono" })).toHaveCount(1);
@@ -49,8 +49,7 @@ test.describe("satellite camera tile", () => {
     await expect(overlay2.locator(".form-group", { hasText: "Girar la cámara" })).toHaveCount(0);
 
     // Banner tap → the fullscreen live lightbox, titled after the satellite.
-    await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
+    await gotoRoom(page, "Bedroom");
     await sat.locator(".cam-wrap").click();
     const live = page.locator(".cam-live");
     await expect(live).toBeVisible();

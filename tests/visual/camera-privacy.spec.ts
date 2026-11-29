@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedSession, stubBackend } from "./stub";
+import { openRoom, waitHome } from "./nav";
 
 /**
  * Camera privacy mode — the per-camera "stop watching NOW" switch:
@@ -33,10 +34,10 @@ test.describe("camera privacy mode", () => {
     const errors: string[] = [];
     page.on("pageerror", (e: Error) => errors.push(e.message));
     await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    const camsHead = page.locator(".zsec-cameras .zone-head");
-    await expect(camsHead).toBeVisible({ timeout: 15_000 });
-    await camsHead.click();
+    await waitHome(page);
+    // The camera's tile is in the room it watches ("entrance", created by the first
+    // occupancy poll).
+    await openRoom(page, "entrance");
     return errors;
   }
 

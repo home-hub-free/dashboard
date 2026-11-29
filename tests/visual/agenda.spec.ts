@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedSession, stubBackend } from "./stub";
+import { openMenu, waitHome } from "./nav";
 import { expectOverlayScrollSane } from "./scroll-checks";
 
 // Agenda view (LOCAL_AGENDA): month grid + day list render from the hub fixture, day selection
@@ -15,8 +16,8 @@ test.describe("agenda", () => {
   async function openAgenda(page: any, errors: string[]) {
     page.on("pageerror", (e: Error) => errors.push(e.message));
     await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    await page.locator(".menu-item", { hasText: "Agenda" }).first().click();
+    await waitHome(page);
+    await openMenu(page, "Agenda");
     await page.waitForSelector("#agenda .agenda-row", { timeout: 20_000 });
   }
 

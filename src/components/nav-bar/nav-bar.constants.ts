@@ -2,6 +2,8 @@ import { Tab } from "../tabs/tabs.model";
 
 export interface NavBarState {
   activeMenuItemId: string;
+  /** The bar tab that is lit: the active screen's own tab, or the tab it lives under. */
+  activeTabId: string;
   items: IMenuItem[];
   setActiveNavBarItem: (menuItem: IMenuItem) => void;
   wsState: 'connected' | 'disconnected' | 'syncing';
@@ -15,6 +17,8 @@ export interface IMenuItem {
   tabs?: Tab[];
   expanded: boolean;
   activeTabIndex: number;
+  /** Not a tab of its own: reached from this tab's screen (Rutinas and Ajustes live under «Más»). */
+  under?: string;
 }
 
 // Top-level destinations. Each is a single glanceable view — no sub-tabs (the
@@ -26,13 +30,14 @@ export const NavBarItems: IMenuItem[] = [
     // so the most common action (a light toggle) is one tap away.
     id: "home",
     icon: "home-simple-door",
-    name: "Inicio",
+    name: "Casa",
     expanded: true,
     activeTabIndex: -1,
     tabs: [],
   },
   {
     id: "automations",
+    under: "more",
     icon: "timer",
     name: "Rutinas",
     expanded: false,
@@ -59,10 +64,22 @@ export const NavBarItems: IMenuItem[] = [
   {
     // Account + household administration (relocated out of Assistant).
     id: "settings",
+    under: "more",
     icon: "settings",
     name: "Ajustes",
     expanded: false,
     activeTabIndex: -1,
     tabs: [],
   },
+  {
+    // Set-up screens (Rutinas, Ajustes) are reached from here: the bar keeps the
+    // three things a person opens daily, plus this door to the rest.
+    id: "more",
+    icon: "menu",
+    name: "Más",
+    expanded: false,
+    activeTabIndex: -1,
+    tabs: [],
+  },
 ];
+

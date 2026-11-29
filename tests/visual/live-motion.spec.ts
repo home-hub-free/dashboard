@@ -1,5 +1,6 @@
 import { test, expect, Page } from "@playwright/test";
 import { seedSession, stubBackend } from "./stub";
+import { openRoom, waitHome } from "./nav";
 
 // The live-instrument motion (utils/live-motion.ts) is gated on prefers-reduced-motion,
 // which the shared config forces to "reduce" (deterministic screenshots). Opt back in
@@ -8,9 +9,12 @@ import { seedSession, stubBackend } from "./stub";
 // timing + reduced-motion gate are exactly what could silently break.
 test.use({ reducedMotion: "no-preference" });
 
-async function gotoHome(page: Page) {
+// Only the open room's tiles and chips are in the DOM, so each test opens the room
+// that holds its target (Living Room: ceiling light + cooler; Bedroom: sen-th1).
+async function gotoHome(page: Page, zone = "Living Room") {
   await page.goto("/");
-  await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
+  await waitHome(page);
+  await openRoom(page, zone);
   await page.waitForTimeout(400);
 }
 
@@ -57,7 +61,7 @@ test("reseatReadout animates the cooler's hero readout", async ({ page }) => {
 });
 
 test("reseatChip animates the sensor chip's reading", async ({ page }) => {
-  await gotoHome(page);
+  await gotoHome(page, "Bedroom");
   expect(await animationsAfter(page, "m.reseatChip('sen-th1')", "#chip-sen-th1 .chip-reading")).toBeGreaterThan(0);
 });
 

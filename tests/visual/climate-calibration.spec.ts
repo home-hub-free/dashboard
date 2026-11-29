@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedSession, stubBackend } from "./stub";
+import { gotoRoom, openRoom, roomRow } from "./nav";
 import * as fx from "./fixtures";
 
 // Sensor-node climate sensors report a ± and their on-site self-heating
@@ -33,20 +34,23 @@ test.describe("climate calibration ±", () => {
     });
   });
 
-  test("± on chip and room header; none on a sensor without one", async ({ page }) => {
+  test("± on the chip, the temperature in the room's sentence; no ± on a sensor without one", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/");
-    await page.waitForSelector("#chip-sen-th1", { timeout: 30_000 });
-
+    // A chip is in the DOM only while its room is open: check each sensor in its room.
+    await gotoRoom(page, "Living Room");
+    await expect(page.locator("#chip-sen-th2 .metric .acc")).toHaveText("±1.0");
+    await openRoom(page, "Outdoor");
+    await expect(page.locator("#chip-sen-th3 .metric").first()).toBeVisible();
+    await expect(page.locator("#chip-sen-th3 .acc")).toHaveCount(0);
+    const bedroom = await openRoom(page, "Bedroom");
     const acc = page.locator("#chip-sen-th1 .metric .acc");
     await expect(acc).toHaveText("±0.3");
-    await expect(page.locator("#chip-sen-th2 .metric .acc")).toHaveText("±1.0");
-    await expect(page.locator("#chip-sen-th3 .acc")).toHaveCount(0);
 
-    // Room header: the ± follows the temperature, before the humidity.
-    const header = page.locator("#zsec-Bedroom .zone-env");
-    await expect(header).toHaveText("22.4°±0.3 · 48.6%");
-    await expect(header.locator(".acc")).toHaveText("±0.3");
+    // The room says its temperature in its sentence, on the row and on the open room's
+    // head (the old header's own "22.4°±0.3 · 48.6%" readout is gone with the redesign:
+    // the ± now lives on the chip only).
+    await expect(roomRow(page, "Bedroom").locator(".rr-say")).toContainText("22.4°");
+    await expect(bedroom.locator(".room-head .rr-say")).toContainText("22.4°");
 
     // Discreet: not the reading's font, not its color, smaller.
     const style = await acc.evaluate((el) => {
@@ -64,8 +68,7 @@ test.describe("climate calibration ±", () => {
 
   test("sheet explains the state; Placed here asks first, then posts", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
-    await page.waitForSelector("#chip-sen-th1", { timeout: 30_000 });
+    await gotoRoom(page, "Bedroom");
     await page.locator("#chip-sen-th1").click();
     // Installer tools sit behind the sensor sheet's one fold.
     await page.locator(".edit-container details.overlay-advanced > summary", { hasText: "Calibración y diagnóstico" }).click();
@@ -85,8 +88,7 @@ test.describe("climate calibration ±", () => {
   });
 
   test("a sensor without calibration has no calibration section", async ({ page }) => {
-    await page.goto("/");
-    await page.waitForSelector("#chip-sen-th3", { timeout: 30_000 });
+    await gotoRoom(page, "Outdoor");
     await page.locator("#chip-sen-th3").click();
     await expect(page.locator(".edit-container .oh-title")).toHaveText("Outdoor");
     await expect(page.locator(".edit-container .climate-cal-setting")).toHaveCount(0);

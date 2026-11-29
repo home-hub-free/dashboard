@@ -10,6 +10,7 @@
  */
 import { test, expect } from "@playwright/test";
 import { seedSession, stubBackend } from "./stub";
+import { openMenu } from "./nav";
 import * as fx from "./fixtures";
 
 const SHOTS = "/opt/home-hub-free/designs/dashboard-redesign/screens/after";
@@ -25,7 +26,7 @@ for (const vp of [
       await seedSession(context, true);
       await stubBackend(page);
       await page.goto("/");
-      await page.locator(".menu-item", { hasText: "Catalina" }).first().click();
+      await openMenu(page, "Catalina");
       await page.waitForSelector(".chat-panel", { timeout: 20000 });
       await page.waitForTimeout(600);
     });

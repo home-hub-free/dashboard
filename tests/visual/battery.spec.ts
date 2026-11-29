@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedSession, stubBackend } from "./stub";
+import { gotoRoom } from "./nav";
 
 // Voice-satellite battery: the tile carries NO battery readout (status, not
 // action — it lives in the detail sheet's Controls section), except the one
@@ -13,8 +14,8 @@ test.describe("satellite battery", () => {
   });
 
   test("tile stays readout-free; the sheet shows % and hides when no battery", async ({ page }) => {
-    await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
+    // A tile exists only while its room is the open one: dev-sat lives in Bedroom.
+    await gotoRoom(page, "Bedroom");
 
     // Tile: no battery readout, no low-battery warning at 72%.
     const sat = page.locator("#tile-dev-sat");
@@ -27,8 +28,7 @@ test.describe("satellite battery", () => {
     await expect(overlay.locator(".status-item", { hasText: "Batería" })).toContainText("72%");
 
     // The battery-less satellite hides the row in its sheet too.
-    await page.goto("/");
-    await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
+    await gotoRoom(page, "Kitchen");
     const sat2 = page.locator("#tile-dev-sat2");
     await expect(sat2.locator(".readout")).toHaveCount(0);
     await sat2.locator(".tile-edit.iconoir-more-horiz").click();
