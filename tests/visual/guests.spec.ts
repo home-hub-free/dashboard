@@ -11,7 +11,7 @@ test.describe("settings guests", () => {
     await stubBackend(page);
     await page.goto("/");
     await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    await page.locator(".menu-item", { hasText: "Settings" }).first().click();
+    await page.locator(".menu-item", { hasText: "Ajustes" }).first().click();
     await expect(page.locator("#set-guests")).toBeVisible();
   });
 
@@ -30,13 +30,13 @@ test.describe("settings guests", () => {
     const sec = page.locator("#set-guests");
 
     await sec.locator("details.disclosure summary").click();
-    await sec.locator('input[placeholder^="name"]').fill("Toño");
+    await sec.locator('input[placeholder^="Nombre"]').fill("Toño");
     await sec.locator("details.disclosure select").selectOption("u2");
-    await sec.locator('input[placeholder^="relationship"]').fill("hermano");
+    await sec.locator('input[placeholder^="Qué es de esa persona"]').fill("hermano");
     await sec.locator(".guest-new-treatment .seg-btn", { hasText: "tú" }).click();
     const [req] = await Promise.all([
       page.waitForRequest((r) => r.url().includes("/api/guests") && r.method() === "POST"),
-      sec.locator("button", { hasText: "Add guest" }).click(),
+      sec.locator("button", { hasText: "Agregar invitado" }).click(),
     ]);
     const body = req.postDataJSON();
     expect(body.name).toBe("Toño");
@@ -48,12 +48,12 @@ test.describe("settings guests", () => {
     await expect(tono.locator(".guest-rel-text")).toContainText("Sam");
 
     // Second relationship: open the row, pick a member, say what he is to them.
-    await tono.locator("button", { hasText: "Relationship" }).click();
+    await tono.locator("button", { hasText: "Agregar parentesco" }).click();
     await tono.locator(".guest-rel-add select").selectOption("u1");
     await tono.locator(".guest-rel-add input").fill("cuñado");
     const [put] = await Promise.all([
       page.waitForRequest((r) => r.url().includes("/relations/u1") && r.method() === "PUT"),
-      tono.locator(".guest-rel-add button", { hasText: "Save" }).click(),
+      tono.locator(".guest-rel-add button", { hasText: "Guardar" }).click(),
     ]);
     expect(put.postDataJSON().relation).toBe("cuñado");
     await expect(tono.locator(".guest-rel")).toHaveCount(2);
@@ -78,6 +78,6 @@ test.describe("settings guests", () => {
     ]);
     expect(del.method()).toBe("DELETE");
     await expect(sec.locator(".guest-item")).toHaveCount(0);
-    await expect(sec.locator(".person-empty")).toHaveText("No guests yet.");
+    await expect(sec.locator(".person-empty")).toHaveText("Todavía no hay invitados.");
   });
 });

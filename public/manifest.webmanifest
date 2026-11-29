@@ -1,7 +1,8 @@
 {
-  "name": "HomeHubFree",
-  "short_name": "HomeHub",
-  "description": "Self-hosted home automation dashboard",
+  "name": "Casa",
+  "short_name": "Casa",
+  "description": "La casa: luces, rutinas, agenda y Catalina",
+  "lang": "es-MX",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

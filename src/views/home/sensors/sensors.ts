@@ -116,7 +116,7 @@ class SensorsTabClass extends Component<SensorsTabState> {
     serverHandler.submitDataChange(data.id, 'sensors', 'ledOnActive', next).then(() => {
       showToaster({
         from: 'bottom',
-        message: next ? 'Activity LED on' : 'Activity LED off',
+        message: next ? 'LED de actividad encendido' : 'LED de actividad apagado',
         timer: 2000,
       });
     });
@@ -175,7 +175,7 @@ class SensorsTabClass extends Component<SensorsTabState> {
       if (this.overlayShows(id)) this.patchOverlay({ calibrating: false });
       showToaster({
         from: 'bottom',
-        message: error?.message || 'Could not start calibration',
+        message: error?.message || 'No se pudo empezar la calibración',
         timer: 3000,
       });
     }
@@ -208,7 +208,7 @@ class SensorsTabClass extends Component<SensorsTabState> {
       if (this.overlayShows(id)) this.patchOverlay({ radarDebug: false });
       showToaster({
         from: 'bottom',
-        message: error?.message || 'Could not start the radar view',
+        message: error?.message || 'No se pudo abrir la señal del radar',
         timer: 3000,
       });
     }
@@ -220,9 +220,9 @@ class SensorsTabClass extends Component<SensorsTabState> {
     this.patchOverlay({ placeArmed: false });
     try {
       await serverHandler.placeSensor(data.id);
-      showToaster({ from: 'bottom', message: 'Calibrating at this spot', timer: 2500 });
+      showToaster({ from: 'bottom', message: 'Calibrando en este lugar', timer: 2500 });
     } catch (error: any) {
-      showToaster({ from: 'bottom', message: error?.message || 'Could not mark it placed', timer: 3000 });
+      showToaster({ from: 'bottom', message: error?.message || 'No se pudo marcar su lugar', timer: 3000 });
     }
   }
 

@@ -58,10 +58,10 @@ test.describe("camera privacy mode", () => {
     expect(onReq.postDataJSON()).toEqual({ on: true });
 
     await expect(tile.locator(".cam-placeholder--privacy")).toBeVisible();
-    await expect(tile.locator(".cam-placeholder--privacy")).toContainText("Privacy on");
+    await expect(tile.locator(".cam-placeholder--privacy")).toContainText("Privacidad activada");
     await expect(tile.locator(".cam-wrap img")).toHaveCount(0); // connection dropped, not hidden
     await expect(tile.locator(".cam-priv")).toHaveClass(/cam-priv--on/);
-    await expect(tile.locator(".cam-health")).toContainText("privacy");
+    await expect(tile.locator(".cam-health")).toContainText("Privacidad");
     await expect(tile.locator(".cam-health")).toHaveClass(/cam-health--priv/);
 
     // OFF: posts { on: false } and the live view returns.
@@ -91,10 +91,10 @@ test.describe("camera privacy mode", () => {
       live.locator(".cam-live-priv").click(),
     ]);
     expect(req.postDataJSON()).toEqual({ on: true });
-    await expect(live.locator(".cam-live-placeholder")).toContainText("Privacy on");
+    await expect(live.locator(".cam-live-placeholder")).toContainText("Privacidad activada");
     await expect(live.locator(".cam-live-view")).toHaveCount(0);
     await expect(live.locator(".cam-live-priv")).toHaveClass(/cam-priv--on/);
-    await expect(live.locator(".cam-health")).toContainText("privacy");
+    await expect(live.locator(".cam-health")).toContainText("Privacidad");
 
     // The tile behind mirrors the shared device state (same object reference).
     await live.locator(".cam-live-close").click();

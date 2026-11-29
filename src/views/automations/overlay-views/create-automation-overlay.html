@@ -1,7 +1,7 @@
 <div id="create-automation" class="edit-container">
     <div class="overlay-header">
         <span class="oh-icon"><i class="iconoir-flash"></i></span>
-        <span class="oh-title">New automation</span>
+        <span class="oh-title">Nueva rutina</span>
     </div>
 
     <!-- 1 · WHEN — the trigger. A time trigger needs only a time; a sensor trigger also asks
@@ -9,80 +9,80 @@
          action is staged via "Add another action", the predicate stops applying — a staged
          multi-arm rule branches by guard alone, not by the trigger's own value). -->
     <div class="ca-section">
-        <p class="section-title">1 · When</p>
+        <p class="section-title">1 · Cuando</p>
 
         <div class="form-group">
-            <label>Based on</label>
+            <label>Se activa con</label>
             <div class="toggle-group">
-                <button class="toggle-button" :class:active="this.data.triggerMode === 'sensor'" :onclick="this.actions.setTriggerMode('sensor', this.data)">Sensor</button>
-                <button class="toggle-button" :class:active="this.data.triggerMode === 'time'" :onclick="this.actions.setTriggerMode('time', this.data)">Time of day</button>
+                <button class="toggle-button" :class:active="this.data.triggerMode === 'sensor'" :onclick="this.actions.setTriggerMode('sensor', this.data)">Un sensor</button>
+                <button class="toggle-button" :class:active="this.data.triggerMode === 'time'" :onclick="this.actions.setTriggerMode('time', this.data)">Una hora</button>
             </div>
         </div>
 
         <div class="form-group" :if="this.data.triggerMode === 'time'">
-            <label>At</label>
+            <label>A las</label>
             <div class="time-track-mount" id="ca-when-time-mount"></div>
         </div>
 
         <div class="form-group" :if="this.data.triggerMode === 'sensor'">
             <label>Sensor</label>
             <select class="dropdown" :oninput="this.actions.setSensor(event.target.value, this.data)">
-                <option value="null">Select sensor…</option>
+                <option value="null">Elige un sensor…</option>
                 <option :foreach="opt in this.data.sensorOptions" :key="opt.sensor.id" :value="opt.sensor.id">${opt.label}</option>
             </select>
         </div>
 
         <div :if="this.data.triggerMode === 'sensor' && this.data.sensor">
             <div class="form-group" :if="this.data.sensor.type === 'boolean' && this.data.arms.length === 0">
-                <label>Is</label>
+                <label>Cuando</label>
                 <div class="toggle-group">
-                    <button class="toggle-button" :class:active="this.data.sensorBool === true" :onclick="this.actions.setSensorBool(true, this.data)">Active</button>
-                    <button class="toggle-button" :class:active="this.data.sensorBool === false" :onclick="this.actions.setSensorBool(false, this.data)">Inactive</button>
+                    <button class="toggle-button" :class:active="this.data.sensorBool === true" :onclick="this.actions.setSensorBool(true, this.data)">Hay alguien</button>
+                    <button class="toggle-button" :class:active="this.data.sensorBool === false" :onclick="this.actions.setSensorBool(false, this.data)">No hay nadie</button>
                 </div>
             </div>
 
             <div :if="this.data.sensor.type === 'value' && this.data.arms.length === 0">
                 <div class="form-group" :if="this.data.sensor.sensorType === 'temp/humidity'">
-                    <label>Value to check</label>
+                    <label>Qué revisar</label>
                     <div class="toggle-group">
-                        <button class="toggle-button" :class:active="this.data.valueToCheck === 'temp'" :onclick="this.actions.setValueToCheck('temp', this.data)">Temperature</button>
-                        <button class="toggle-button" :class:active="this.data.valueToCheck === 'humidity'" :onclick="this.actions.setValueToCheck('humidity', this.data)">Humidity</button>
+                        <button class="toggle-button" :class:active="this.data.valueToCheck === 'temp'" :onclick="this.actions.setValueToCheck('temp', this.data)">Temperatura</button>
+                        <button class="toggle-button" :class:active="this.data.valueToCheck === 'humidity'" :onclick="this.actions.setValueToCheck('humidity', this.data)">Humedad</button>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Comparison</label>
+                    <label>Cuando</label>
                     <div class="toggle-group">
-                        <button class="toggle-button" :class:active="this.data.comparison === 'higher-than'" :onclick="this.actions.setComparison('higher-than', this.data)">Higher than</button>
-                        <button class="toggle-button" :class:active="this.data.comparison === 'lower-than'" :onclick="this.actions.setComparison('lower-than', this.data)">Lower than</button>
+                        <button class="toggle-button" :class:active="this.data.comparison === 'higher-than'" :onclick="this.actions.setComparison('higher-than', this.data)">Sube de</button>
+                        <button class="toggle-button" :class:active="this.data.comparison === 'lower-than'" :onclick="this.actions.setComparison('lower-than', this.data)">Baja de</button>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Value</label>
-                    <input id="ca-threshold-input" type="number" placeholder="e.g. 28" :value="this.data.threshold" :oninput="this.data.threshold = event.target.value" />
+                    <label>Límite</label>
+                    <input id="ca-threshold-input" type="number" placeholder="ej. 28" :value="this.data.threshold" :oninput="this.data.threshold = event.target.value" />
                 </div>
             </div>
 
-            <p class="section-hint" :if="this.data.arms.length > 0">This trigger fires on any change — each action below applies based on its own guard.</p>
+            <p class="section-hint" :if="this.data.arms.length > 0">Se activa con cualquier cambio; cada acción de abajo se usa según su propia condición.</p>
         </div>
     </div>
 
     <!-- 2 · DO — the action. Target list is actuatable-only (D4): cameras and voice
          satellites are excluded and never appear here. -->
     <div class="ca-section" :if="this.data.triggerMode">
-        <p class="section-title">2 · Do</p>
+        <p class="section-title">2 · Hacer</p>
 
         <div class="form-group">
-            <label>Device</label>
+            <label>Dispositivo</label>
             <!-- A large custom fleet: narrow the list by typing (name / room / kind). -->
             <input
                 :if="this.data.allTargets.length > 12"
                 class="ca-target-filter"
                 type="text"
-                placeholder="Filter devices by name or room…"
+                placeholder="Filtra dispositivos por nombre o cuarto…"
                 :oninput="this.actions.filterTargets(event.target.value, this.data)"
             />
             <select id="ca-device-select" class="dropdown" :oninput="this.actions.setDevice(event.target.value, this.data)">
-                <option value="null">Select device…</option>
+                <option value="null">Elige un dispositivo…</option>
                 <option :foreach="opt in this.data.targets" :key="opt.device.id" :value="opt.device.id">${opt.label}</option>
             </select>
         </div>
@@ -94,7 +94,7 @@
              picker; the control follows the channel's kind. -->
         <div :if="this.data.device">
             <div class="form-group" :if="this.data.channelOptions.length > 1">
-                <label>Channel</label>
+                <label>Qué controlar</label>
                 <div class="toggle-group ca-channels">
                     <button
                         class="toggle-button"
@@ -107,18 +107,18 @@
             </div>
 
             <div class="form-group" :if="this.data.channelKind === 'boolean'">
-                <label>Do</label>
+                <label>Hacer</label>
                 <div class="toggle-group">
-                    <button class="toggle-button" :class:active="this.data.setTo === true" :onclick="this.actions.setBool(true, this.data)">Turn on</button>
-                    <button class="toggle-button" :class:active="this.data.setTo === false" :onclick="this.actions.setBool(false, this.data)">Turn off</button>
+                    <button class="toggle-button" :class:active="this.data.setTo === true" :onclick="this.actions.setBool(true, this.data)">Encender</button>
+                    <button class="toggle-button" :class:active="this.data.setTo === false" :onclick="this.actions.setBool(false, this.data)">Apagar</button>
                 </div>
             </div>
 
             <div class="form-group" :if="this.data.channelKind === 'number'">
-                <label>Set ${this.data.channelLabel.toLowerCase()} to</label>
+                <label>Poner ${this.data.channelLabel.toLowerCase()} en</label>
                 <div class="ca-num-row">
-                    <input id="ca-setto-input" type="number" :min="this.data.channelMin + ''" :max="this.data.channelMax + ''" placeholder="value" :value="this.data.setTo" :oninput="this.data.setTo = event.target.value" />
-                    <span class="ca-unit">${this.data.device.deviceCategory === 'blinds' ? '% open' : this.data.channelUnit}</span>
+                    <input id="ca-setto-input" type="number" :min="this.data.channelMin + ''" :max="this.data.channelMax + ''" placeholder="número" :value="this.data.setTo" :oninput="this.data.setTo = event.target.value" />
+                    <span class="ca-unit">${this.data.device.deviceCategory === 'blinds' ? '% abierta' : this.data.channelUnit}</span>
                 </div>
             </div>
         </div>
@@ -126,26 +126,26 @@
 
     <!-- 3 · ONLY WHEN — optional guard on the arm currently being composed. -->
     <div class="device-setting ca-guard" :if="this.data.device">
-        <p class="section-title">3 · Only when <span class="ca-optional">(optional)</span></p>
+        <p class="section-title">3 · Solo si <span class="ca-optional">(opcional)</span></p>
         <div class="toggle-group">
-            <button class="toggle-button" :class:active="this.data.guardType === 'none'" :onclick="this.actions.setGuardType('none', this.data)">Always</button>
-            <button class="toggle-button" :class:active="this.data.guardType === 'time'" :onclick="this.actions.setGuardType('time', this.data)">Time of day</button>
-            <button class="toggle-button" :class:active="this.data.guardType === 'dow'" :onclick="this.actions.setGuardType('dow', this.data)">Day of week</button>
+            <button class="toggle-button" :class:active="this.data.guardType === 'none'" :onclick="this.actions.setGuardType('none', this.data)">Siempre</button>
+            <button class="toggle-button" :class:active="this.data.guardType === 'time'" :onclick="this.actions.setGuardType('time', this.data)">A cierta hora</button>
+            <button class="toggle-button" :class:active="this.data.guardType === 'dow'" :onclick="this.actions.setGuardType('dow', this.data)">Ciertos días</button>
         </div>
 
         <div :if="this.data.guardType === 'time'">
             <div class="toggle-group">
-                <button class="toggle-button" :class:active="this.data.timeOp === 'before'" :onclick="this.actions.setTimeOp('before', this.data)">Before</button>
-                <button class="toggle-button" :class:active="this.data.timeOp === 'after'" :onclick="this.actions.setTimeOp('after', this.data)">After</button>
-                <button class="toggle-button" :class:active="this.data.timeOp === 'between'" :onclick="this.actions.setTimeOp('between', this.data)">Between</button>
+                <button class="toggle-button" :class:active="this.data.timeOp === 'before'" :onclick="this.actions.setTimeOp('before', this.data)">Antes de</button>
+                <button class="toggle-button" :class:active="this.data.timeOp === 'after'" :onclick="this.actions.setTimeOp('after', this.data)">Después de</button>
+                <button class="toggle-button" :class:active="this.data.timeOp === 'between'" :onclick="this.actions.setTimeOp('between', this.data)">Entre</button>
             </div>
             <div class="time-track-mount" id="ca-guard-time-mount" :if="this.data.timeOp"></div>
         </div>
 
         <div class="form-group" :if="this.data.guardType === 'dow'">
             <div class="toggle-group">
-                <button class="toggle-button" :class:active="this.data.dow === 'weekday'" :onclick="this.actions.setDow('weekday', this.data)">Weekdays</button>
-                <button class="toggle-button" :class:active="this.data.dow === 'weekend'" :onclick="this.actions.setDow('weekend', this.data)">Weekends</button>
+                <button class="toggle-button" :class:active="this.data.dow === 'weekday'" :onclick="this.actions.setDow('weekday', this.data)">Entre semana</button>
+                <button class="toggle-button" :class:active="this.data.dow === 'weekend'" :onclick="this.actions.setDow('weekend', this.data)">Fin de semana</button>
             </div>
         </div>
     </div>
@@ -153,26 +153,26 @@
     <!-- Staged arms (D8): index-keyed, tap to reload into the editor above, ✕ removes by
          index. Only appears once at least one action has been staged. -->
     <div class="device-setting ca-arms" :if="this.data.arms.length">
-        <p class="section-title">Actions <span class="ca-optional">(first match wins)</span></p>
+        <p class="section-title">Acciones <span class="ca-optional">(se usa la primera que cumpla)</span></p>
         <div :foreach="arm in this.data.arms" :index class="ca-arm-row" :class:editing="this.data.editingIndex === :index">
             <span class="ca-arm-label" :innerHTML="arm.label"></span>
-            <button class="ca-arm-edit" :onclick="this.actions.editArm(:index, this.data)" aria-label="Edit action"><i class="iconoir-edit-pencil"></i></button>
-            <button class="ca-arm-remove" :onclick="this.actions.removeArm(:index, this.data)" aria-label="Remove action"><i class="iconoir-cancel"></i></button>
+            <button class="ca-arm-edit" :onclick="this.actions.editArm(:index, this.data)" aria-label="Editar acción"><i class="iconoir-edit-pencil"></i></button>
+            <button class="ca-arm-remove" :onclick="this.actions.removeArm(:index, this.data)" aria-label="Quitar acción"><i class="iconoir-cancel"></i></button>
         </div>
     </div>
 
     <div class="ca-stage-row" :if="this.data.device">
-        <p class="ca-editing-note" :if="this.data.editingIndex !== null">Editing action ${this.data.editingIndex + 1} of ${this.data.arms.length}</p>
+        <p class="ca-editing-note" :if="this.data.editingIndex !== null">Editando la acción ${this.data.editingIndex + 1} de ${this.data.arms.length}</p>
         <button class="btn-outline" :class:busy="!this.actions.canStageArm(this.data)" :onclick="this.actions.stageArm(this.data)">
-            ${this.data.editingIndex !== null ? 'Save arm' : 'Add another action'}
+            ${this.data.editingIndex !== null ? 'Guardar acción' : 'Agregar otra acción'}
         </button>
-        <button class="btn-quiet" :if="this.data.editingIndex !== null" :onclick="this.actions.cancelArmEdit(this.data)">Cancel</button>
+        <button class="btn-quiet" :if="this.data.editingIndex !== null" :onclick="this.actions.cancelArmEdit(this.data)">Cancelar</button>
     </div>
 
     <!-- 4 · REVIEW & SAVE — a live one-line preview when ready; an inline hint (Save
          disabled) otherwise. Never a toast for this — 5.2/D9/D10. -->
     <div class="ca-section ca-save-section">
-        <p class="section-title">4 · Review &amp; save</p>
+        <p class="section-title">4 · Revisar y guardar</p>
         <p class="ca-preview" :if="!this.actions.computeHint(this.data)">${this.actions.computePreview(this.data)}</p>
         <p class="ca-hint" :if="this.actions.computeHint(this.data)">${this.actions.computeHint(this.data)}</p>
         <button
@@ -180,8 +180,8 @@
             :class:busy="this.data.saving || !!this.actions.computeHint(this.data)"
             :onclick="this.actions.save(this.data)"
         >
-            <span :if="!this.data.saving">Save automation</span>
-            <span :if="this.data.saving">Saving…</span>
+            <span :if="!this.data.saving">Guardar rutina</span>
+            <span :if="this.data.saving">Guardando…</span>
         </button>
     </div>
 </div>

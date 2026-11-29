@@ -507,6 +507,14 @@
 
   .toggle-group.ag-wrap {
     flex-wrap: wrap;
+
+    // Spanish labels («Entre semana») are wider than the equal-share cell at 390px:
+    // let each chip keep its own width and wrap to a second row instead of overlapping.
+    .toggle-button {
+      flex: 1 1 auto;
+      min-width: max-content;
+      white-space: nowrap;
+    }
   }
 
   .ag-days {

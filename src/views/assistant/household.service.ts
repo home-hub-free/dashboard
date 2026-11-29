@@ -73,6 +73,47 @@ const MIN_VOICE_PEAK = 0.05;
 // How long a face pose must stay framed before the auto-capture countdown fires (ms).
 const FACE_STEADY_MS = 500;
 
+// Display words for a capture's `kind` (the key itself stays as the service sends it).
+const CAPTURE_KIND_LABELS: Record<string, string> = {
+  enroll: "registro",
+  match: "reconocida",
+  promoted: "confirmada",
+  healed: "automática",
+  cluster: "agrupada",
+  ambiguous: "dudosa",
+};
+function captureKindLabel(kind: string): string {
+  return CAPTURE_KIND_LABELS[kind] || kind;
+}
+
+/** "1 vez en cámara" / "3 veces en cámara". */
+export function timesSeen(n: number): string {
+  return `${n === 1 ? "1 vez" : `${n} veces`} en cámara`;
+}
+
+/** "3 fotos" / "1 foto". */
+function photos(n: number): string {
+  return n === 1 ? "1 foto" : `${n} fotos`;
+}
+
+/** "3 muestras" / "1 muestra". */
+function samplesText(n: number): string {
+  return n === 1 ? "1 muestra" : `${n} muestras`;
+}
+
+// The vision-service names an unlabelled cluster "Person N"; show it in Spanish
+// (the stored label is untouched).
+function personLabel(label: string): string {
+  return label.replace(/^Person (\d+)$/, "Persona $1");
+}
+
+/** A capture's timestamp for the lightbox, in the house's locale. */
+function captureWhen(ts: string): string {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return ts.slice(0, 16);
+  return d.toLocaleString("es-MX", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
 /**
  * Household roster management for the assistant settings view: list members,
  * add a new one, tweak a member's display name (the prefs the agent
@@ -163,7 +204,7 @@ export class HouseholdServiceClass {
       mine: mine.includes(c.id),
     }));
     this.state.calendarMineLinked = mine.length > 0;
-    this.state.calendarMsg = v.error ? `Couldn't reach Google: ${v.error}` : "";
+    this.state.calendarMsg = v.error ? `No se pudo conectar con Google: ${v.error}` : "";
   }
 
   /** Re-probe added calendars — pending ones flip to connected once you've shared them with the SA. */
@@ -174,7 +215,7 @@ export class HouseholdServiceClass {
     try {
       this.projectCalendars(await calendarRecheck());
     } catch (err: any) {
-      this.state.calendarMsg = err?.message || "Could not recheck";
+      this.state.calendarMsg = err?.message || "No se pudo volver a revisar";
     } finally {
       this.state.calendarBusy = false;
     }
@@ -189,7 +230,7 @@ export class HouseholdServiceClass {
       await calendarRemove(id);
       await this.refreshCalendar();
     } catch (err: any) {
-      this.state.calendarMsg = err?.message || "Could not remove that calendar";
+      this.state.calendarMsg = err?.message || "No se pudo quitar ese calendario";
     } finally {
       this.state.calendarBusy = false;
     }
@@ -200,7 +241,7 @@ export class HouseholdServiceClass {
   async addCalendarById() {
     const id = (this.state.calAddId || "").trim();
     if (!id || this.state.calendarBusy) {
-      if (!id) this.state.calendarMsg = "Enter the calendar's email/id.";
+      if (!id) this.state.calendarMsg = "Escribe el correo o el identificador del calendario.";
       return;
     }
     this.state.calendarBusy = true;
@@ -209,9 +250,9 @@ export class HouseholdServiceClass {
       await calendarAddCalendar(id);
       this.state.calAddId = "";
       await this.refreshCalendar();
-      showToaster({ from: "bottom", message: "Calendar added", timer: 1600 });
+      showToaster({ from: "bottom", message: "Calendario agregado", timer: 1600 });
     } catch (err: any) {
-      this.state.calendarMsg = err?.message || "Could not add that calendar";
+      this.state.calendarMsg = err?.message || "No se pudo agregar ese calendario";
     } finally {
       this.state.calendarBusy = false;
     }
@@ -225,9 +266,9 @@ export class HouseholdServiceClass {
     try {
       await calendarSetFamily(id);
       await this.refreshCalendar();
-      showToaster({ from: "bottom", message: "Family calendar set", timer: 1600 });
+      showToaster({ from: "bottom", message: "Calendario de la familia guardado", timer: 1600 });
     } catch (err: any) {
-      this.state.calendarMsg = err?.message || "Could not set the family calendar";
+      this.state.calendarMsg = err?.message || "No se pudo guardar el calendario de la familia";
     } finally {
       this.state.calendarBusy = false;
     }
@@ -245,7 +286,7 @@ export class HouseholdServiceClass {
       await calendarAssign(this.state.meId, ids);
       await this.refreshCalendar();
     } catch (err: any) {
-      this.state.calendarMsg = err?.message || "Could not update your calendars";
+      this.state.calendarMsg = err?.message || "No se pudieron guardar tus calendarios";
     } finally {
       this.state.calendarBusy = false;
     }
@@ -269,13 +310,13 @@ export class HouseholdServiceClass {
     try {
       authUrl = await calendarEnrollStart(userId);
     } catch (err: any) {
-      this.state.calendarMsg = err?.message || "Could not start linking";
+      this.state.calendarMsg = err?.message || "No se pudo empezar a conectar";
       return;
     }
     if (authUrl.startsWith("null://")) {
       // Simulated link (null backend already enrolled the user on /enroll/start).
       await this.refreshCalendar();
-      showToaster({ from: "bottom", message: "Calendar linked (simulated)", timer: 1800 });
+      showToaster({ from: "bottom", message: "Calendario conectado (simulado)", timer: 1800 });
       return;
     }
     // Real Google: consent happens in a new tab; calendar-service stores the token on the
@@ -283,7 +324,7 @@ export class HouseholdServiceClass {
     window.open(authUrl, "_blank", "noopener");
     const ep = this.epoch; // stop polling if Settings unmounts mid-link (audit D10)
     this.state.calendarBusy = true;
-    this.state.calendarMsg = "Finish the Google sign-in in the new tab…";
+    this.state.calendarMsg = "Termina de iniciar sesión con Google en la pestaña nueva…";
     let ok = false;
     for (let i = 0; i < 16 && !ok && this.epoch === ep; i++) {
       await new Promise((r) => setTimeout(r, 2500));
@@ -293,8 +334,8 @@ export class HouseholdServiceClass {
     }
     if (this.epoch !== ep) return;
     this.state.calendarBusy = false;
-    this.state.calendarMsg = ok ? "" : "Not linked yet — finish the Google sign-in, then reopen Settings.";
-    if (ok) showToaster({ from: "bottom", message: "Calendar connected", timer: 1800 });
+    this.state.calendarMsg = ok ? "" : "Todavía no se conecta. Termina de iniciar sesión con Google y vuelve a abrir Ajustes.";
+    if (ok) showToaster({ from: "bottom", message: "Calendario conectado", timer: 1800 });
   }
 
   async disconnectMyCalendar() {
@@ -310,9 +351,9 @@ export class HouseholdServiceClass {
     try {
       await calendarRevoke(userId);
       await this.refreshCalendar();
-      showToaster({ from: "bottom", message: "Calendar disconnected", timer: 1600 });
+      showToaster({ from: "bottom", message: "Calendario desconectado", timer: 1600 });
     } catch (err: any) {
-      this.state.calendarMsg = err?.message || "Could not disconnect calendar";
+      this.state.calendarMsg = err?.message || "No se pudo desconectar el calendario";
     }
   }
 
@@ -362,11 +403,11 @@ export class HouseholdServiceClass {
   async forgetPerson(id: string) {
     try {
       await forgetGuest(id);
-      this.state.peopleMsg = "Forgotten — they'll be reviewed again if seen";
+      this.state.peopleMsg = "Olvidada. Se volverá a revisar si las cámaras la ven";
       await this.refreshPeople();
       await this.refreshReview();
     } catch (err: any) {
-      this.state.peopleMsg = err?.message || "Could not forget person";
+      this.state.peopleMsg = err?.message || "No se pudo olvidar a esa persona";
     }
   }
 
@@ -396,10 +437,10 @@ export class HouseholdServiceClass {
       this.state.memberClusters = this.state.memberClusters
         .filter((c) => c.guest_id !== guestId)
         .map(plainData);
-      this.state.peopleMsg = "Removed — that face goes back to review";
+      this.state.peopleMsg = "Quitada. Esa cara regresa a la lista por revisar";
       await this.refreshReview();
     } catch (err: any) {
-      this.state.peopleMsg = err?.message || "Could not remove that face";
+      this.state.peopleMsg = err?.message || "No se pudo quitar esa cara";
     }
   }
 
@@ -420,7 +461,8 @@ export class HouseholdServiceClass {
     this.state.photosBusy = true;
     this.state.memberCaptures = [];
     const { total, captures } = await listFaceCaptures(userId);
-    this.state.memberCaptures = captures;
+    // `kind` stays the service's key; `kindLabel` is the word shown on the tile.
+    this.state.memberCaptures = captures.map((c) => ({ ...c, kindLabel: captureKindLabel(c.kind) }));
     this.state.capturesTotal = total;
     this.state.photosBusy = false;
   }
@@ -435,7 +477,7 @@ export class HouseholdServiceClass {
       this.state.capturesTotal = Math.max(0, this.state.capturesTotal - 1);
       this.state.rebuildArmed = false; // the set changed — re-confirm deliberately
     } catch (err: any) {
-      this.state.peopleMsg = err?.message || "Could not delete that photo";
+      this.state.peopleMsg = err?.message || "No se pudo eliminar esa foto";
     }
   }
 
@@ -454,13 +496,13 @@ export class HouseholdServiceClass {
       this.state.rebuildArmed = false;
       showToaster({
         from: "bottom",
-        message: `Profile rebuilt from ${samples} photo${samples === 1 ? "" : "s"}`,
+        message: `Perfil armado de nuevo con ${photos(samples)}`,
         timer: 2200,
       });
       await this.refreshPeople();
       if (userId === this.state.meId) this.state.faceSamples = samples;
     } catch (err: any) {
-      this.state.peopleMsg = err?.message || "Could not rebuild the profile";
+      this.state.peopleMsg = err?.message || "No se pudo volver a armar el perfil";
     } finally {
       this.state.rebuildBusy = false;
     }
@@ -476,9 +518,9 @@ export class HouseholdServiceClass {
     if (Number.isNaN(value)) return;
     try {
       this.state.thresholds = await setFaceThresholds({ [key]: value });
-      this.state.peopleMsg = "Threshold saved";
+      this.state.peopleMsg = "Umbral guardado";
     } catch (err: any) {
-      this.state.peopleMsg = err?.message || "Could not save threshold";
+      this.state.peopleMsg = err?.message || "No se pudo guardar el umbral";
     }
   }
 
@@ -486,7 +528,7 @@ export class HouseholdServiceClass {
     try {
       this.state.thresholds = await setFaceThresholds({ [key]: null });
     } catch (err: any) {
-      this.state.peopleMsg = err?.message || "Could not reset threshold";
+      this.state.peopleMsg = err?.message || "No se pudo restablecer el umbral";
     }
   }
 
@@ -547,17 +589,17 @@ export class HouseholdServiceClass {
         if (r.pending === 0) {
           // Nothing left to judge but some cards couldn't be (face engine down).
           this.state.cleanPhase = "";
-          this.state.cleanMsg = `${r.unjudged} photo(s) couldn't be checked right now — try again later`;
+          this.state.cleanMsg = `${r.unjudged === 1 ? "1 foto no se pudo revisar" : `${r.unjudged} fotos no se pudieron revisar`} por ahora. Intenta más tarde`;
           return;
         }
       }
       this.state.cleanPhase = this.state.cleanDiscard > 0 ? "ready" : "";
       if (this.state.cleanDiscard === 0)
-        this.state.cleanMsg = "Every photo in the queue has a clear face — nothing to clean up";
+        this.state.cleanMsg = "Todas las fotos por revisar tienen una cara clara. No hay nada que limpiar";
     } catch (err: any) {
       if (run !== this.cleanupRun) return;
       this.state.cleanPhase = "";
-      this.state.cleanMsg = err?.message || "Could not check photo quality";
+      this.state.cleanMsg = err?.message || "No se pudieron revisar las fotos";
     }
   }
 
@@ -570,13 +612,13 @@ export class HouseholdServiceClass {
       if (run !== this.cleanupRun) return;
       this.state.cleanPhase = "";
       this.state.cleanMsg = r.complete
-        ? `Discarded ${r.applied} unclear photo(s) — ${r.kept + r.kept_recurring} left to review`
-        : "The queue changed while checking — run Clean up again";
+        ? `${r.applied === 1 ? "Se descartó 1 foto sin cara clara" : `Se descartaron ${r.applied} fotos sin cara clara`}. Quedan ${r.kept + r.kept_recurring} por revisar`
+        : "La lista cambió mientras se revisaba. Toca Limpiar otra vez";
       await this.refreshReview();
     } catch (err: any) {
       if (run !== this.cleanupRun) return;
       this.state.cleanPhase = "";
-      this.state.cleanMsg = err?.message || "Could not discard";
+      this.state.cleanMsg = err?.message || "No se pudieron descartar";
     }
   }
 
@@ -617,7 +659,7 @@ export class HouseholdServiceClass {
     this.state.reviewHasCard = !!card;
     this.state.reviewIndex = Math.min(i + 1, this.state.reviewTotal);
     this.state.reviewThumbUrl = card?.thumbUrl || "";
-    this.state.reviewLabel = card?.label || "";
+    this.state.reviewLabel = personLabel(card?.label || "");
     this.state.reviewSightings = card?.sightings || 0;
     this.state.reviewTier = card?.tier || "";
     this.state.reviewSuggestKind = card?.suggested?.kind || "";
@@ -640,7 +682,7 @@ export class HouseholdServiceClass {
       (u) => u.id !== this.state.meId && !rejected.includes(u.id)
     );
     const label = (u?: SessionUser) =>
-      u ? `It's ${u.displayName || u.username}` : "";
+      u ? `Es ${u.displayName || u.username}` : "";
     this.state.reviewM2Id = others[0]?.id || "";
     this.state.reviewM2Label = label(others[0]);
     this.state.reviewM3Id = others[1]?.id || "";
@@ -649,7 +691,7 @@ export class HouseholdServiceClass {
       (c) => c.kind === "guest" && c.name
     );
     this.state.reviewGuestId = guest?.id || "";
-    this.state.reviewGuestLabel = guest ? `It's ${guest.name}` : "";
+    this.state.reviewGuestLabel = guest ? `Es ${guest.name}` : "";
     // The highlight: the suggestion when there is one, else the top-ranked
     // candidate — rendered as emphasis + score ON its slot, never as reordering.
     const likely = card?.suggested || (card?.candidates || [])[0] || null;
@@ -721,7 +763,7 @@ export class HouseholdServiceClass {
     guestId: string; // set → "Not me" CTA
     captureId: number; // set → "Delete photo" CTA
   }[] = [];
-  private zoomNoun = "Photo";
+  private zoomNoun = "Foto";
   private zoomGesturesOff: (() => void) | null = null;
 
   /** Open the full-image lightbox on an audit cluster's face — the whole capture
@@ -734,15 +776,15 @@ export class HouseholdServiceClass {
     this.zoomItems = list.map((c) => ({
       url: c.thumbUrl || "",
       sub: c.no_face
-        ? "No clear face found in this capture"
+        ? "En esta foto no se ve bien la cara"
         : c.score !== null
-          ? `Match ${Math.round(c.score * 100)}% · seen ${c.sightings}×`
-          : `Seen ${c.sightings}×`,
+          ? `Parecido ${Math.round(c.score * 100)}% · ${timesSeen(c.sightings)}`
+          : timesSeen(c.sightings),
       faceBox: c.face_box && c.face_box.length === 4 ? c.face_box : null,
       guestId: c.guest_id,
       captureId: 0,
     }));
-    this.zoomNoun = "Auto-matched face";
+    this.zoomNoun = "Cara reconocida";
     this.openZoomAt(list.findIndex((c) => c.guest_id === cluster.guest_id));
   }
 
@@ -753,12 +795,12 @@ export class HouseholdServiceClass {
     const list = this.state.memberCaptures.filter((c) => c.imageUrl);
     this.zoomItems = list.map((c) => ({
       url: c.imageUrl || "",
-      sub: `${c.kind}${c.score !== null ? ` · match ${Math.round(c.score * 100)}%` : ""} · ${c.ts.slice(0, 16)}`,
+      sub: `${captureKindLabel(c.kind)}${c.score !== null ? ` · parecido ${Math.round(c.score * 100)}%` : ""} · ${captureWhen(c.ts)}`,
       faceBox: null,
       guestId: "",
       captureId: c.id,
     }));
-    this.zoomNoun = "Archived photo";
+    this.zoomNoun = "Foto guardada";
     this.openZoomAt(list.findIndex((c) => c.id === cap.id));
   }
 
@@ -926,7 +968,7 @@ export class HouseholdServiceClass {
       } // skip = defer, nothing recorded
       this.state.reviewMsg = "";
     } catch (err: any) {
-      this.state.reviewMsg = err?.message || "Could not save that answer";
+      this.state.reviewMsg = err?.message || "No se pudo guardar esa respuesta";
       this.state.reviewBusy = false;
       return;
     }
@@ -962,17 +1004,17 @@ export class HouseholdServiceClass {
     } else if (action === "assign" && value) {
       if (!value.startsWith("guest:")) assignedTo = value;
       target = value.startsWith("guest:")
-        ? this.state.namedGuests.find((g) => g.id === value)?.label || "a guest"
+        ? this.state.namedGuests.find((g) => g.id === value)?.label || "un invitado"
         : memberName(value);
     } else if (action === "nameguest") {
-      target = `new guest "${value}"`;
+      target = `invitado nuevo «${value}»`;
     } else if (action === "no") {
-      target = `not ${card.suggested?.name || memberName(card.suggested?.id || this.state.meId)}`;
+      target = `no es ${card.suggested?.name || memberName(card.suggested?.id || this.state.meId)}`;
     } else if (action === "discard") {
-      target = "discarded";
+      target = "descartada";
     }
     this.lastAssign = assignedTo ? card : null;
-    this.state.reviewLast = `${card.label} → ${target}`;
+    this.state.reviewLast = `${personLabel(card.label)} → ${target}`;
     this.state.reviewLastUndoable = !!assignedTo;
   }
 
@@ -987,7 +1029,7 @@ export class HouseholdServiceClass {
     try {
       await undoPromote(card.guest_id);
     } catch (err: any) {
-      this.state.reviewMsg = err?.message || "Could not undo";
+      this.state.reviewMsg = err?.message || "No se pudo deshacer";
       this.state.reviewBusy = false;
       return;
     }
@@ -1088,7 +1130,7 @@ export class HouseholdServiceClass {
     try {
       this.state.households = await listUsers();
     } catch (err: any) {
-      this.state.householdError = err?.message || "Could not load household";
+      this.state.householdError = err?.message || "No se pudo cargar la familia";
     } finally {
       this.state.householdsLoading = false;
     }
@@ -1098,7 +1140,7 @@ export class HouseholdServiceClass {
     const username = (this.state.newUsername || "").trim();
     const password = this.state.newPassword || "";
     if (!username || !password) {
-      this.state.householdError = "Username and password are required";
+      this.state.householdError = "Faltan el usuario y la contraseña";
       return;
     }
     try {
@@ -1112,9 +1154,9 @@ export class HouseholdServiceClass {
       this.state.newPassword = "";
       this.state.householdError = "";
       await this.refresh();
-      showToaster({ from: "bottom", message: "Member added", timer: 1800 });
+      showToaster({ from: "bottom", message: "Integrante agregado", timer: 1800 });
     } catch (err: any) {
-      this.state.householdError = err?.message || "Could not add member";
+      this.state.householdError = err?.message || "No se pudo agregar al integrante";
     }
   }
 
@@ -1123,7 +1165,7 @@ export class HouseholdServiceClass {
       await deleteUser(id);
       await this.refresh();
     } catch (err: any) {
-      this.state.householdError = err?.message || "Could not remove member";
+      this.state.householdError = err?.message || "No se pudo quitar al integrante";
     }
   }
 
@@ -1132,7 +1174,7 @@ export class HouseholdServiceClass {
     const current = this.state.pwCurrent || "";
     const next = this.state.pwNew || "";
     if (!current || !next) {
-      this.state.pwError = "Enter your current and new password";
+      this.state.pwError = "Escribe tu contraseña actual y la nueva";
       return;
     }
     try {
@@ -1140,9 +1182,9 @@ export class HouseholdServiceClass {
       this.state.pwCurrent = "";
       this.state.pwNew = "";
       this.state.pwError = "";
-      showToaster({ from: "bottom", message: "Password changed", timer: 1800 });
+      showToaster({ from: "bottom", message: "Contraseña cambiada", timer: 1800 });
     } catch (err: any) {
-      this.state.pwError = err?.message || "Could not change password";
+      this.state.pwError = err?.message || "No se pudo cambiar la contraseña";
     }
   }
 
@@ -1156,14 +1198,14 @@ export class HouseholdServiceClass {
   async startVoiceEnroll() {
     if (this.state.enrollActive) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      this.state.enrollMsg = "Microphone needs a secure (https) connection";
+      this.state.enrollMsg = "El micrófono necesita una conexión segura (https)";
       return;
     }
     const session = new VoiceSession();
     try {
       await session.open();
     } catch {
-      this.state.enrollMsg = "Microphone access denied";
+      this.state.enrollMsg = "No hay permiso para usar el micrófono";
       return;
     }
     this.voice = session;
@@ -1191,19 +1233,19 @@ export class HouseholdServiceClass {
 
     this.state.enrollReply = "";
     this.state.enrollPhase = "recording";
-    this.state.enrollHint = "I'm listening — say it naturally.";
+    this.state.enrollHint = "Te escucho. Dilo como hablas normalmente.";
     let result;
     try {
       result = await session.recordLine();
     } catch {
       this.state.enrollHint = "";
-      this.state.enrollMsg = "Couldn't record — try again";
+      this.state.enrollMsg = "No se pudo grabar. Intenta otra vez";
       this.state.enrollPhase = "ready";
       return;
     }
     // Near-silence → retry the same line rather than enrolling a dud sample.
     if (result.peak < MIN_VOICE_PEAK) {
-      this.state.enrollHint = "I barely heard you — speak up and try this line again.";
+      this.state.enrollHint = "Casi no te escuché. Habla un poco más fuerte y repite esta frase.";
       this.state.enrollPhase = "ready";
       return;
     }
@@ -1215,7 +1257,7 @@ export class HouseholdServiceClass {
       const { samples } = await enrollVoiceprint(wav);
       this.state.voiceSamples = samples;
     } catch (err: any) {
-      this.state.enrollMsg = err?.message || "Enrollment failed";
+      this.state.enrollMsg = err?.message || "No se pudo registrar tu voz";
       this.state.enrollPhase = "ready";
       return;
     }
@@ -1228,7 +1270,7 @@ export class HouseholdServiceClass {
 
     if (this.state.enrollStep >= this.state.enrollTotal) {
       this.state.enrollPhase = "done";
-      this.state.enrollMsg = `All set — your voice is enrolled (${this.state.voiceSamples} sample${this.state.voiceSamples === 1 ? "" : "s"}).`;
+      this.state.enrollMsg = `Listo, tu voz quedó registrada (${samplesText(this.state.voiceSamples)}).`;
     } else {
       this.state.enrollStep += 1;
       this.state.enrollAsk = VOICE_SCRIPT[this.state.enrollStep - 1].ask;
@@ -1252,9 +1294,9 @@ export class HouseholdServiceClass {
     try {
       await forgetVoiceprint();
       this.state.voiceSamples = 0;
-      this.state.enrollMsg = "Voiceprint removed";
+      this.state.enrollMsg = "Tu voz se olvidó";
     } catch (err: any) {
-      this.state.enrollMsg = err?.message || "Could not remove voiceprint";
+      this.state.enrollMsg = err?.message || "No se pudo olvidar tu voz";
     }
   }
 
@@ -1273,7 +1315,7 @@ export class HouseholdServiceClass {
   async startFaceEnroll() {
     if (this.state.faceActive) return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      this.state.faceMsg = "Camera needs a secure (https) connection";
+      this.state.faceMsg = "La cámara necesita una conexión segura (https)";
       return;
     }
     // The <video> only exists once the gated region renders — flip active, then attach
@@ -1294,14 +1336,14 @@ export class HouseholdServiceClass {
       requestAnimationFrame(() => resolve(document.getElementById("face-cam") as HTMLVideoElement | null)),
     );
     if (!video) {
-      this.state.faceMsg = "Could not open the camera preview";
+      this.state.faceMsg = "No se pudo abrir la vista de la cámara";
       this.state.faceActive = false;
       return;
     }
     try {
       await session.open(video);
     } catch {
-      this.state.faceMsg = "Camera access denied";
+      this.state.faceMsg = "No hay permiso para usar la cámara";
       this.state.faceActive = false;
       return;
     }
@@ -1375,7 +1417,7 @@ export class HouseholdServiceClass {
       const { samples } = await enrollFace(jpeg);
       this.state.faceSamples = samples;
     } catch (err: any) {
-      this.state.faceMsg = err?.message || "Face capture failed";
+      this.state.faceMsg = err?.message || "No se pudo tomar la foto";
       this.state.facePhase = "preview";
       this.faceBusy = false;
       return;
@@ -1385,7 +1427,7 @@ export class HouseholdServiceClass {
       window.clearInterval(this.faceLoop);
       this.faceLoop = 0;
       this.state.facePhase = "done";
-      this.state.faceMsg = `All set — your face is enrolled (${this.state.faceSamples} sample${this.state.faceSamples === 1 ? "" : "s"}).`;
+      this.state.faceMsg = `Listo, tu cara quedó registrada (${samplesText(this.state.faceSamples)}).`;
       if (this.state.peopleEnabled) this.refreshPeople();
     } else {
       this.state.faceStep += 1;
@@ -1421,9 +1463,9 @@ export class HouseholdServiceClass {
     try {
       await forgetFace();
       this.state.faceSamples = 0;
-      this.state.faceMsg = "Face profile removed";
+      this.state.faceMsg = "Tu cara se olvidó";
     } catch (err: any) {
-      this.state.faceMsg = err?.message || "Could not remove face profile";
+      this.state.faceMsg = err?.message || "No se pudo olvidar tu cara";
     }
   }
 

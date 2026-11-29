@@ -41,6 +41,9 @@ import {
 } from "../../../components/time-range-track/time-range-track";
 import { Arm, ArmCondition, Effect, EffectOp, SetAction, Trigger } from "../automations.model";
 import { Channel, deviceChannels } from "../../home/devices/channels";
+import {
+  type SentenceData, actionText, categoryLabel, channelName, effectSentence, guardText,
+} from "./automations-list.service";
 
 export type CATriggerMode = "sensor" | "time";
 export type CAGuardType = "none" | "time" | "dow";
@@ -202,17 +205,6 @@ function syncNativeControls(state: CreateAutomationState): void {
 // the name is ambiguous within the filtered list; sensors always "Name — zone".
 // ---------------------------------------------------------------------------
 
-const CATEGORY_LABEL: Record<string, string> = {
-  light: "light",
-  "dimmable-light": "dimmable",
-  blinds: "blinds",
-  door: "door",
-  "evap-cooler": "cooler",
-  "presence-relay": "relay",
-  "voice-satellite": "speaker",
-};
-const categoryLabel = (cat: string): string => CATEGORY_LABEL[cat] || cat;
-
 /** The channels an automation may set on a device: every writable non-sensor
  * channel — EXCEPT the voice satellite, whose only automatable channel is the
  * master sleep-sounds toggle (locked decision 4; volume/mic/eco are user settings,
@@ -225,7 +217,7 @@ export function automatableChannels(device: Device): CAChannelOption[] {
   }
   return channels.map((c) => ({
     key: c.key,
-    label: c.label,
+    label: channelName(c.key) || c.label,
     kind: c.kind as "boolean" | "number",
     unit: c.unit === "C" ? "°C" : c.unit ?? "",
     min: c.min,
@@ -236,22 +228,25 @@ export function automatableChannels(device: Device): CAChannelOption[] {
 /** Below this many targets the plain <select> is fine; above it, a type-to-narrow box. */
 export const SHOW_TARGET_FILTER_AT = 12;
 
+/** "cuarto cocina" / "sin cuarto" — the room half of a picker label. */
+const roomLabel = (zone: string | undefined): string => ((zone || "").trim() ? `cuarto ${(zone || "").trim()}` : "sin cuarto");
+
 export function buildTargetOptions(devices: Device[]): CATargetOption[] {
   const eligible = devices.filter((d) => automatableChannels(d).length > 0);
   const nameCounts = new Map<string, number>();
   eligible.forEach((d) => nameCounts.set(d.name, (nameCounts.get(d.name) || 0) + 1));
   return eligible.map((device) => {
     const ambiguous = (nameCounts.get(device.name) || 0) > 1;
-    const zone = device.zone || "Unassigned";
+    const room = roomLabel(device.zone);
     const label = ambiguous
-      ? `${device.name} — ${zone} (${categoryLabel(device.deviceCategory)})`
-      : `${device.name} — ${zone}`;
+      ? `${device.name} · ${room} (${categoryLabel(device.deviceCategory)})`
+      : `${device.name} · ${room}`;
     return { device, label };
   });
 }
 
 export function buildSensorOptions(sensors: Sensor[]): CASensorOption[] {
-  return sensors.map((sensor) => ({ sensor, label: `${sensor.name} — ${sensor.zone || "Unassigned"}` }));
+  return sensors.map((sensor) => ({ sensor, label: `${sensor.name} · ${roomLabel(sensor.zone)}` }));
 }
 
 // ---------------------------------------------------------------------------
@@ -453,8 +448,8 @@ export function canStageArm(state: CreateAutomationState): boolean {
 }
 
 function guardHint(guardType: CAGuardType): string {
-  if (guardType === "time") return 'Pick before, after, or between for "Only when" — or set it back to Always.';
-  if (guardType === "dow") return 'Pick weekdays or weekends for "Only when" — or set it back to Always.';
+  if (guardType === "time") return "Elige antes de, después de o entre en «Solo si», o regrésalo a Siempre.";
+  if (guardType === "dow") return "Elige entre semana o fin de semana en «Solo si», o regrésalo a Siempre.";
   return "";
 }
 
@@ -474,21 +469,21 @@ export function computeHint(state: CreateAutomationState): string {
   const setToOk = isSetToValid(state);
   const guardOk = isGuardValid(state);
 
-  if (!triggerMode) return "Choose what starts this automation.";
+  if (!triggerMode) return "Elige con qué se activa esta rutina.";
 
   if (triggerMode === "time") {
-    if (!time) return "Pick a time.";
+    if (!time) return "Elige una hora.";
   } else {
-    if (!sensor) return "Pick a sensor.";
+    if (!sensor) return "Elige un sensor.";
     // The sensor's own predicate only matters while the rule is (or might become) a single
     // arm — once "Add another action" has staged anything, the rule branches by guard alone
     // (matches the multi-arm contract: bare trigger, no per-arm sensor-value condition).
     if (armsLength === 0) {
       if (sensor.type === "boolean") {
-        if (sensorBool === null) return "Say whether the sensor should be Active or Inactive.";
+        if (sensorBool === null) return "Elige si es cuando hay alguien o cuando no hay nadie.";
       } else {
-        if (!valueToCheck) return "Choose which value to check.";
-        if (threshold === "" || isNaN(Number(threshold))) return "Enter a value to compare against.";
+        if (!valueToCheck) return "Elige qué revisar: temperatura o humedad.";
+        if (threshold === "" || isNaN(Number(threshold))) return "Escribe el número con el que se compara.";
       }
     }
   }
@@ -497,8 +492,8 @@ export function computeHint(state: CreateAutomationState): string {
 
   if (armsLength === 0) {
     // No arm staged yet — the current editor IS the (only) arm; it must be complete.
-    if (!doStarted) return "Pick a device to control.";
-    if (!setToOk) return "Choose what it should do.";
+    if (!doStarted) return "Elige un dispositivo.";
+    if (!setToOk) return "Elige qué debe hacer.";
     if (!guardOk) return guardHint(guardType);
     return "";
   }
@@ -506,7 +501,7 @@ export function computeHint(state: CreateAutomationState): string {
   // One or more arms already staged — Save can fire on those alone. The current editor is
   // optional, but a PARTIALLY filled one can't be silently dropped on the floor.
   if (doStarted) {
-    if (!setToOk) return "Finish this action, or tap Cancel to leave it out.";
+    if (!setToOk) return "Termina esta acción o toca Cancelar para dejarla fuera.";
     if (!guardOk) return guardHint(guardType);
   }
   return "";
@@ -527,27 +522,31 @@ export function computeHint(state: CreateAutomationState): string {
  *  one binding type here proven to update live; giving up the bold device name is the price
  *  of using it instead of `:innerHTML`. */
 export function computePreview(state: CreateAutomationState): string {
-  // Unconditional reads — see the file-section note above.
-  const armsLength = state.arms.length;
-  const device = state.device;
-  const valueToSet = state.valueToSet;
-  const channelLabel = state.channelLabel;
-  const setTo = state.setTo;
-  const setToOk = isSetToValid(state);
-  const editingIndex = state.editingIndex;
-  const triggerMode = state.triggerMode;
-  const time = state.time;
-  const sensor = state.sensor;
-
-  const bits: string[] = [];
-  if (armsLength) bits.push(`${armsLength} action${armsLength > 1 ? "s" : ""} staged`);
-  if (device && setToOk) {
-    const phrase = `${device.name} ${valuePhrase(valueToSet, setTo, channelLabel)}`;
-    bits.push(editingIndex !== null ? `editing: ${phrase}` : phrase);
+  // Unconditional reads — see the file-section note above. The sentence is built from the
+  // very rule Save would post (buildCreateEffect), so every field that rule depends on is
+  // read here, before any branching.
+  const reads = [
+    state.arms.length, state.device, state.valueToSet, state.channelKind, state.setTo, state.editingIndex,
+    state.triggerMode, state.time, state.sensor, state.sensorBool, state.valueToCheck, state.comparison,
+    state.threshold, state.guardType, state.timeOp, state.timeFrom, state.timeTo, state.dow,
+  ];
+  const data = sentenceData(state);
+  const hint = computeHint(state);
+  if (hint || !reads.length) return ""; // incomplete — the template shows the hint instead
+  try {
+    return effectSentence(data, buildCreateEffect(state), false);
+  } catch {
+    return "";
   }
-  if (!bits.length) return "";
-  const when = triggerMode === "time" ? `at ${time}` : sensor ? `when ${sensor.name} changes` : "";
-  return `${bits.join(" + ")}${when ? ` — ${when}` : ""}.`;
+}
+
+/** The devices + sensors this session knows, for the sentence generators (they need both to
+ *  tell «la luz Cocina» from the sensor/room «Cocina»). */
+function sentenceData(state: Pick<CreateAutomationState, "allTargets" | "sensorOptions">): SentenceData {
+  return {
+    devices: state.allTargets.map((o) => o.device),
+    sensors: state.sensorOptions.map((o) => o.sensor),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -590,27 +589,13 @@ function armsMatch(a: ArmFields, b: CAStagedArm): boolean {
   return true; // 'none' — device/value/guardType already matched
 }
 
-/** Human phrase for an action. The primary switch ("power") reads as the device
- * itself turning on/off; any other channel is named ("fan on", "sets brightness to 40"). */
-function valuePhrase(valueToSet: string | undefined, setTo: any, channelLabel?: string): string {
-  const on = setTo === true || setTo === "true";
-  const off = setTo === false || setTo === "false";
-  const named = valueToSet && valueToSet !== "power" && valueToSet !== "value" ? (channelLabel || valueToSet).toLowerCase() : "";
-  if (on || off) return named ? `${named} ${on ? "on" : "off"}` : on ? "turns on" : "turns off";
-  return named ? `sets ${named} to ${setTo}` : `sets to ${setTo}`;
-}
-
-function guardPhrase(a: Pick<CAStagedArm, "guardType" | "timeOp" | "timeFrom" | "timeTo" | "dow">): string {
-  if (a.guardType === "time" && a.timeOp) {
-    return a.timeOp === "between" ? `between ${a.timeFrom} and ${a.timeTo}` : `${a.timeOp} ${a.timeFrom}`;
-  }
-  if (a.guardType === "dow" && a.dow) return a.dow === "weekend" ? "on weekends" : "on weekdays";
-  return "";
-}
-
-function armLabel(a: ArmFields): string {
-  const guard = guardPhrase(a);
-  return `<strong>${a.device.name}</strong> ${valuePhrase(a.valueToSet, a.setTo, a.channelLabel)} — ${guard || "always"}`;
+/** One staged action as a short line, in the same words the rule list uses (the shared
+ *  generators in automations-list.service.ts): «Poner la luz Cocina al 40% (de 06:00 a
+ *  10:00)». An unguarded action says «(siempre)». Carries <strong> — rendered via innerHTML. */
+function armLabel(a: ArmFields, data: SentenceData): string {
+  const action = actionText(data, armSetAction(a), true);
+  const guards = guardConditions(a).map((c) => guardText(data, c, true));
+  return `${action.charAt(0).toUpperCase()}${action.slice(1)} (${guards.join(", ") || "siempre"})`;
 }
 
 function resetEditor(state: CreateAutomationState): void {
@@ -636,10 +621,10 @@ export function stageArm(state: CreateAutomationState): void {
   const fields = currentArmFields(state);
   const collides = state.arms.some((a, i) => i !== state.editingIndex && armsMatch(fields, a));
   if (collides) {
-    showToaster({ from: "bottom", message: "That action is already in this rule", timer: 2200 });
+    showToaster({ from: "bottom", message: "Esa acción ya está en esta rutina", timer: 2200 });
     return;
   }
-  const staged: CAStagedArm = { ...fields, label: armLabel(fields) };
+  const staged: CAStagedArm = { ...fields, label: armLabel(fields, sentenceData(state)) };
   if (state.editingIndex !== null) {
     const next = [...state.arms];
     next[state.editingIndex] = staged;

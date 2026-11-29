@@ -9,7 +9,7 @@
     </div>
 
     <div class="form-group device-setting">
-        <label :for="this.data.id + '_name'">Name</label>
+        <label :for="this.data.id + '_name'">Nombre</label>
         <input
             :id="this.data.id + '_name'"
             :name="this.data.id + '_name'"
@@ -21,22 +21,22 @@
 
     <!-- Zone (physical room / area) -->
     <div class="form-group device-setting zone-field">
-        <label :for="this.data.id + '_zone'">Zone</label>
+        <label :for="this.data.id + '_zone'">Cuarto</label>
         <select
             class="dropdown"
             :id="this.data.id + '_zone'"
             :name="this.data.id + '_zone'"
             :oninput="this.actions.saveZone(this.data)"
         >
-            <option :foreach="zone in this.data.zoneOptions" :key="zone" :value="zone">${zone || '— Unassigned —'}</option>
+            <option :foreach="zone in this.data.zoneOptions" :key="zone" :value="zone">${zone ? zone.charAt(0).toUpperCase() + zone.slice(1) : '— Sin cuarto —'}</option>
         </select>
         <div class="zone-manage">
             <div class="zone-add-row">
-                <input :id="this.data.id + '_zoneNew'" type="text" placeholder="New zone name" />
-                <button type="button" :onclick="this.actions.addZone(this.data)">Add</button>
+                <input :id="this.data.id + '_zoneNew'" type="text" placeholder="Nombre del cuarto nuevo" />
+                <button type="button" :onclick="this.actions.addZone(this.data)">Agregar</button>
             </div>
             <button type="button" :if="this.data.zone" class="zone-remove" :onclick="this.actions.removeZone(this.data)">
-                <i class="iconoir-trash"></i> Remove “${this.data.zone}”
+                <i class="iconoir-trash"></i> Eliminar el cuarto “${(this.data.zone || '').charAt(0).toUpperCase() + (this.data.zone || '').slice(1)}”
             </button>
         </div>
     </div>
@@ -44,14 +44,14 @@
     <!-- Onboard activity LED: instant walk-test feedback while positioning the
          sensor; switch off once placement and detection range feel right. -->
     <div :if="this.data.sensorType === 'presence'" class="form-group pin-row">
-        <label>LED on when active</label>
-        <button class="switch" :class:on="this.data.ledOnActive !== false" :onclick="this.actions.toggleLedOnActive(this.data)" title="Light the sensor's onboard LED while it detects someone — applies within ~10s">
+        <label>LED encendido cuando hay alguien</label>
+        <button class="switch" :class:on="this.data.ledOnActive !== false" :onclick="this.actions.toggleLedOnActive(this.data)" title="Enciende el LED del sensor mientras detecta a alguien. Tarda unos 10 s en aplicarse.">
             <span class="knob"></span>
         </button>
     </div>
 
     <div :if="this.data.sensorType === 'presence'" class="form-group calibrate-setting">
-        <label>Calibration</label>
+        <label>Calibración</label>
 
         <!-- Step 1: arm -->
         <button
@@ -59,21 +59,21 @@
             class="calibrate-btn"
             :onmouseup="this.actions.armCalibration(this.data)"
         >
-            <i class="iconoir-refresh"></i> Recalibrate sensor
+            <i class="iconoir-refresh"></i> Recalibrar sensor
         </button>
 
         <!-- Step 2: confirm (with disclaimer) -->
         <div :if="this.data.calibrateArmed" class="calibrate-confirm">
             <p class="calibrate-disclaimer">
                 <i class="iconoir-warning-triangle"></i>
-                Leave the room while calibrating — the sensor learns the empty-room baseline.
+                Sal del cuarto mientras se calibra: el sensor aprende cómo se ve el cuarto vacío.
             </p>
             <div class="calibrate-actions">
                 <button class="calibrate-btn confirm" :onmouseup="this.actions.startCalibration(this.data)">
-                    <i class="iconoir-check"></i> Start calibration
+                    <i class="iconoir-check"></i> Empezar calibración
                 </button>
                 <button class="calibrate-btn cancel" :onmouseup="this.actions.cancelCalibration(this.data)">
-                    Cancel
+                    Cancelar
                 </button>
             </div>
         </div>
@@ -81,20 +81,20 @@
         <!-- Pre-start delay: give the user time to step out -->
         <div :if="this.data.calibrationStarting" class="calibrate-progress">
             <i class="iconoir-walking"></i>
-            Leave the room — starting in ${this.data.calibrationCountdown}s…
+            Sal del cuarto. Empieza en ${this.data.calibrationCountdown} s…
         </div>
 
         <!-- Running -->
         <div :if="this.data.calibrating" class="calibrate-progress">
             <i class="iconoir-refresh spin"></i>
-            Calibrating ${this.data.calPct || 0}%
+            Calibrando ${this.data.calPct || 0}%
         </div>
     </div>
 
     <!-- On-site temperature calibration (sensor-node climate sensors: they report
          a ±). The board warms its own sensor; it measures that heat at its spot. -->
     <div :if="this.data.sensorType === 'temp/humidity' && this.data.calText" class="form-group calibrate-setting climate-cal-setting">
-        <label>Temperature calibration</label>
+        <label>Calibración de temperatura</label>
         <p class="cal-state">${this.data.calText}</p>
         <p class="cal-acc" :if="this.data.accLine">${this.data.accLine}</p>
 
@@ -103,21 +103,21 @@
             class="calibrate-btn"
             :onmouseup="this.actions.armPlaced(this.data)"
         >
-            <i class="iconoir-pin"></i> Placed here
+            <i class="iconoir-pin"></i> Ya está en su lugar
         </button>
 
         <div :if="this.data.placeArmed" class="calibrate-confirm">
             <p class="calibrate-disclaimer">
                 <i class="iconoir-info-empty"></i>
-                Leave it at this spot. It recalibrates over the next 3–4 hours, switching off
-                for 15 minutes each hour. Readings carry on with a wider ± meanwhile.
+                Déjalo en este lugar. Se recalibra durante las próximas 3 o 4 horas y se apaga
+                15 minutos cada hora. Mientras tanto sigue midiendo, con un ± más amplio.
             </p>
             <div class="calibrate-actions">
                 <button class="calibrate-btn confirm" :onmouseup="this.actions.confirmPlaced(this.data)">
-                    <i class="iconoir-check"></i> Calibrate here
+                    <i class="iconoir-check"></i> Calibrar aquí
                 </button>
                 <button class="calibrate-btn cancel" :onmouseup="this.actions.cancelPlaced(this.data)">
-                    Cancel
+                    Cancelar
                 </button>
             </div>
         </div>
@@ -125,25 +125,25 @@
 
     <!-- Live radar bins (engineering-mode debug view) -->
     <div :if="this.data.sensorType === 'presence'" class="form-group radar-debug-setting">
-        <label>Radar debug</label>
+        <label>Diagnóstico del radar</label>
 
         <button
             :if="!this.data.radarDebug"
             class="calibrate-btn"
             :onmouseup="this.actions.toggleRadarDebug(this.data)"
         >
-            <i class="iconoir-antenna-signal"></i> Show live radar bins
+            <i class="iconoir-antenna-signal"></i> Ver señal del radar en vivo
         </button>
 
         <div :if="this.data.radarDebug" class="radar-live">
             <canvas :id="'radar_bins_' + this.data.id" class="radar-canvas"></canvas>
             <p class="radar-hint">
-                Each bar is one 0.7&nbsp;m distance gate (energy in dB). Solid tick =
-                motion threshold, dashed = micro-motion. A bar above its tick is what
-                the radar counts as presence at that distance.
+                Cada barra es un tramo de 0.7&nbsp;m de distancia (energía en dB). La marca
+                sólida es el umbral de movimiento; la punteada, el de movimiento leve. Una barra
+                por encima de su marca es lo que el radar cuenta como alguien a esa distancia.
             </p>
             <button class="calibrate-btn cancel" :onmouseup="this.actions.toggleRadarDebug(this.data)">
-                Stop live view
+                Dejar de ver
             </button>
         </div>
     </div>

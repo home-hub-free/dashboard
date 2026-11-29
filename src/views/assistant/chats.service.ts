@@ -82,7 +82,7 @@ export class ChatsServiceClass {
       metas = await listAssistantChats();
     } catch {
       if (this.state === s) {
-        s.chatsError = "Couldn't load conversations — the assistant service may be down.";
+        s.chatsError = "No se pudieron cargar las conversaciones. Puede que Catalina no esté disponible.";
       }
       return;
     }
@@ -162,7 +162,7 @@ export class ChatsServiceClass {
     try {
       await closeAssistantChat();
     } catch {
-      showToaster({ from: "bottom", message: "Couldn't start a new chat", timer: 2500 });
+      showToaster({ from: "bottom", message: "No se pudo iniciar una conversación nueva", timer: 2500 });
       return;
     }
     if (this.state !== s) return;
@@ -179,7 +179,7 @@ export class ChatsServiceClass {
     try {
       await deleteAssistantChat(id);
     } catch {
-      showToaster({ from: "bottom", message: "Couldn't delete the conversation", timer: 2500 });
+      showToaster({ from: "bottom", message: "No se pudo eliminar la conversación", timer: 2500 });
       return;
     }
     if (this.state !== s) return;
@@ -219,22 +219,22 @@ function toRow(m: AssistantChatMeta, liveId: string, activeId: string): ChatList
 
 function shortTime(iso: string): string {
   const d = new Date(iso);
-  return isNaN(d.getTime()) ? "" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return isNaN(d.getTime()) ? "" : d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
 }
 
-/** Compact relative label for the list: "now", "12m", "3h", "Tue", "Jun 12". */
+/** Compact relative label for the list: "ahora", "12 min", "3 h", "mar", "12 jun". */
 function relativeTime(iso: string): string {
   const t = new Date(iso).getTime();
   if (isNaN(t)) return "";
   const mins = Math.floor((Date.now() - t) / 60_000);
-  if (mins < 1) return "now";
-  if (mins < 60) return `${mins}m`;
+  if (mins < 1) return "ahora";
+  if (mins < 60) return `${mins} min`;
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return `${hours} h`;
   const d = new Date(t);
   const days = Math.floor(hours / 24);
-  if (days < 7) return d.toLocaleDateString([], { weekday: "short" });
-  return d.toLocaleDateString([], { month: "short", day: "numeric" });
+  if (days < 7) return d.toLocaleDateString("es-MX", { weekday: "short" });
+  return d.toLocaleDateString("es-MX", { month: "short", day: "numeric" });
 }
 
 export const ChatsService = new ChatsServiceClass();

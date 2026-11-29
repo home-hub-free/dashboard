@@ -4,15 +4,15 @@
         <!-- ── Conversation history (left pane) ─────────────────────────── -->
         <aside class="chat-list">
             <div class="chat-list-head">
-                <span class="chat-list-title">Conversations</span>
-                <button class="chat-new" :onclick="this.chatNew()" title="Start a new conversation">
-                    <i class="iconoir-plus"></i> New
+                <span class="chat-list-title">Conversaciones</span>
+                <button class="chat-new" :onclick="this.chatNew()" title="Iniciar una conversación nueva">
+                    <i class="iconoir-plus"></i> Nueva
                 </button>
             </div>
 
             <div class="chat-list-empty" :if="this.chatsLoaded && !this.chatRows.length && !this.chatsError">
-                Nothing yet — say or type something and it will be saved here. Conversations you start
-                by voice around the house show up too.
+                Todavía no hay nada. Di o escribe algo y se guardará aquí. También aparecen las
+                conversaciones que empieces por voz en la casa.
             </div>
             <div class="chat-list-empty error" :if="this.chatsError">${this.chatsError}</div>
 
@@ -29,7 +29,7 @@
                      class="chat-row"
                      :class:active="row.active"
                      :onmouseup="this.chatSelect(row.id)">
-                    <span class="chat-live-dot" :if="row.live" title="Current conversation"></span>
+                    <span class="chat-live-dot" :if="row.live" title="Conversación actual"></span>
                     <span class="chat-row-main">
                         <span class="chat-row-title">${row.title}</span>
                         <span class="chat-row-sub">
@@ -38,7 +38,7 @@
                             <span class="chat-when">${row.when}</span>
                         </span>
                     </span>
-                    <button class="chat-delete" title="Delete conversation"
+                    <button class="chat-delete" title="Eliminar conversación"
                             :onclick="this.chatDelete(row.id, event)">
                         <i class="iconoir-trash"></i>
                     </button>
@@ -49,16 +49,16 @@
         <!-- ── Open transcript + composer (right pane) ──────────────────── -->
         <section class="chat-main">
             <div class="chat-main-head">
-                <button class="chat-back" :onmouseup="this.showList()" title="All conversations">
+                <button class="chat-back" :onmouseup="this.showList()" title="Todas las conversaciones">
                     <i class="iconoir-nav-arrow-left"></i>
                 </button>
                 <span class="chat-main-title" :if="this.activeMeta && this.activeMeta.surface === 'voice'">
-                    <i class="iconoir-mic"></i> Spoken in ${this.activeMeta.zone}
+                    <i class="iconoir-mic"></i> Por voz en ${this.activeMeta.zone}
                 </span>
                 <span class="chat-main-title" :if="!this.activeMeta || this.activeMeta.surface !== 'voice'">
-                    Chat with Aura
+                    Conversación con Catalina
                 </span>
-                <span class="chat-readonly" :if="this.activeMeta && this.activeMeta.closed">ended</span>
+                <span class="chat-readonly" :if="this.activeMeta && this.activeMeta.closed">terminada</span>
             </div>
 
             <div class="chat-transcript" id="chat-transcript">
@@ -70,7 +70,7 @@
                 </div>
 
                 <div class="chat-hello" :if="(this.chatsLoaded || this.chatsError) && !this.activeTurns.length && !this.voiceTranscript">
-                    Ask for a light, the weather, your day — hold the mic or type below.
+                    Pide una luz, el clima, tu día: mantén presionado el micrófono o escribe abajo.
                 </div>
 
                 <div :foreach="turn in this.activeTurns"
@@ -78,26 +78,26 @@
                      class="chat-bubble"
                      :class:you="turn.role === 'user'"
                      :class:aura="turn.role === 'assistant'">
-                    <span class="bubble-who" :if="turn.role === 'assistant'">Aura</span>
-                    <span class="bubble-who" :if="turn.role === 'user'">${turn.speakerName || 'You'}</span>
+                    <span class="bubble-who" :if="turn.role === 'assistant'">Catalina</span>
+                    <span class="bubble-who" :if="turn.role === 'user'">${turn.speakerName || 'Tú'}</span>
                     <span class="bubble-text">${turn.content}</span>
                     <span class="bubble-time">${turn.time}</span>
                 </div>
 
                 <!-- The in-flight exchange (streams in before the store round-trips). -->
                 <div class="chat-bubble you pending" :if="this.voiceTranscript">
-                    <span class="bubble-who">You</span>
+                    <span class="bubble-who">Tú</span>
                     <span class="bubble-text">${this.voiceTranscript}</span>
                 </div>
                 <!-- Aura is thinking: typing-style dots in the thread itself, so the
                      ~seconds-long agent turn has feedback where the eye already is
                      (the talk-button label alone is easy to miss while typing). -->
                 <div class="chat-bubble aura pending thinking" :if="this.voiceState === 'thinking' && !this.voiceReply">
-                    <span class="bubble-who">Aura</span>
+                    <span class="bubble-who">Catalina</span>
                     <span class="loading-dots"><i></i><i></i><i></i></span>
                 </div>
                 <div class="chat-bubble aura pending" :if="this.voiceReply">
-                    <span class="bubble-who">Aura</span>
+                    <span class="bubble-who">Catalina</span>
                     <span class="bubble-text">${this.voiceReply}</span>
                     <span class="voice-chip" :if="this.voiceAction"><i class="iconoir-flash"></i> ${this.voiceAction}</span>
                 </div>
@@ -105,7 +105,7 @@
 
             <!-- Viewing an ended chat: the composer moves you back to the live thread. -->
             <div class="chat-resume" :if="this.activeMeta && this.activeMeta.closed">
-                This conversation has ended — new messages start from the current chat.
+                Esta conversación ya terminó. Los mensajes nuevos van a la conversación actual.
             </div>
 
             <div class="chat-composer">
@@ -117,21 +117,21 @@
                     :onpointerup="this.voiceStop()"
                     :onpointerleave="this.voiceStop()"
                     oncontextmenu="return false;"
-                    title="Hold to talk"
+                    title="Mantén para hablar"
                 >
                     <span class="voice-mic"><i class="iconoir-mic"></i></span>
-                    <span class="voice-talk-label" :if="this.voiceState === 'idle'">Hold to talk</span>
-                    <span class="voice-talk-label" :if="this.voiceState === 'recording'">Listening…</span>
-                    <span class="voice-talk-label" :if="this.voiceState === 'transcribing'">Transcribing…</span>
-                    <span class="voice-talk-label" :if="this.voiceState === 'thinking'">Thinking…</span>
-                    <span class="voice-talk-label" :if="this.voiceState === 'speaking'">Speaking…</span>
+                    <span class="voice-talk-label" :if="this.voiceState === 'idle'">Mantén para hablar</span>
+                    <span class="voice-talk-label" :if="this.voiceState === 'recording'">Escuchando…</span>
+                    <span class="voice-talk-label" :if="this.voiceState === 'transcribing'">Transcribiendo…</span>
+                    <span class="voice-talk-label" :if="this.voiceState === 'thinking'">Pensando…</span>
+                    <span class="voice-talk-label" :if="this.voiceState === 'speaking'">Hablando…</span>
                 </button>
                 <textarea
                     class="chat-input"
                     name="prompt"
                     id="prompt"
                     rows="1"
-                    placeholder="Ask Aura…"
+                    placeholder="Pregunta algo…"
                     :onkeydown="this.promptKey(event)"
                     :oninput="this.promptText = event.target.value; this.promptGrow(event.target)"
                 >${this.promptText}</textarea>
@@ -149,7 +149,7 @@
                     class="chat-send"
                     :class:busy="this.voiceState !== 'idle'"
                     :onmouseup="this.promptSend()"
-                    title="Send"
+                    title="Enviar"
                 >
                     <i class="iconoir-send"></i>
                 </button>

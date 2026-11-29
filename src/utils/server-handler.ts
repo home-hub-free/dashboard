@@ -85,7 +85,7 @@ export async function transcribeAudio(
   const form = new FormData();
   form.append("audio", blob, "audio.wav");
   const res = await fetch(voiceServer + "transcribe", { method: "POST", body: form });
-  if (!res.ok) throw new Error(`transcribe failed (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo transcribir el audio (${res.status})`);
   const data = await res.json();
   // `infer_sec` is the worker's pure inference time (additive — older voice-pipeline omits it),
   // letting the voice-turn waterfall split STT compute from upload/VAD/queue overhead.
@@ -157,7 +157,7 @@ export async function enrollVoiceprint(wav: Blob): Promise<{ samples: number }> 
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data?.detail || data?.error || `Enrollment failed (${res.status})`);
+    throw new Error(data?.detail || data?.error || `No se pudo registrar la voz (${res.status})`);
   }
   const data = await res.json();
   return { samples: Number(data?.samples ?? 0) };
@@ -170,7 +170,7 @@ export async function forgetVoiceprint(): Promise<void> {
     method: "POST",
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
-  if (!res.ok) throw new Error(`Could not remove voiceprint (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo olvidar la voz (${res.status})`);
 }
 
 /**
@@ -439,7 +439,7 @@ export async function enrollFace(jpeg: Blob): Promise<{ samples: number }> {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data?.detail || data?.error || `Face enrollment failed (${res.status})`);
+    throw new Error(data?.detail || data?.error || `No se pudo registrar el rostro (${res.status})`);
   }
   const data = await res.json();
   return { samples: Number(data?.samples ?? 0) };
@@ -452,7 +452,7 @@ export async function forgetFace(): Promise<void> {
     method: "POST",
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
-  if (!res.ok) throw new Error(`Could not remove face profile (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo olvidar el rostro (${res.status})`);
 }
 
 /** How many face samples the given user has enrolled (0 if none / service down). */
@@ -516,7 +516,7 @@ export async function calendarLink(userId: string, calendarId: string): Promise<
     body: JSON.stringify({ user_id: userId, calendar_id: calendarId }),
   });
   const d = await res.json().catch(() => ({}));
-  if (!res.ok || !d?.ok) throw new Error(d?.error || `Could not link that calendar (${res.status})`);
+  if (!res.ok || !d?.ok) throw new Error(d?.error || `No se pudo vincular ese calendario (${res.status})`);
 }
 
 /** A calendar the service account knows about. `reachable` false = added but not shared with the SA
@@ -563,7 +563,7 @@ export async function calendarAddCalendar(calendarId: string): Promise<void> {
     body: JSON.stringify({ calendar_id: calendarId }),
   });
   const d = await res.json().catch(() => ({}));
-  if (!res.ok || !d?.ok) throw new Error(d?.error || `Could not add that calendar (${res.status})`);
+  if (!res.ok || !d?.ok) throw new Error(d?.error || `No se pudo agregar ese calendario (${res.status})`);
 }
 
 /** Re-probe every added calendar — pending ones flip to reachable once they're shared with the SA.
@@ -595,7 +595,7 @@ export async function calendarRemove(calendarId: string): Promise<void> {
     body: JSON.stringify({ calendar_id: calendarId }),
   });
   const d = await res.json().catch(() => ({}));
-  if (!res.ok || !d?.ok) throw new Error(d?.error || `Could not remove that calendar (${res.status})`);
+  if (!res.ok || !d?.ok) throw new Error(d?.error || `No se pudo quitar ese calendario (${res.status})`);
 }
 
 /** Designate which discovered calendar is the shared family one. */
@@ -606,7 +606,7 @@ export async function calendarSetFamily(calendarId: string): Promise<void> {
     body: JSON.stringify({ calendar_id: calendarId }),
   });
   const d = await res.json().catch(() => ({}));
-  if (!res.ok || !d?.ok) throw new Error(d?.error || `Could not set the family calendar (${res.status})`);
+  if (!res.ok || !d?.ok) throw new Error(d?.error || `No se pudo definir el calendario de la familia (${res.status})`);
 }
 
 /** Assign the set of calendars a member can use (empty list unlinks them). */
@@ -617,7 +617,7 @@ export async function calendarAssign(userId: string, calendarIds: string[]): Pro
     body: JSON.stringify({ user_id: userId, calendar_ids: calendarIds }),
   });
   const d = await res.json().catch(() => ({}));
-  if (!res.ok || !d?.ok) throw new Error(d?.error || `Could not update calendars (${res.status})`);
+  if (!res.ok || !d?.ok) throw new Error(d?.error || `No se pudieron actualizar los calendarios (${res.status})`);
 }
 
 /** Service-account mode: check whether the SA can reach a calendar id yet (used to test the family
@@ -632,7 +632,7 @@ export async function calendarVerify(calendarId: string): Promise<{ reachable: b
     const d = await res.json().catch(() => ({}));
     return { reachable: !!d?.reachable, reason: d?.reason };
   } catch {
-    return { reachable: false, reason: "calendar-service unreachable" };
+    return { reachable: false, reason: "No se pudo conectar con el servicio de calendario" };
   }
 }
 
@@ -642,7 +642,7 @@ export async function calendarVerify(calendarId: string): Promise<{ reachable: b
 export async function calendarEnrollStart(userId: string): Promise<string> {
   const res = await fetch(calendarServer + "enroll/start?user_id=" + encodeURIComponent(userId));
   const d = await res.json().catch(() => ({}));
-  if (!res.ok || !d?.ok) throw new Error(d?.error || `Could not start calendar link (${res.status})`);
+  if (!res.ok || !d?.ok) throw new Error(d?.error || `No se pudo iniciar la vinculación del calendario (${res.status})`);
   return String(d.authUrl || "");
 }
 
@@ -653,7 +653,7 @@ export async function calendarRevoke(userId: string): Promise<void> {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ user_id: userId }),
   });
-  if (!res.ok) throw new Error(`Could not disconnect calendar (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo desconectar el calendario (${res.status})`);
 }
 
 /** Recurring unknown guests surfaced for review/naming (§4.3 / §6). */
@@ -740,7 +740,7 @@ export async function detachCluster(guestId: string): Promise<void> {
     method: "POST",
     headers: authHeaders(),
   });
-  if (!res.ok) throw new Error(`Could not detach (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo separar (${res.status})`);
 }
 
 /** Undo a mis-tapped review assign: detach the cluster WITHOUT branding the member
@@ -752,7 +752,7 @@ export async function undoPromote(guestId: string): Promise<void> {
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ reject: false }),
   });
-  if (!res.ok) throw new Error(`Could not undo (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo deshacer (${res.status})`);
 }
 
 /** One archived photo from an identity's capture ledger — an INGREDIENT of their
@@ -794,7 +794,7 @@ export async function deleteFaceCapture(id: number): Promise<void> {
     method: "DELETE",
     headers: authHeaders(),
   });
-  if (!res.ok) throw new Error(`Could not delete photo (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo eliminar la foto (${res.status})`);
 }
 
 /** "Re-do the soup": REPLACE a member's face profile with the plain mean of every
@@ -808,7 +808,7 @@ export async function rebuildFaceProfile(userId: string, name?: string): Promise
   });
   if (!res.ok) {
     const detail = await res.json().catch(() => null);
-    throw new Error(detail?.detail || `Could not rebuild (${res.status})`);
+    throw new Error(detail?.detail || `No se pudo reconstruir (${res.status})`);
   }
   return (await res.json())?.samples || 0;
 }
@@ -835,7 +835,7 @@ export async function setFaceThresholds(
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ updates }),
   });
-  if (!res.ok) throw new Error(`Could not save thresholds (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudieron guardar los umbrales (${res.status})`);
   const data = await res.json();
   return data?.thresholds || [];
 }
@@ -847,7 +847,7 @@ export async function nameGuest(guestId: string, name: string): Promise<void> {
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ name }),
   });
-  if (!res.ok) throw new Error(`Could not name guest (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo nombrar al invitado (${res.status})`);
 }
 
 /** Promote a recurring guest into a named household member's face gallery. */
@@ -857,7 +857,7 @@ export async function promoteGuest(guestId: string, userId: string, name?: strin
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ user_id: userId, name }),
   });
-  if (!res.ok) throw new Error(`Could not promote guest (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo convertir al invitado en integrante (${res.status})`);
 }
 
 /** One card in the "Is this you?" face-review queue (vision `/people/review`).
@@ -911,7 +911,7 @@ export async function rejectFaceSuggestion(guestId: string, userId: string): Pro
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ user_id: userId }),
   });
-  if (!res.ok) throw new Error(`Could not record answer (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo guardar la respuesta (${res.status})`);
 }
 
 /** Fold a cluster into a NAMED guest ("yes, that's Abuela") — she keeps getting
@@ -922,7 +922,7 @@ export async function mergeGuest(guestId: string, intoGuestId: string): Promise<
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ into: intoGuestId }),
   });
-  if (!res.ok) throw new Error(`Could not merge (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo combinar (${res.status})`);
 }
 
 /** Result of the review-queue triage (vision `POST /people/review/triage`). A
@@ -948,7 +948,7 @@ export async function triageFaceReview(apply: boolean, budgetS = 15): Promise<Re
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({ apply, budget_s: budgetS }),
   });
-  if (!res.ok) throw new Error(`Could not check photo quality (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo revisar la calidad de la foto (${res.status})`);
   return res.json();
 }
 
@@ -958,7 +958,7 @@ export async function forgetGuest(guestId: string): Promise<void> {
     method: "DELETE",
     headers: authHeaders(),
   });
-  if (!res.ok) throw new Error(`Could not discard (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo descartar (${res.status})`);
 }
 
 /**
@@ -1061,7 +1061,7 @@ export async function askAgent(text: string, zone?: string, engine: AssistantEng
       data: Object.keys(payload).length ? payload : undefined,
     }),
   });
-  if (!res.ok) throw new Error(`agent failed (${res.status})`);
+  if (!res.ok) throw new Error(`Catalina no respondió (${res.status})`);
   const data = await res.json();
   return {
     speech: String(data?.choices?.[0]?.message?.content ?? "").trim(),
@@ -1076,7 +1076,7 @@ export async function synthesizeSpeech(text: string): Promise<Blob> {
     headers,
     body: JSON.stringify({ text }),
   });
-  if (!res.ok) throw new Error(`tts failed (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo generar la voz (${res.status})`);
   return res.blob();
 }
 
@@ -1100,9 +1100,44 @@ export async function authedFetch(url: string, init: RequestInit = {}): Promise<
   const res = await fetch(url, { ...init, headers: { ...authHeaders(), ...(init.headers || {}) } });
   if (res.status === 401) {
     handleUnauthorized();
-    throw new Error("unauthorized");
+    throw new Error("Tu sesión terminó. Inicia sesión de nuevo.");
   }
   return res;
+}
+
+/** Listen mode for one room (hub /listen/room → the listen service; docs/plans/LISTEN_MODE.md):
+ * whether the house hears that room, its quiet hours, and why it is closed right now. */
+export interface ListenRoom {
+  zone: string;
+  house_on: boolean;
+  on: boolean;
+  quiet: [number, number];
+  own_quiet: boolean;
+  house_quiet: [number, number];
+  why: null | "house_off" | "room_off" | "paused" | "quiet_hours" | "sleep_sounds";
+  satellite: boolean;
+}
+
+export async function getListenRoom(zone: string): Promise<ListenRoom | null> {
+  try {
+    const res = await authedFetch(server + "listen/room?zone=" + encodeURIComponent(zone));
+    return res.ok ? ((await res.json()) as ListenRoom) : null;
+  } catch {
+    return null; // listen service down / not installed: the sheet simply shows no listen controls
+  }
+}
+
+export async function setListenRoom(body: { zone: string; on?: boolean; quiet?: [number, number] | null }): Promise<ListenRoom | null> {
+  try {
+    const res = await authedFetch(server + "listen/room", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return res.ok ? ((await res.json()) as ListenRoom) : null;
+  } catch {
+    return null;
+  }
 }
 
 interface ServerResponse {
@@ -1116,7 +1151,7 @@ export function getEndPointData(endpoint: string) {
   }).then((res) => {
     // A 4xx/5xx used to resolve straight into .json() (or silently succeed on a body
     // shaped like an error) — reject so callers' .catch actually fires (EFFECT_CREATION_REPAIR B11).
-    if (!res.ok) throw new Error(`${endpoint} failed (${res.status})`);
+    if (!res.ok) throw new Error(`No se pudo cargar ${endpoint} (${res.status})`);
     return res.json();
   });
 }
@@ -1238,7 +1273,7 @@ export async function saveEffect(effect: any) {
   }
   // authedFetch only special-cases 401 — a 4xx/5xx otherwise resolved like success,
   // leaving the caller's .then chain to run with nothing to catch (EFFECT_CREATION_REPAIR B11).
-  if (!res.ok) throw new Error(`Save failed (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo guardar (${res.status})`);
   return res;
 }
 
@@ -1370,7 +1405,7 @@ export async function calibrateSensor(id: string) {
   // toast and revert, rather than spin forever waiting on progress that the
   // server never started polling for.
   if (!res.ok) {
-    throw new Error(data?.error || `Calibration failed (${res.status})`);
+    throw new Error(data?.error || `No se pudo calibrar (${res.status})`);
   }
   return data;
 }
@@ -1384,7 +1419,7 @@ export async function placeSensor(id: string) {
     body: JSON.stringify({ id }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.error || `Could not mark it placed (${res.status})`);
+  if (!res.ok) throw new Error(data?.error || `No se pudo marcar como colocado (${res.status})`);
   return data;
 }
 
@@ -1398,7 +1433,7 @@ export async function sensorDebug(id: string, on: boolean, secs = 60) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || `Radar debug failed (${res.status})`);
+    throw new Error(data?.error || `No se pudo activar el diagnóstico del radar (${res.status})`);
   }
   return data;
 }
@@ -1420,6 +1455,70 @@ export type SensorBins = {
 
 export async function fetchSensorBins(id: string): Promise<SensorBins> {
   const res = await fetch(server + "sensor-bins?id=" + encodeURIComponent(id));
-  if (!res.ok) throw new Error(`Bins fetch failed (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudieron leer los datos del radar (${res.status})`);
   return res.json();
+}
+
+// ── 3D printer node (hub /printer/:id — server/src/routes/printer-routes.ts) ──
+// Reads are open; every action goes through the hub's login check (authedFetch),
+// which forwards it to the node with the node token and logs who asked.
+
+/** GET /printer/:id/<path> (status, files, history?limit=n, camera). */
+export function printerGet(id: string, path: string) {
+  return getEndPointData(`printer/${encodeURIComponent(id)}/${path}`);
+}
+
+type PrinterResult = { ok: boolean; error?: string };
+
+async function printerResult(res: Response): Promise<PrinterResult> {
+  if (res.ok) return { ok: true };
+  let error = "";
+  try {
+    error = String((await res.json())?.error || "");
+  } catch {
+    /* no JSON body */
+  }
+  return { ok: false, error };
+}
+
+/** POST /printer/:id/<action> — print {file} · pause · resume · cancel · clear-fault. */
+export async function printerAction(id: string, action: string, body: Record<string, unknown> = {}): Promise<PrinterResult> {
+  try {
+    const res = await authedFetch(`${server}printer/${encodeURIComponent(id)}/${action}`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    return printerResult(res);
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** Upload a G-code file to the node's library; the body is the file itself. */
+export async function printerUpload(id: string, file: File): Promise<PrinterResult> {
+  try {
+    const res = await authedFetch(
+      `${server}printer/${encodeURIComponent(id)}/files?name=${encodeURIComponent(file.name)}`,
+      { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream" } },
+    );
+    return printerResult(res);
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function printerDeleteFile(id: string, name: string): Promise<PrinterResult> {
+  try {
+    const res = await authedFetch(`${server}printer/${encodeURIComponent(id)}/files/${encodeURIComponent(name)}`, {
+      method: "DELETE",
+    });
+    return printerResult(res);
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** The printer camera through the hub: a live MJPEG stream or one JPEG. */
+export function printerCamUrl(id: string, kind: "stream" | "snapshot"): string {
+  return `${server}printer/${encodeURIComponent(id)}/camera/${kind}`;
 }

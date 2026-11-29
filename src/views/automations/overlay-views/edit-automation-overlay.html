@@ -1,6 +1,6 @@
 <div id="edit-automation" :if="this.data.device">
     <div class="edit-head">
-        <span class="edit-kicker">Editing automation</span>
+        <span class="edit-kicker">Editando rutina</span>
         <div class="edit-sentence" :innerHTML="this.data.sentence"></div>
     </div>
 
@@ -12,8 +12,8 @@
 
         <!-- boolean target (light / door) or a cooler sub-channel (fan / water) -->
         <div class="edit-seg" :if="this.data.deviceType === 'boolean' || this.data.category === 'evap-cooler'">
-            <button class="edit-seg-btn" :class:active="this.data.setTo === true" :onclick="this.actions.setActionBool(true, this.data)">On</button>
-            <button class="edit-seg-btn" :class:active="this.data.setTo === false" :onclick="this.actions.setActionBool(false, this.data)">Off</button>
+            <button class="edit-seg-btn" :class:active="this.data.setTo === true" :onclick="this.actions.setActionBool(true, this.data)">Encender</button>
+            <button class="edit-seg-btn" :class:active="this.data.setTo === false" :onclick="this.actions.setActionBool(false, this.data)">Apagar</button>
         </div>
 
         <!-- numeric target (dimmable light / blinds): 0–100 -->
@@ -33,23 +33,23 @@
     <!-- TRIGGER — when it fires. Sensor identity is fixed; only the predicate is editable. -->
     <div class="edit-section">
         <div class="edit-section" :if="this.data.triggerKind === 'time'">
-            <div class="edit-label">At time</div>
+            <div class="edit-label">A las</div>
             <div class="time-track-mount" id="edit-time-track-mount"></div>
         </div>
 
         <div :if="this.data.triggerKind === 'sensorBool'">
-            <div class="edit-label">When ${this.data.sensorName} is</div>
+            <div class="edit-label">En ${this.data.sensorName}</div>
             <div class="edit-seg">
-                <button class="edit-seg-btn" :class:active="this.data.sensorState === true" :onclick="this.actions.setSensorState(true, this.data)">Active</button>
-                <button class="edit-seg-btn" :class:active="this.data.sensorState === false" :onclick="this.actions.setSensorState(false, this.data)">Inactive</button>
+                <button class="edit-seg-btn" :class:active="this.data.sensorState === true" :onclick="this.actions.setSensorState(true, this.data)">Hay alguien</button>
+                <button class="edit-seg-btn" :class:active="this.data.sensorState === false" :onclick="this.actions.setSensorState(false, this.data)">No hay nadie</button>
             </div>
         </div>
 
         <div :if="this.data.triggerKind === 'sensorValue'">
-            <div class="edit-label">When ${this.data.sensorName} (${this.data.sensorChannel}) is</div>
+            <div class="edit-label">Cuando ${this.data.sensorChannel === 'temperature' ? 'la temperatura' : this.data.sensorChannel === 'humidity' ? 'la humedad' : 'la lectura'} en ${this.data.sensorName}</div>
             <div class="edit-seg">
-                <button class="edit-seg-btn" :class:active="this.data.op === 'gt'" :onclick="this.actions.setOp('gt', this.data)">Higher than</button>
-                <button class="edit-seg-btn" :class:active="this.data.op === 'lt'" :onclick="this.actions.setOp('lt', this.data)">Lower than</button>
+                <button class="edit-seg-btn" :class:active="this.data.op === 'gt'" :onclick="this.actions.setOp('gt', this.data)">Sube de</button>
+                <button class="edit-seg-btn" :class:active="this.data.op === 'lt'" :onclick="this.actions.setOp('lt', this.data)">Baja de</button>
             </div>
             <input
                 class="edit-num"
@@ -61,7 +61,7 @@
     </div>
 
     <div class="edit-actions">
-        <button class="edit-save" :onclick="this.actions.saveEdit(this.data)">Save changes</button>
-        <button class="edit-cancel" :onclick="this.actions.cancelEdit()">Cancel</button>
+        <button class="edit-save" :onclick="this.actions.saveEdit(this.data)">Guardar cambios</button>
+        <button class="edit-cancel" :onclick="this.actions.cancelEdit()">Cancelar</button>
     </div>
 </div>

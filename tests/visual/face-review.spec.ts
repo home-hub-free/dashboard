@@ -126,7 +126,7 @@ async function stubVision(page: Page, posted: string[]) {
 async function gotoSettings(page: Page) {
   await page.route("**/calendar/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false }) }));
   await page.goto("/");
-  await page.locator(".menu-item", { hasText: "Settings" }).first().click();
+  await page.locator(".menu-item", { hasText: "Ajustes" }).first().click();
   await page.waitForSelector(".settings-view", { timeout: 20_000 });
 }
 
@@ -153,15 +153,15 @@ for (const vp of [
       // guests never log in, so the household clears the whole queue), 1 healed.
       const banner = page.locator(".review-banner");
       await expect(banner).toBeVisible();
-      await expect(banner).toContainText("5 face(s) to review");
-      await expect(banner).toContainText("1 recognised and merged automatically");
-      await expect(banner).toContainText("1 look like other members — you can answer for them");
+      await expect(banner).toContainText("5 caras por revisar");
+      await expect(banner).toContainText("1 se reconoció sola");
+      await expect(banner).toContainText("1 se parece a alguien más de la familia. Puedes contestar tú.");
       await banner.scrollIntoViewIfNeeded();
       await page.waitForTimeout(300);
       await page.screenshot({ path: path.join(OUT, `banner-${vp.tag}.png`) });
 
       // Card 1/5 — suggest tier addressed to me (self-identification first).
-      await banner.getByRole("button", { name: /Review/ }).click();
+      await banner.getByRole("button", { name: /Revisar/ }).click();
       const overlay = page.locator(".review-overlay");
       await expect(overlay).toBeVisible();
       // The nav is a fixed sibling of #main-content (its own stacking context), so
@@ -169,14 +169,14 @@ for (const vp of [
       // lifetime (body.face-viewer-open) or the phone bottom bar paints over the CTAs.
       await expect(page.locator("#nav-bar")).toBeHidden();
       await expect(overlay.locator(".review-progress")).toHaveText("1 / 5");
-      await expect(overlay.locator(".review-question")).toContainText("Is this you, David?");
-      await expect(overlay.locator(".review-score")).toContainText("41% match");
+      await expect(overlay.locator(".review-question")).toContainText("¿Eres tú, David?");
+      await expect(overlay.locator(".review-score")).toContainText("41% de parecido");
 
       // Two faces in the crop → the ring marks THE face in question (the
       // right-hand person, per face_box) and the caption says so.
       const ring = overlay.locator(".review-face-ring");
       await expect(ring).toBeVisible();
-      await expect(overlay.locator(".review-ring-hint")).toHaveText("Asking about the highlighted face");
+      await expect(overlay.locator(".review-ring-hint")).toHaveText("La pregunta es por la cara resaltada");
       const ib = (await overlay.locator("img.review-card-img").boundingBox())!;
       const rb = (await ring.boundingBox())!;
       expect(rb.x + rb.width / 2).toBeGreaterThan(ib.x + ib.width / 2); // over the right-hand face
@@ -187,22 +187,22 @@ for (const vp of [
 
       // "Yes, it's me" → promote to u1, advance to the NAMED-GUEST card:
       // "Is this Abuela?" — confirming merges the cluster into her.
-      await overlay.getByRole("button", { name: "Yes, it's me" }).click();
+      await overlay.getByRole("button", { name: /^Soy yo/ }).click();
       await expect(overlay.locator(".review-progress")).toHaveText("2 / 5");
-      await expect(overlay.locator(".review-question")).toContainText("Is this Abuela?");
+      await expect(overlay.locator(".review-question")).toContainText("¿Es Abuela?");
       await page.screenshot({ path: path.join(OUT, `card-guest-${vp.tag}.png`) });
-      await overlay.getByRole("button", { name: "Yes, it's Abuela" }).click();
+      await overlay.getByRole("button", { name: /^Es Abuela/ }).click();
 
       // Card 3/5 — unknown, a very tall legacy crop: contain rendering, no located
       // face → no ring, honest no-face caption. The someone-else picker offers
       // members AND named guests.
       await expect(overlay.locator(".review-progress")).toHaveText("3 / 5");
-      await expect(overlay.locator(".review-question")).toHaveText("Who is this?");
+      await expect(overlay.locator(".review-question")).toHaveText("¿Quién es?");
       await expect(ring).toBeHidden();
       await expect(overlay.locator(".review-ring-hint")).toHaveCount(0);
-      await expect(overlay.locator(".review-noface-hint")).toContainText("No clear face in this capture");
+      await expect(overlay.locator(".review-noface-hint")).toContainText("En esta foto no se ve bien la cara");
       await expect(overlay.locator(".review-alt option")).toContainText([
-        "It's someone else…", "David", "Sam", "Abuela (guest)",
+        "Es alguien más…", "David", "Sam", "Abuela (invitado)",
       ]);
       await page.screenshot({ path: path.join(OUT, `card-unknown-${vp.tag}.png`) });
 
@@ -211,19 +211,19 @@ for (const vp of [
       await expect(overlay.locator(".review-progress")).toHaveText("4 / 5");
 
       // Card 4/5 (no photo captured) → Discard.
-      await overlay.getByRole("button", { name: /Discard/ }).click();
+      await overlay.getByRole("button", { name: /Descartar/ }).click();
 
       // Card 5/5 — looks like ANOTHER member: I answer for Sam (he shouldn't have
       // to log in and re-review; neither should a guest, who never will).
       await expect(overlay.locator(".review-progress")).toHaveText("5 / 5");
-      await expect(overlay.locator(".review-question")).toContainText("Is this Sam?");
+      await expect(overlay.locator(".review-question")).toContainText("¿Es Sam?");
       await page.screenshot({ path: path.join(OUT, `card-member-other-${vp.tag}.png`) });
-      await overlay.getByRole("button", { name: "Yes, it's Sam" }).click();
+      await overlay.getByRole("button", { name: /^Es Sam/ }).click();
 
       await expect(overlay.locator(".review-done")).toBeVisible();
-      await expect(overlay.locator(".review-done-title")).toHaveText("All caught up");
+      await expect(overlay.locator(".review-done-title")).toHaveText("Todo revisado");
       await page.screenshot({ path: path.join(OUT, `done-${vp.tag}.png`) });
-      await overlay.getByRole("button", { name: "Done" }).click();
+      await overlay.getByRole("button", { name: "Listo" }).click();
       await expect(overlay).toBeHidden();
       await expect(page.locator("#nav-bar")).toBeVisible(); // nav returns with the overlay gone
 
@@ -275,30 +275,30 @@ for (const vp of [
       await gotoSettings(page);
 
       const banner = page.locator(".review-banner");
-      await expect(banner).toContainText("5 face(s) to review");
-      await banner.getByRole("button", { name: /Clean up/ }).click();
+      await expect(banner).toContainText("5 caras por revisar");
+      await banner.getByRole("button", { name: /Limpiar/ }).click();
 
       // The dry run never deletes; the verdict panel asks before anything goes.
       const panel = page.locator(".review-cleanup");
-      await expect(panel).toContainText("3 of 5 photos have no clear face");
-      await expect(panel).toContainText("2 identifiable face(s) stay in the queue");
+      await expect(panel).toContainText("3 de 5 fotos no tienen una cara clara");
+      await expect(panel).toContainText("Se quedan 2 caras que sí se pueden reconocer.");
       expect(triage).toEqual(['{"apply":false,"budget_s":15}', '{"apply":false,"budget_s":15}']);
       expect(posted).toEqual([]); // no per-card DELETEs — the service applies in one go
       await panel.scrollIntoViewIfNeeded();
       await page.screenshot({ path: path.join(OUT, `cleanup-ready-${vp.tag}.png`) });
 
       // "Keep them" backs out without applying; Clean up is offered again.
-      await panel.getByRole("button", { name: "Keep them" }).click();
+      await panel.getByRole("button", { name: "Conservarlas" }).click();
       await expect(panel).toBeHidden();
-      await expect(banner.getByRole("button", { name: /Clean up/ })).toBeVisible();
+      await expect(banner.getByRole("button", { name: /Limpiar/ })).toBeVisible();
       expect(triage).toHaveLength(2);
 
       // Run it again and discard this time: one apply call, the banner shrinks.
-      await banner.getByRole("button", { name: /Clean up/ }).click();
-      await panel.getByRole("button", { name: "Discard 3" }).click();
+      await banner.getByRole("button", { name: /Limpiar/ }).click();
+      await panel.getByRole("button", { name: "Descartar 3" }).click();
       expect(triage[triage.length - 1]).toBe('{"apply":true,"budget_s":15}');
-      await expect(page.locator("#set-people")).toContainText("Discarded 3 unclear photo(s) — 2 left to review");
-      await expect(banner).toContainText("2 face(s) to review");
+      await expect(page.locator("#set-people")).toContainText("Se descartaron 3 fotos sin cara clara. Quedan 2 por revisar");
+      await expect(banner).toContainText("2 caras por revisar");
       await page.screenshot({ path: path.join(OUT, `cleanup-done-${vp.tag}.png`) });
     });
 
@@ -308,7 +308,7 @@ for (const vp of [
       await stubBackend(page);
       await stubVision(page, posted);
       await gotoSettings(page);
-      await page.locator(".review-banner").getByRole("button", { name: /Review/ }).click();
+      await page.locator(".review-banner").getByRole("button", { name: /Revisar/ }).click();
       const card = page.locator(".review-card");
       await expect(card).toBeVisible();
 

@@ -1,0 +1,199 @@
+<div class="edit-container printer-sheet">
+    <div class="overlay-header">
+        <span class="oh-icon"><i class="iconoir-printing-page"></i></span>
+        <span class="oh-title">${this.data.name}</span>
+        <span class="pill printer-state" :class:pill-success="this.actions.active(this.data.value.state)">
+            ${this.actions.stateLabel(this.data.value.state)}
+        </span>
+    </div>
+
+    <!-- Live camera. The <img> is attached by printer.service.ts (never bound: a
+         re-render would restart the stream), so this container holds no bindings. -->
+    <div class="printer-cam-wrap" :class:shown="this.data.hasCam">
+        <div id="printer-cam" class="printer-cam"></div>
+    </div>
+
+    <!-- Temperature fault / error: the one thing that must not be missed. -->
+    <div class="printer-alert" :if="this.data.value.fault || this.data.value.error">
+        <i class="iconoir-warning-triangle"></i>
+        <span>${this.data.value.fault || this.data.value.error}</span>
+        <button class="btn-outline btn-inline" :if="this.data.value.fault" :onclick="this.actions.clearFault()">Quitar aviso</button>
+    </div>
+
+    <!-- The job -->
+    <div class="device-setting" :if="this.data.value.file">
+        <p class="section-title">Impresión</p>
+        <div class="printer-job-head">
+            <span class="printer-file">${this.actions.shortName(this.data.value.file)}</span>
+            <span class="printer-pct">${this.actions.percent(this.data.value.progress)}</span>
+        </div>
+        <div class="printer-bar"><div class="printer-bar-fill" :style="this.actions.barStyle(this.data.value.progress)"></div></div>
+
+        <div class="status-group printer-times">
+            <div class="status-item">
+                <span class="status-label">Capa</span>
+                <span class="status-value">${this.actions.layerText(this.data.value.layer, this.data.value.layers)}</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Transcurrido</span>
+                <span class="status-value">${this.actions.duration(this.data.value.elapsedS) || '—'}</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Faltan</span>
+                <span class="status-value">${this.actions.duration(this.data.value.remainingS) || '—'}</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Total estimado</span>
+                <span class="status-value">${this.actions.total(this.data.value.elapsedS, this.data.value.remainingS) || '—'}</span>
+            </div>
+        </div>
+
+        <div class="printer-actions" :if="this.actions.active(this.data.value.state) && !this.data.confirmCancel">
+            <button class="btn-outline" :class:busy="this.data.busy" :if="this.data.value.state !== 'paused'" :onclick="this.actions.pause()">
+                <i class="iconoir-pause"></i> Pausar
+            </button>
+            <button class="btn-primary" :class:busy="this.data.busy" :if="this.data.value.state === 'paused'" :onclick="this.actions.resume()">
+                <i class="iconoir-play"></i> Reanudar
+            </button>
+            <button class="btn-quiet" :class:busy="this.data.busy" :onclick="this.actions.armCancel(this.data)">
+                <i class="iconoir-cancel"></i> Cancelar impresión
+            </button>
+        </div>
+        <div class="printer-actions" :if="this.actions.active(this.data.value.state) && this.data.confirmCancel">
+            <button class="btn-danger" :onclick="this.actions.cancel(this.data)">Sí, cancelar la impresión</button>
+            <button class="btn-outline" :onclick="this.actions.keepPrinting(this.data)">Seguir imprimiendo</button>
+        </div>
+    </div>
+
+    <!-- Temperatures -->
+    <div class="device-setting">
+        <p class="section-title">Temperaturas</p>
+        <div class="status-group">
+            <div class="status-item">
+                <span class="status-label">Boquilla</span>
+                <span class="status-value">${this.actions.temp(this.data.value.nozzle, this.data.value.nozzleTarget)}</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Cama</span>
+                <span class="status-value">${this.actions.temp(this.data.value.bed, this.data.value.bedTarget)}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- G-code library on the printer node -->
+    <div class="device-setting">
+        <p class="section-title">Archivos</p>
+        <div class="sk-rows" :if="!this.data.filesLoaded">
+            <div class="sk-row"><div class="sk-line w60"></div></div>
+            <div class="sk-row"><div class="sk-line w35"></div></div>
+        </div>
+        <p class="section-hint" :if="this.data.filesLoaded && !this.data.files.length">Todavía no hay archivos. Sube un archivo .gcode ya laminado.</p>
+        <div class="panel-row printer-file-row" :foreach="file in this.data.files" :key="file.name">
+            <span class="printer-file-text">
+                <span class="printer-file-name">${file.title}</span>
+                <span class="printer-file-meta" :if="file.meta">${file.meta}</span>
+                <span class="printer-file-warn" :if="file.warning">${file.warning}</span>
+            </span>
+            <button
+                class="btn-outline btn-inline"
+                :if="this.data.armed !== file.name && !this.actions.active(this.data.value.state)"
+                :onclick="this.actions.armPrint(this.data, file.name)"
+            >
+                <i class="iconoir-play"></i> Imprimir
+            </button>
+            <button class="btn-primary btn-inline" :if="this.data.armed === file.name" :onclick="this.actions.print(this.data, file.name)">
+                Empezar
+            </button>
+            <button class="btn-quiet btn-inline" :if="this.data.armed === file.name" :onclick="this.actions.disarm(this.data)">No</button>
+            <button
+                class="btn-quiet btn-inline printer-file-del"
+                :if="this.data.armed !== file.name && this.data.value.file !== file.name"
+                title="Eliminar este archivo"
+                :onclick="this.actions.remove(this.data, file.name)"
+            >
+                <i class="iconoir-trash"></i>
+            </button>
+        </div>
+        <input id="printer-upload" class="printer-upload-input" type="file" accept=".gcode,.gco,.g" :onchange="this.actions.upload(event)" />
+        <button class="btn-outline" :class:busy="this.data.busy === 'upload'" :onclick="this.actions.pickFile()">
+            <i class="iconoir-upload"></i> ${this.data.busy === 'upload' ? 'Subiendo…' : 'Subir G-code'}
+        </button>
+    </div>
+
+    <details class="overlay-advanced">
+        <summary><i class="iconoir-clock-rotate-right"></i><span>Historial y conexión</span>
+            <i class="iconoir-nav-arrow-down adv-chevron"></i></summary>
+        <div class="device-setting">
+            <p class="section-hint" :if="!this.data.history.length">Todavía no hay impresiones.</p>
+            <div class="panel-row" :foreach="job in this.data.history" :key="job.key">
+                <span class="state-dot" :class:on="job.ok"></span>
+                <span class="printer-file-text">
+                    <span class="printer-file-name">${job.title}</span>
+                    <span class="printer-file-meta">${job.meta}</span>
+                </span>
+            </div>
+            <div class="status-group">
+                <div class="status-item">
+                    <span class="status-label">Reenvíos</span>
+                    <span class="status-value">${this.data.link.resends}</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Esperas agotadas</span>
+                    <span class="status-value">${this.data.link.timeouts}</span>
+                </div>
+            </div>
+            <p class="section-hint" :if="this.data.link.free || this.data.link.version">
+                ${this.data.link.free}${this.data.link.free && this.data.link.version ? ' · ' : ''}${this.data.link.version ? 'versión ' + this.data.link.version : ''}
+            </p>
+        </div>
+    </details>
+
+    <!-- The same name / zone / pin fields every device sheet has (devices-edit). -->
+    <details class="overlay-advanced printer-settings">
+        <summary><i class="iconoir-settings"></i><span>Nombre y cuarto</span>
+            <i class="iconoir-nav-arrow-down adv-chevron"></i></summary>
+        <div class="device-setting">
+    <!-- Pin to top: this member's shortcut strip on Home (stored per-login) -->
+    <div class="form-group pin-row">
+        <label>Fijar arriba en Inicio</label>
+        <button class="switch" :class:on="this.data.pinned" :onclick="this.actions.togglePin(this.data)" title="Los dispositivos fijados aparecen primero, solo en tu sesión">
+            <span class="knob"></span>
+        </button>
+    </div>
+
+    <!-- Device Name -->
+    <div class="form-group">
+        <label :for="this.data.id + '_name'">Nombre</label>
+        <input
+            :id="this.data.id + '_name'"
+            :name="this.data.id + '_name'"
+            type="text"
+            :value="this.data.name"
+            :oninput="this.actions.saveProp(this.data, 'name')"
+        />
+    </div>
+
+    <!-- Zone (physical room / area) -->
+    <div class="form-group zone-field">
+        <label :for="this.data.id + '_zone'">Cuarto</label>
+        <select
+            class="dropdown"
+            :id="this.data.id + '_zone'"
+            :name="this.data.id + '_zone'"
+            :oninput="this.actions.saveZone(this.data)"
+        >
+            <option :foreach="zone in this.data.zoneOptions" :key="zone" :value="zone">${zone ? zone.charAt(0).toUpperCase() + zone.slice(1) : '— Sin cuarto —'}</option>
+        </select>
+        <div class="zone-manage">
+            <div class="zone-add-row">
+                <input :id="this.data.id + '_zoneNew'" type="text" placeholder="Nombre del cuarto nuevo" />
+                <button type="button" :onclick="this.actions.addZone(this.data)">Agregar</button>
+            </div>
+            <button type="button" :if="this.data.zone" class="zone-remove" :onclick="this.actions.removeZone(this.data)">
+                <i class="iconoir-trash"></i> Eliminar el cuarto “${(this.data.zone || '').charAt(0).toUpperCase() + (this.data.zone || '').slice(1)}”
+            </button>
+        </div>
+    </div>
+        </div>
+    </details>
+</div>

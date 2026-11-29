@@ -2,7 +2,7 @@
     <!-- Search over rules (sentence, device, room) — appears once the list is long. -->
     <div class="effects-filter" :if="this.total > 5">
         <i class="iconoir-search"></i>
-        <input class="effects-filter-input" type="text" placeholder="Search rules by device or room…" :oninput="this.onFilter(event)" />
+        <input class="effects-filter-input" type="text" placeholder="Buscar rutinas por dispositivo o cuarto…" :oninput="this.onFilter(event)" />
     </div>
     <div :foreach="group in this.groups" :key="group.name" class="effect-container">
         <div class="effect-group-head">
@@ -23,30 +23,30 @@
                     class="switch effect-switch"
                     :class:on="effect.enabled !== false"
                     :onclick="this.toggleEffect(effect)"
-                    aria-label="Toggle automation"
+                    aria-label="Activar o desactivar rutina"
                 ><span class="knob"></span></button>
-                <button class="effect-edit" :if="effect.editable" :onclick="this.editEffect(event, effect)" aria-label="Edit automation">
+                <button class="effect-edit" :if="effect.editable" :onclick="this.editEffect(event, effect)" aria-label="Editar rutina">
                     <i class="iconoir-edit-pencil"></i>
                 </button>
-                <button class="effect-del" :onclick="this.requestDelete(effect)" aria-label="Delete automation">
+                <button class="effect-del" :onclick="this.requestDelete(effect)" aria-label="Eliminar rutina">
                     <i class="iconoir-trash"></i>
                 </button>
             </div>
 
             <div class="effect-confirm" :if="effect.id === this.pendingDeleteId">
-                <span class="effect-confirm-q">Delete this rule?</span>
-                <button class="effect-confirm-yes" :onclick="this.confirmDelete(effect)">Delete</button>
-                <button class="effect-confirm-no" :onclick="this.cancelDelete()">Cancel</button>
+                <span class="effect-confirm-q">¿Eliminar esta rutina?</span>
+                <button class="effect-confirm-yes" :onclick="this.confirmDelete(effect)">Eliminar</button>
+                <button class="effect-confirm-no" :onclick="this.cancelDelete()">Cancelar</button>
             </div>
         </div>
     </div>
 
     <div class="effects-empty" :if="this.groups && !this.groups.length && !this.total">
         <i class="iconoir-timer"></i>
-        <span>No automations yet</span>
+        <span>Todavía no hay rutinas</span>
     </div>
     <div class="effects-empty" :if="this.groups && !this.groups.length && this.total > 0">
         <i class="iconoir-search"></i>
-        <span>No rules match that search</span>
+        <span>Ninguna rutina coincide con esa búsqueda</span>
     </div>
 </div>

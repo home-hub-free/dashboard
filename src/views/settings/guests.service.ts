@@ -31,7 +31,7 @@ export class GuestsServiceClass {
       this.state.guests = await listHouseGuests();
       this.state.guestsError = "";
     } catch (err: any) {
-      this.state.guestsError = err?.message || "Could not load guests";
+      this.state.guestsError = err?.message || "No se pudieron cargar los invitados";
     } finally {
       this.state.guestsLoading = false;
     }
@@ -40,7 +40,7 @@ export class GuestsServiceClass {
   async add() {
     const name = (this.state.guestNewName || "").trim();
     if (!name) {
-      this.state.guestsError = "A name is required";
+      this.state.guestsError = "Falta el nombre";
       return;
     }
     // The select's first option is what the browser shows when nothing was picked.
@@ -57,9 +57,9 @@ export class GuestsServiceClass {
       this.state.guestNewTreatment = "";
       this.state.guestsError = "";
       await this.refresh();
-      showToaster({ from: "bottom", message: "Guest added", timer: 1800 });
+      showToaster({ from: "bottom", message: "Invitado agregado", timer: 1800 });
     } catch (err: any) {
-      this.state.guestsError = err?.message || "Could not add guest";
+      this.state.guestsError = err?.message || "No se pudo agregar al invitado";
     }
   }
 
@@ -69,7 +69,7 @@ export class GuestsServiceClass {
       if (this.state.guestEditId === id) this.state.guestEditId = "";
       await this.refresh();
     } catch (err: any) {
-      this.state.guestsError = err?.message || "Could not remove guest";
+      this.state.guestsError = err?.message || "No se pudo olvidar al invitado";
     }
   }
 
@@ -78,7 +78,7 @@ export class GuestsServiceClass {
       const g = await updateHouseGuest(id, { treatment });
       this.replace(g);
     } catch (err: any) {
-      this.state.guestsError = err?.message || "Could not update guest";
+      this.state.guestsError = err?.message || "No se pudo guardar el cambio";
     }
   }
 
@@ -99,7 +99,7 @@ export class GuestsServiceClass {
     const memberId = this.state.guestRelMember || "";
     const relation = (this.state.guestRelText || "").trim();
     if (!memberId || !relation) {
-      this.state.guestsError = "Pick a member and say what the guest is to them";
+      this.state.guestsError = "Elige un integrante y escribe qué es el invitado de esa persona";
       return;
     }
     try {
@@ -109,7 +109,7 @@ export class GuestsServiceClass {
       this.state.guestRelText = "";
       this.state.guestsError = "";
     } catch (err: any) {
-      this.state.guestsError = err?.message || "Could not save relationship";
+      this.state.guestsError = err?.message || "No se pudo guardar el parentesco";
     }
   }
 
@@ -118,7 +118,7 @@ export class GuestsServiceClass {
       const g = await removeGuestRelation(id, memberId);
       this.replace(g);
     } catch (err: any) {
-      this.state.guestsError = err?.message || "Could not remove relationship";
+      this.state.guestsError = err?.message || "No se pudo quitar el parentesco";
     }
   }
 

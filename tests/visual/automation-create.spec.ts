@@ -65,9 +65,9 @@ test.describe("automation creation — real hub data shapes (phone)", () => {
   async function openCreateOverlay(page: import("@playwright/test").Page) {
     await page.goto("/");
     await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    await page.locator(".menu-item", { hasText: "Automations" }).first().click();
+    await page.locator(".menu-item", { hasText: "Rutinas" }).first().click();
     await expect(page.locator(".effects-list")).toBeVisible();
-    await page.locator(".effects-actions .add-range-btn", { hasText: "Add automation" }).click();
+    await page.locator(".effects-actions .add-range-btn", { hasText: "Agregar rutina" }).click();
     const ov = page.locator("#create-automation");
     await expect(ov).toBeVisible();
     return ov;
@@ -83,30 +83,30 @@ test.describe("automation creation — real hub data shapes (phone)", () => {
 
     const ov = await openCreateOverlay(page);
 
-    await ov.locator(".toggle-button", { hasText: "Sensor" }).first().click();
+    await ov.locator(".toggle-button", { hasText: "Un sensor" }).first().click();
     await ov.locator("select").first().selectOption("10192655"); // presence "Cocina"
 
     // arm 1: dimmable "Cocina" (the light, NOT the camera or the plain light of the same
     // name) -> 50 -> 07:00-11:00
     await ov.locator("#ca-device-select").selectOption("10039254");
     await ov.locator("#ca-setto-input").fill("50");
-    await ov.locator(".toggle-button", { hasText: "Time of day" }).nth(1).click(); // guard type
-    await ov.locator(".toggle-button", { hasText: /^Between$/ }).click();
+    await ov.locator(".toggle-button", { hasText: "A cierta hora" }).click(); // guard type
+    await ov.locator(".toggle-button", { hasText: /^Entre$/ }).click();
     await page.waitForSelector("#ca-guard-time-mount .tt-input", { timeout: 5000 });
     await ov.locator('#ca-guard-time-mount input[data-kind="from"]').fill("07:00");
     await ov.locator('#ca-guard-time-mount input[data-kind="from"]').dispatchEvent("change");
     await ov.locator('#ca-guard-time-mount input[data-kind="to"]').fill("11:00");
     await ov.locator('#ca-guard-time-mount input[data-kind="to"]').dispatchEvent("change");
-    await ov.locator("button", { hasText: "Add another action" }).click();
+    await ov.locator("button", { hasText: "Agregar otra acción" }).click();
     await expect(ov.locator(".ca-arm-row")).toHaveCount(1, { timeout: 5000 });
 
     // arm 2: SAME device, value 10, no guard (the else/default arm)
     await ov.locator("#ca-device-select").selectOption("10039254");
     await ov.locator("#ca-setto-input").fill("10");
-    await ov.locator("button", { hasText: "Add another action" }).click();
+    await ov.locator("button", { hasText: "Agregar otra acción" }).click();
     await expect(ov.locator(".ca-arm-row")).toHaveCount(2, { timeout: 5000 });
 
-    await ov.locator("button.btn-primary", { hasText: "Save automation" }).click();
+    await ov.locator("button.btn-primary", { hasText: "Guardar rutina" }).click();
     await expect(page.locator(".overlay-modal-content")).toBeHidden({ timeout: 5000 });
 
     expect(errors).toEqual([]);
@@ -120,16 +120,16 @@ test.describe("automation creation — real hub data shapes (phone)", () => {
 
   test("cameras never appear as targets; duplicate 'Cocina' names disambiguate by category (D4)", async ({ page }) => {
     const ov = await openCreateOverlay(page);
-    await ov.locator(".toggle-button", { hasText: "Sensor" }).first().click();
+    await ov.locator(".toggle-button", { hasText: "Un sensor" }).first().click();
     await ov.locator("select").first().selectOption("10192655");
 
     const options = await ov.locator("#ca-device-select option").allTextContents();
     expect(options.some((t) => t.includes("Entrada principal"))).toBe(false); // camera
-    expect(options.some((t) => t === "Sala — sala")).toBe(false); // camera named "Sala" absent…
+    expect(options.some((t) => t === "Sala · cuarto sala")).toBe(false); // camera named "Sala" absent…
     expect(options.some((t) => t.includes("Aire oficina"))).toBe(true); // …but the real cooler survives
-    expect(options.some((t) => t === "Cocina — cocina (dimmable)")).toBe(true);
-    expect(options.some((t) => t === "Cocina — cocina (light)")).toBe(true);
-    expect(options.some((t) => t === "Cocina — cocina")).toBe(false); // never the bare, ambiguous form
+    expect(options.some((t) => t === "Cocina · cuarto cocina (luz regulable)")).toBe(true);
+    expect(options.some((t) => t === "Cocina · cuarto cocina (luz)")).toBe(true);
+    expect(options.some((t) => t === "Cocina · cuarto cocina")).toBe(false); // never the bare, ambiguous form
   });
 
   test("a time-trigger rule is creatable and saveable (kills B5)", async ({ page }) => {
@@ -139,14 +139,14 @@ test.describe("automation creation — real hub data shapes (phone)", () => {
     });
     const ov = await openCreateOverlay(page);
 
-    await ov.locator(".toggle-button", { hasText: "Time of day" }).first().click();
+    await ov.locator(".toggle-button", { hasText: "Una hora" }).click();
     await page.waitForSelector("#ca-when-time-mount .tt-input", { timeout: 5000 });
     await ov.locator('#ca-when-time-mount input[data-kind="at"]').fill("22:30");
     await ov.locator('#ca-when-time-mount input[data-kind="at"]').dispatchEvent("change");
     await ov.locator("#ca-device-select").selectOption("5187202"); // Lampara
-    await ov.locator(".toggle-button", { hasText: "Turn on" }).click();
+    await ov.locator(".toggle-button", { hasText: "Encender" }).click();
 
-    await ov.locator("button.btn-primary", { hasText: "Save automation" }).click();
+    await ov.locator("button.btn-primary", { hasText: "Guardar rutina" }).click();
     await expect(page.locator(".overlay-modal-content")).toBeHidden({ timeout: 5000 });
     expect(posts.length).toBe(1);
     const body = posts[0]?.effect;
@@ -163,19 +163,19 @@ test.describe("automation creation — real hub data shapes (phone)", () => {
     });
     const ov = await openCreateOverlay(page);
 
-    await ov.locator(".toggle-button", { hasText: "Sensor" }).first().click();
+    await ov.locator(".toggle-button", { hasText: "Un sensor" }).first().click();
     await ov.locator("select").first().selectOption("10192655");
-    await ov.locator(".toggle-button", { hasText: /^Active$/ }).click();
+    await ov.locator(".toggle-button", { hasText: /^Hay alguien$/ }).click();
     await ov.locator("#ca-device-select").selectOption("cocina-light");
-    await ov.locator(".toggle-button", { hasText: "Turn on" }).click();
-    await ov.locator(".toggle-button", { hasText: "Time of day" }).nth(1).click();
-    await ov.locator(".toggle-button", { hasText: /^After$/ }).click();
+    await ov.locator(".toggle-button", { hasText: "Encender" }).click();
+    await ov.locator(".toggle-button", { hasText: "A cierta hora" }).click();
+    await ov.locator(".toggle-button", { hasText: /^Después de$/ }).click();
     await page.waitForSelector("#ca-guard-time-mount .tt-input", { timeout: 5000 });
     await ov.locator('#ca-guard-time-mount input[data-kind="at"]').fill("18:00");
     await ov.locator('#ca-guard-time-mount input[data-kind="at"]').dispatchEvent("change");
 
     // Never staged via "Add another action" — this stays a single-arm rule.
-    await ov.locator("button.btn-primary", { hasText: "Save automation" }).click();
+    await ov.locator("button.btn-primary", { hasText: "Guardar rutina" }).click();
     await expect(page.locator(".overlay-modal-content")).toBeHidden({ timeout: 5000 });
     expect(posts.length).toBe(1);
     const body = posts[0]?.effect;
@@ -193,13 +193,13 @@ test.describe("automation creation — real hub data shapes (phone)", () => {
     });
     const ov = await openCreateOverlay(page);
 
-    await ov.locator(".toggle-button", { hasText: "Sensor" }).first().click();
+    await ov.locator(".toggle-button", { hasText: "Un sensor" }).first().click();
     await ov.locator("select").first().selectOption("10192655");
-    await ov.locator(".toggle-button", { hasText: /^Active$/ }).click();
+    await ov.locator(".toggle-button", { hasText: /^Hay alguien$/ }).click();
     await ov.locator("#ca-device-select").selectOption("5187202");
-    await ov.locator(".toggle-button", { hasText: "Turn on" }).click();
-    await ov.locator(".toggle-button", { hasText: "Time of day" }).nth(1).click();
-    await ov.locator(".toggle-button", { hasText: /^Between$/ }).click();
+    await ov.locator(".toggle-button", { hasText: "Encender" }).click();
+    await ov.locator(".toggle-button", { hasText: "A cierta hora" }).click();
+    await ov.locator(".toggle-button", { hasText: /^Entre$/ }).click();
     await page.waitForSelector("#ca-guard-time-mount .tt-input", { timeout: 5000 });
     await ov.locator('#ca-guard-time-mount input[data-kind="from"]').fill("22:00");
     await ov.locator('#ca-guard-time-mount input[data-kind="from"]').dispatchEvent("change");
@@ -210,20 +210,20 @@ test.describe("automation creation — real hub data shapes (phone)", () => {
     await expect(ov.locator('#ca-guard-time-mount .tt-fill[data-seg="a"]')).toBeVisible();
     await expect(ov.locator('#ca-guard-time-mount .tt-fill[data-seg="b"]')).toBeVisible();
 
-    await ov.locator("button", { hasText: "Add another action" }).click();
+    await ov.locator("button", { hasText: "Agregar otra acción" }).click();
     await expect(ov.locator(".ca-arm-row")).toHaveCount(1);
 
     // Tap-to-edit (D8): reload the staged arm and confirm the wrap survives the round-trip.
     await ov.locator(".ca-arm-edit").first().click();
-    await expect(ov.locator("button", { hasText: "Save arm" })).toBeVisible();
+    await expect(ov.locator("button", { hasText: "Guardar acción" })).toBeVisible();
     await expect(ov.locator('#ca-guard-time-mount input[data-kind="from"]')).toHaveValue("22:00");
     await expect(ov.locator('#ca-guard-time-mount input[data-kind="to"]')).toHaveValue("06:00");
     await expect(ov.locator('#ca-guard-time-mount .tt-fill[data-seg="a"]')).toBeVisible();
     await expect(ov.locator('#ca-guard-time-mount .tt-fill[data-seg="b"]')).toBeVisible();
-    await ov.locator("button", { hasText: "Save arm" }).click();
+    await ov.locator("button", { hasText: "Guardar acción" }).click();
     await expect(ov.locator(".ca-arm-row")).toHaveCount(1); // replaced in place, not duplicated
 
-    await ov.locator("button.btn-primary", { hasText: "Save automation" }).click();
+    await ov.locator("button.btn-primary", { hasText: "Guardar rutina" }).click();
     await expect(page.locator(".overlay-modal-content")).toBeHidden({ timeout: 5000 });
     expect(posts.length).toBe(1);
     const arm = posts[0]?.effect?.arms[0];
@@ -237,14 +237,14 @@ test.describe("automation creation — real hub data shapes (phone)", () => {
     });
     const ov = await openCreateOverlay(page);
 
-    await ov.locator(".toggle-button", { hasText: "Sensor" }).first().click();
+    await ov.locator(".toggle-button", { hasText: "Un sensor" }).first().click();
     await ov.locator("select").first().selectOption("10192655");
-    await ov.locator(".toggle-button", { hasText: /^Active$/ }).click();
+    await ov.locator(".toggle-button", { hasText: /^Hay alguien$/ }).click();
 
     for (const value of [30, 60, 90]) {
       await ov.locator("#ca-device-select").selectOption("10039254");
       await ov.locator("#ca-setto-input").fill(String(value));
-      await ov.locator("button", { hasText: "Add another action" }).click();
+      await ov.locator("button", { hasText: "Agregar otra acción" }).click();
     }
     await expect(ov.locator(".ca-arm-row")).toHaveCount(3);
 
@@ -252,7 +252,7 @@ test.describe("automation creation — real hub data shapes (phone)", () => {
     // horizontal overflow, the sheet itself scrolls, and its last control
     // (Save, in DOM order) is reachable + actionable once scrolled to.
     await expectOverlayScrollSane(page);
-    const saveBtn = ov.locator("button.btn-primary", { hasText: "Save automation" });
+    const saveBtn = ov.locator("button.btn-primary", { hasText: "Guardar rutina" });
     await expect(saveBtn).toBeInViewport();
     await saveBtn.click();
 
@@ -273,8 +273,8 @@ test.describe("automation creation — feedback & failure paths", () => {
   async function openCreateOverlay(page: import("@playwright/test").Page) {
     await page.goto("/");
     await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    await page.locator(".menu-item", { hasText: "Automations" }).first().click();
-    await page.locator(".effects-actions .add-range-btn", { hasText: "Add automation" }).click();
+    await page.locator(".menu-item", { hasText: "Rutinas" }).first().click();
+    await page.locator(".effects-actions .add-range-btn", { hasText: "Agregar rutina" }).click();
     const ov = page.locator("#create-automation");
     await expect(ov).toBeVisible();
     return ov;
@@ -285,23 +285,23 @@ test.describe("automation creation — feedback & failure paths", () => {
     // Standing scroll-sanity coverage on the freshly opened, still-empty
     // builder (desktop viewport) — EFFECT_CREATION_FOLLOWUPS 1.1/1.2.
     await expectOverlayScrollSane(page);
-    await ov.locator(".toggle-button", { hasText: "Sensor" }).first().click();
+    await ov.locator(".toggle-button", { hasText: "Un sensor" }).first().click();
     await ov.locator("select").first().selectOption({ index: 1 });
-    await ov.locator(".toggle-button", { hasText: /^Active$/ }).click();
+    await ov.locator(".toggle-button", { hasText: /^Hay alguien$/ }).click();
     await ov.locator("#ca-device-select").selectOption({ index: 1 });
-    await ov.locator(".toggle-button", { hasText: "Turn on" }).click();
-    await ov.locator("button", { hasText: "Add another action" }).click();
+    await ov.locator(".toggle-button", { hasText: "Encender" }).click();
+    await ov.locator("button", { hasText: "Agregar otra acción" }).click();
     await expect(ov.locator(".ca-arm-row")).toHaveCount(1);
 
     // Re-fill the SAME device/value/guard and try to stage it again — D8 blocks an exact
     // duplicate arm with a toast rather than silently staging (or silently dropping) it.
     await ov.locator("#ca-device-select").selectOption({ index: 1 });
-    await ov.locator(".toggle-button", { hasText: "Turn on" }).click();
-    await ov.locator("button", { hasText: "Add another action" }).click();
+    await ov.locator(".toggle-button", { hasText: "Encender" }).click();
+    await ov.locator("button", { hasText: "Agregar otra acción" }).click();
 
     const toast = page.locator("#popup-message-container .toaster-container");
     await expect(toast).toBeVisible();
-    await expect(toast).toContainText("already in this rule");
+    await expect(toast).toContainText("Esa acción ya está en esta rutina");
     await expect(ov.locator(".ca-arm-row")).toHaveCount(1); // not staged twice
 
     const stacksAboveModal = await page.evaluate(() => {
@@ -333,23 +333,23 @@ test.describe("automation creation — feedback & failure paths", () => {
     // "Turn off" (not "true", like fx.effects[0]'s dev-ceiling/sen-motion rule) — the D2
     // client pre-check would otherwise flag this as a pre-existing duplicate and block the
     // POST this test exists to exercise.
-    await ov.locator(".toggle-button", { hasText: "Sensor" }).first().click();
+    await ov.locator(".toggle-button", { hasText: "Un sensor" }).first().click();
     await ov.locator("select").first().selectOption("sen-motion");
-    await ov.locator(".toggle-button", { hasText: /^Active$/ }).click();
+    await ov.locator(".toggle-button", { hasText: /^Hay alguien$/ }).click();
     await ov.locator("#ca-device-select").selectOption("dev-ceiling");
-    await ov.locator(".toggle-button", { hasText: "Turn off" }).click();
+    await ov.locator(".toggle-button", { hasText: "Apagar" }).click();
 
-    await ov.locator("button.btn-primary", { hasText: "Save automation" }).click();
+    await ov.locator("button.btn-primary", { hasText: "Guardar rutina" }).click();
 
     // Closes on the strength of the POST alone (D5 optimistic close) — a broken background
     // refresh must not re-open the modal, wedge the app, or read as a save failure.
     await expect(page.locator(".overlay-modal-content")).toBeHidden({ timeout: 5000 });
     const toast = page.locator("#popup-message-container .toaster-container");
-    await expect(toast).toContainText(/didn't refresh/);
+    await expect(toast).toContainText(/la lista no se refrescó/);
     expect(posts.length).toBe(1);
 
     // The app stays usable — a fresh overlay still opens normally afterward.
-    await page.locator(".effects-actions .add-range-btn", { hasText: "Add automation" }).click();
+    await page.locator(".effects-actions .add-range-btn", { hasText: "Agregar rutina" }).click();
     await expect(page.locator("#create-automation")).toBeVisible();
   });
 
@@ -365,13 +365,13 @@ test.describe("automation creation — feedback & failure paths", () => {
     });
 
     const ov = await openCreateOverlay(page);
-    await ov.locator(".toggle-button", { hasText: "Sensor" }).first().click();
+    await ov.locator(".toggle-button", { hasText: "Un sensor" }).first().click();
     await ov.locator("select").first().selectOption("sen-motion");
-    await ov.locator(".toggle-button", { hasText: /^Active$/ }).click();
+    await ov.locator(".toggle-button", { hasText: /^Hay alguien$/ }).click();
     await ov.locator("#ca-device-select").selectOption("dev-ceiling");
-    await ov.locator(".toggle-button", { hasText: "Turn off" }).click();
+    await ov.locator(".toggle-button", { hasText: "Apagar" }).click();
 
-    const saveBtn = ov.locator("button.btn-primary", { hasText: "Save automation" });
+    const saveBtn = ov.locator("button.btn-primary", { hasText: "Guardar rutina" });
     await saveBtn.click();
     // The first tap already latches `saving` + the .busy (pointer-events:none) class, so a real
     // second tap couldn't even land on the button. Dispatch the second click programmatically —
@@ -379,7 +379,7 @@ test.describe("automation creation — feedback & failure paths", () => {
     // the CSS affordance that stops a normal double-tap from reaching the handler at all.
     await page.evaluate(() => {
       const btn = Array.from(document.querySelectorAll<HTMLButtonElement>("#create-automation button.btn-primary"))
-        .find((b) => b.textContent?.includes("Save"));
+        .find((b) => b.textContent?.includes("Guardar"));
       btn?.click();
     });
     await page.waitForTimeout(150);
@@ -394,12 +394,12 @@ test.describe("automation creation — feedback & failure paths", () => {
     await page.route("**/api/set-effect", () => {}); // never resolves — a genuinely wedged overlay
 
     const ov = await openCreateOverlay(page);
-    await ov.locator(".toggle-button", { hasText: "Sensor" }).first().click();
+    await ov.locator(".toggle-button", { hasText: "Un sensor" }).first().click();
     await ov.locator("select").first().selectOption("sen-motion");
-    await ov.locator(".toggle-button", { hasText: /^Active$/ }).click();
+    await ov.locator(".toggle-button", { hasText: /^Hay alguien$/ }).click();
     await ov.locator("#ca-device-select").selectOption("dev-kitchen"); // not fx.effects[0]'s target
-    await ov.locator(".toggle-button", { hasText: "Turn on" }).click();
-    await ov.locator("button.btn-primary", { hasText: "Save automation" }).click();
+    await ov.locator(".toggle-button", { hasText: "Encender" }).click();
+    await ov.locator("button.btn-primary", { hasText: "Guardar rutina" }).click();
     await page.waitForTimeout(300);
     await expect(page.locator("#create-automation")).toBeVisible(); // still open — the save never resolved
 
@@ -440,17 +440,17 @@ test.describe("automation creation — feedback & failure paths", () => {
     // Recreate fx.effects[0] verbatim: sen-motion (presence, true) -> dev-ceiling power = true.
     // Structurally identical to the already-loaded rule, so the client pre-check must catch
     // it before saveEffect() ever fires a POST.
-    await ov.locator(".toggle-button", { hasText: "Sensor" }).first().click();
+    await ov.locator(".toggle-button", { hasText: "Un sensor" }).first().click();
     await ov.locator("select").first().selectOption("sen-motion");
-    await ov.locator(".toggle-button", { hasText: /^Active$/ }).click();
+    await ov.locator(".toggle-button", { hasText: /^Hay alguien$/ }).click();
     await ov.locator("#ca-device-select").selectOption("dev-ceiling");
-    await ov.locator(".toggle-button", { hasText: "Turn on" }).click();
+    await ov.locator(".toggle-button", { hasText: "Encender" }).click();
 
-    await ov.locator("button.btn-primary", { hasText: "Save automation" }).click();
+    await ov.locator("button.btn-primary", { hasText: "Guardar rutina" }).click();
 
     const toast = page.locator("#popup-message-container .toaster-container");
     await expect(toast).toBeVisible();
-    await expect(toast).toContainText("That automation already exists");
+    await expect(toast).toContainText("Esa rutina ya existe");
     await expect(page.locator("#create-automation")).toBeVisible(); // rejected save — modal stays open
     expect(posts.length).toBe(0); // the pre-check blocked it before any request reached the network
     expect(errors).toEqual([]);
@@ -469,17 +469,17 @@ test.describe("automation creation — feedback & failure paths", () => {
     // dev-kitchen / sen-presence has no match anywhere in fx.effects, so the CLIENT pre-check
     // finds nothing and lets the POST through — this isolates the server-409 handling path
     // (DuplicateEffectError) from the pre-check exercised by the previous test.
-    await ov.locator(".toggle-button", { hasText: "Sensor" }).first().click();
+    await ov.locator(".toggle-button", { hasText: "Un sensor" }).first().click();
     await ov.locator("select").first().selectOption("sen-presence");
-    await ov.locator(".toggle-button", { hasText: /^Active$/ }).click();
+    await ov.locator(".toggle-button", { hasText: /^Hay alguien$/ }).click();
     await ov.locator("#ca-device-select").selectOption("dev-kitchen");
-    await ov.locator(".toggle-button", { hasText: "Turn on" }).click();
+    await ov.locator(".toggle-button", { hasText: "Encender" }).click();
 
-    await ov.locator("button.btn-primary", { hasText: "Save automation" }).click();
+    await ov.locator("button.btn-primary", { hasText: "Guardar rutina" }).click();
 
     const toast = page.locator("#popup-message-container .toaster-container");
     await expect(toast).toBeVisible();
-    await expect(toast).toContainText("That automation already exists");
+    await expect(toast).toContainText("Esa rutina ya existe");
     await expect(page.locator("#create-automation")).toBeVisible(); // rejected save — modal stays open
     expect(posts.length).toBe(1); // this time the request DID reach the (stubbed) server
   });
@@ -497,9 +497,9 @@ test.describe("automation creation — feedback & failure paths", () => {
     });
 
     const ov = await openCreateOverlay(page);
-    await ov.locator(".toggle-button", { hasText: "Sensor" }).first().click();
+    await ov.locator(".toggle-button", { hasText: "Un sensor" }).first().click();
     await ov.locator("select").first().selectOption("sen-motion");
-    await ov.locator(".toggle-button", { hasText: /^Active$/ }).click();
+    await ov.locator(".toggle-button", { hasText: /^Hay alguien$/ }).click();
 
     const options = await ov.locator("#ca-device-select option").allTextContents();
     expect(options.some((t) => t.includes("Oficina"))).toBe(true); // dev-sat: noise-capable
@@ -507,9 +507,9 @@ test.describe("automation creation — feedback & failure paths", () => {
 
     await ov.locator("#ca-device-select").selectOption("dev-sat");
     await expect(ov.locator("#ca-setto-input")).toHaveCount(0); // never the numeric input for a satellite
-    await ov.locator(".toggle-button", { hasText: "Turn on" }).click();
+    await ov.locator(".toggle-button", { hasText: "Encender" }).click();
 
-    await ov.locator("button.btn-primary", { hasText: "Save automation" }).click();
+    await ov.locator("button.btn-primary", { hasText: "Guardar rutina" }).click();
     await expect(page.locator(".overlay-modal-content")).toBeHidden({ timeout: 5000 });
     expect(posts.length).toBe(1);
     // The regression this test exists to catch: a numeric fallthrough would have staged

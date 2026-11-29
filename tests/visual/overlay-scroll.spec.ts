@@ -46,7 +46,7 @@ test("settings overlays pin to the viewport while the page is scrolled", async (
   await stubBackend(page);
   await stubVision(page);
   await page.goto("/");
-  await page.locator(".menu-item", { hasText: "Settings" }).first().click();
+  await page.locator(".menu-item", { hasText: "Ajustes" }).first().click();
   await page.waitForSelector(".settings-view", { timeout: 20_000 });
 
   // Scroll deep into settings (#tab-content owns the page scroll).
@@ -56,7 +56,7 @@ test("settings overlays pin to the viewport while the page is scrolled", async (
   });
 
   // Face-review overlay: opens over the current viewport, close button reachable.
-  await page.locator(".review-banner").getByRole("button", { name: /Review/ }).click();
+  await page.locator(".review-banner").getByRole("button", { name: /Revisar/ }).click();
   const overlay = page.locator(".review-overlay");
   await expect(overlay).toBeVisible();
   const ob = (await overlay.boundingBox())!;

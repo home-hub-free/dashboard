@@ -37,20 +37,20 @@ test.describe("functionality intact", () => {
     await page.goto("/");
     await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
 
-    await page.locator(".menu-item", { hasText: "Automations" }).first().click();
+    await page.locator(".menu-item", { hasText: "Rutinas" }).first().click();
     await expect(page.locator(".effects-list")).toBeVisible();
     await expect(page.locator(".effect-container").first()).toBeVisible();
 
-    await page.locator(".menu-item", { hasText: "Assistant" }).first().click();
+    await page.locator(".menu-item", { hasText: "Catalina" }).first().click();
     await expect(page.locator(".assistant-view")).toBeVisible();
     await expect(page.locator(".voice-talk")).toBeVisible();
 
     // Settings (household/account) is now its own destination, split out of Assistant.
-    await page.locator(".menu-item", { hasText: "Settings" }).first().click();
+    await page.locator(".menu-item", { hasText: "Ajustes" }).first().click();
     await expect(page.locator(".settings-view")).toBeVisible();
     await expect(page.locator(".settings-view .signed-in-row")).toBeVisible();
 
-    await page.locator(".menu-item", { hasText: "Home" }).first().click();
+    await page.locator(".menu-item", { hasText: "Inicio" }).first().click();
     // The house bar's date + lights blocks are unconditional (.hs-weather is gated on data).
     await expect(page.locator("#home-status .hs-day")).toBeVisible();
     await expect(page.locator("#home-status .hs-lights")).toBeVisible();
@@ -62,7 +62,7 @@ test.describe("functionality intact", () => {
   test("discovery cards are readable and the Automate action fires", async ({ page }) => {
     await page.goto("/");
     await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    await page.locator(".menu-item", { hasText: "Automations" }).first().click();
+    await page.locator(".menu-item", { hasText: "Rutinas" }).first().click();
     // Suggestions now collapse into a one-row count banner by default — expand it to reveal the cards.
     await page.locator(".discovery-banner").click();
     await page.waitForSelector(".discovery-card", { timeout: 20_000 });
@@ -87,7 +87,7 @@ test.describe("functionality intact", () => {
   test("settings member text is readable (not black on dark)", async ({ page }) => {
     await page.goto("/");
     await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    await page.locator(".menu-item", { hasText: "Settings" }).first().click();
+    await page.locator(".menu-item", { hasText: "Ajustes" }).first().click();
     await page.waitForSelector(".household-row .household-display", { timeout: 20_000 });
 
     const color = await page
@@ -100,7 +100,7 @@ test.describe("functionality intact", () => {
   test("an automation row can be toggled off", async ({ page }) => {
     await page.goto("/");
     await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    await page.locator(".menu-item", { hasText: "Automations" }).first().click();
+    await page.locator(".menu-item", { hasText: "Rutinas" }).first().click();
     await page.waitForSelector(".effect-row .effect-switch", { timeout: 20_000 });
 
     const [req] = await Promise.all([
@@ -115,23 +115,23 @@ test.describe("functionality intact", () => {
   test("a value-sensor rule authored with 'lower than' posts op 'lt' (comparison regression)", async ({ page }) => {
     await page.goto("/");
     await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    await page.locator(".menu-item", { hasText: "Automations" }).first().click();
-    await page.locator(".effects-actions .add-range-btn", { hasText: "Add automation" }).click();
+    await page.locator(".menu-item", { hasText: "Rutinas" }).first().click();
+    await page.locator(".effects-actions .add-range-btn", { hasText: "Agregar rutina" }).click();
     const ov = page.locator("#create-automation");
     await expect(ov).toBeVisible({ timeout: 10_000 });
 
     // Walk the unified form: a temp/humidity sensor trigger → LOWER than → dimmable target.
-    await ov.locator(".toggle-button", { hasText: "Sensor" }).first().click();
+    await ov.locator(".toggle-button", { hasText: "Un sensor" }).first().click();
     await ov.locator("select").first().selectOption("sen-th2");
-    await ov.locator(".toggle-button", { hasText: "Temperature" }).click();
-    await ov.locator(".toggle-button", { hasText: "Lower than" }).click();
+    await ov.locator(".toggle-button", { hasText: "Temperatura" }).click();
+    await ov.locator(".toggle-button", { hasText: "Baja de" }).click();
     await ov.locator("#ca-threshold-input").fill("22");
     await ov.locator("#ca-device-select").selectOption("dev-bedroom");
     await ov.locator("#ca-setto-input").fill("40");
 
     const [req] = await Promise.all([
       page.waitForRequest((r) => r.url().includes("/api/set-effect") && r.method() === "POST"),
-      ov.locator("button.btn-primary", { hasText: "Save automation" }).click(),
+      ov.locator("button.btn-primary", { hasText: "Guardar rutina" }).click(),
     ]);
     // The chosen comparison must reach the stored rule — the bug wrote it to a field the
     // builder never read, so every value-sensor rule defaulted to op 'eq'.
@@ -142,7 +142,7 @@ test.describe("functionality intact", () => {
   test("a simple rule opens the focused edit overlay and saves in place", async ({ page }) => {
     await page.goto("/");
     await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    await page.locator(".menu-item", { hasText: "Automations" }).first().click();
+    await page.locator(".menu-item", { hasText: "Rutinas" }).first().click();
     await page.waitForSelector(".effect-row .effect-edit", { timeout: 20_000 });
 
     // The ✎ on a simple single-arm rule opens the focused edit surface (not the cascading form).

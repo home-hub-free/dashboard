@@ -364,6 +364,32 @@
     gap: var(--space-2);
   }
 
+  // Listen mode quiet hours (satellite sheet): two hour selects on one row, "to" between
+  // them, and a quiet text button that hands the room back to the house's hours.
+  .listen-hours {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+
+    select {
+      flex: 0 1 7.5rem;
+      min-width: 0;
+      min-height: var(--tap-target-min);
+    }
+
+    .listen-same {
+      min-height: var(--tap-target-min);
+      padding: 0 4px;
+      border: none;
+      background: transparent;
+      color: var(--color-text-secondary);
+      font: inherit;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+  }
+
   .zone-add-row {
     display: flex;
     align-items: center;
@@ -1278,5 +1304,159 @@
     input[type="range"] {
       grid-column: auto;
     }
+  }
+}
+
+// ---- 3D printer sheet (printer.template.html) ----------------------------------------
+// Camera on top, then the job (file · % · bar · layer/elapsed/left · controls),
+// temperatures, and the G-code library. Readings are mono (the data face).
+.printer-sheet {
+  .overlay-header .printer-state {
+    margin-left: auto;
+  }
+
+  // Four read-outs (layer, elapsed, left, total): two rows of two.
+  .printer-times {
+    flex-wrap: wrap;
+
+    .status-item {
+      flex: 1 1 40%;
+    }
+  }
+
+  // The live view only takes room once the camera answered (hasCam).
+  .printer-cam-wrap {
+    display: none;
+
+    &.shown {
+      display: block;
+    }
+  }
+
+  .printer-cam {
+    aspect-ratio: 4 / 3;
+    max-height: 46vh;
+    margin: 0 auto;
+    overflow: hidden;
+    background: var(--color-background);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-chip);
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    // A dead stream never paints the broken-image glyph.
+    &.cam-dead img {
+      visibility: hidden;
+    }
+  }
+
+  .printer-alert {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    color: var(--color-error-light, var(--color-error));
+    border: 1px solid var(--color-error);
+    border-radius: var(--radius-control);
+
+    span {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  .printer-job-head {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+
+  .printer-file {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-primary);
+  }
+
+  .printer-pct {
+    font-family: var(--font-family-data);
+    font-feature-settings: "tnum" 1;
+    font-size: var(--font-size-2xl);
+    color: var(--color-text-primary);
+  }
+
+  .printer-bar {
+    height: 6px;
+    margin: var(--space-2) 0 var(--space-3);
+    overflow: hidden;
+    background: var(--color-surface);
+    border-radius: var(--radius-full);
+  }
+
+  .printer-bar-fill {
+    height: 100%;
+    background: var(--color-success);
+    border-radius: inherit;
+    transition: width var(--duration-slow) var(--ease-out);
+  }
+
+  .status-value {
+    font-family: var(--font-family-data);
+    font-feature-settings: "tnum" 1;
+    white-space: nowrap;
+  }
+
+  .printer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+
+    button {
+      flex: 1 1 140px;
+      width: auto;
+    }
+  }
+
+  .printer-file-row {
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+
+  .printer-file-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .printer-file-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-primary);
+  }
+
+  .printer-file-meta {
+    font-family: var(--font-family-data);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+  }
+
+  .printer-file-warn {
+    font-size: var(--font-size-xs);
+    color: var(--color-warning);
+  }
+
+  .printer-upload-input {
+    display: none;
   }
 }

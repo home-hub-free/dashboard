@@ -278,6 +278,11 @@ renders one control per channel — no per-category layout. Conventions:
   .cam-label`. **Tap = fullscreen live lightbox** (`.cam-live`, §9); config is
   the ⋯ on `.cam-label`. The D-pad/nudge/preset vocabulary (`.cam-dpad`,
   `.cam-nudge`, `.cam-views`) is generic — shared by the tile bar and lightbox.
+- Printer tile (`.cat-printer`, wide): status line + readouts (progress with the
+  layer while a job is on, nozzle, bed). **Tap = the printer sheet**
+  (`openPrinterSheet`, `.printer-sheet` in `ui/overlay.scss`): live camera, the
+  job and its pause/cancel, temperatures, the G-code library, history. The camera
+  `<img>` is attached imperatively, never bound.
 - `.sensor-chip` — read-only reading: `.chip-head` + `.chip-reading` (state
   `.dot`, or `.th` with two `.metric`s). Chips render inside their room card's
   `.zone-sensors` foot (slim horizontal form there); tap = the sensor detail

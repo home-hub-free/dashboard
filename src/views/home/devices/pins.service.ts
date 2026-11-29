@@ -42,7 +42,7 @@ export function togglePin(deviceId: string): boolean {
     .catch(() => {
       pins = before;
       bus.emit("pins:changed", before);
-      showToaster({ message: "Couldn't save your pins", from: "bottom", timer: 2500 });
+      showToaster({ message: "No se pudieron guardar tus dispositivos fijados", from: "bottom", timer: 2500 });
     });
   return next.includes(deviceId);
 }

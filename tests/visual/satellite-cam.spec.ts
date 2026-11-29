@@ -21,17 +21,17 @@ test.describe("satellite camera tile", () => {
     const sat = page.locator("#tile-dev-sat");
     await expect(sat.locator(".cam-wrap")).toBeVisible();
     await expect(sat.locator(".cam-expand")).toBeVisible();
-    await expect(sat.locator(".chip", { hasText: "Mic" })).toHaveCount(1);
-    await expect(sat.locator(".chip", { hasText: "Flip" })).toHaveCount(0);
+    await expect(sat.locator(".chip", { hasText: "Micrófono" })).toHaveCount(1);
+    await expect(sat.locator(".chip", { hasText: "Girar" })).toHaveCount(0);
     await expect(sat.locator(".tile-slider")).toHaveCount(0);
 
     // Its detail sheet carries the demoted controls: volume, flip (blob has the
     // key), and the mic toggle.
     await sat.locator(".tile-edit.iconoir-more-horiz").click();
     const overlay = page.locator(".edit-container");
-    await expect(overlay.locator(".form-group", { hasText: "Volume" })).toBeVisible();
-    await expect(overlay.locator(".form-group", { hasText: "Flip camera" })).toBeVisible();
-    await expect(overlay.locator(".form-group", { hasText: "Microphone" })).toBeVisible();
+    await expect(overlay.locator(".form-group", { has: page.locator("label", { hasText: /^Volumen$/ }) })).toBeVisible();
+    await expect(overlay.locator(".form-group", { hasText: "Girar la cámara" })).toBeVisible();
+    await expect(overlay.locator(".form-group", { has: page.locator("label", { hasText: /^Micrófono$/ }) })).toBeVisible();
 
     // Audio-only satellite: no banner; sheet shows Controls but no Flip row
     // (the value blob never carries the key).
@@ -39,11 +39,11 @@ test.describe("satellite camera tile", () => {
     await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
     const sat2 = page.locator("#tile-dev-sat2");
     await expect(sat2.locator(".cam-wrap")).toHaveCount(0);
-    await expect(sat2.locator(".chip", { hasText: "Mic" })).toHaveCount(1);
+    await expect(sat2.locator(".chip", { hasText: "Micrófono" })).toHaveCount(1);
     await sat2.locator(".tile-edit.iconoir-more-horiz").click();
     const overlay2 = page.locator(".edit-container");
-    await expect(overlay2.locator(".form-group", { hasText: "Volume" })).toBeVisible();
-    await expect(overlay2.locator(".form-group", { hasText: "Flip camera" })).toHaveCount(0);
+    await expect(overlay2.locator(".form-group", { has: page.locator("label", { hasText: /^Volumen$/ }) })).toBeVisible();
+    await expect(overlay2.locator(".form-group", { hasText: "Girar la cámara" })).toHaveCount(0);
 
     // Banner tap → the fullscreen live lightbox, titled after the satellite.
     await page.goto("/");

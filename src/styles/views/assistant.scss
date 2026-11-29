@@ -578,3 +578,10 @@
   border-radius: 0.6rem;
   padding: 0.35rem 0.5rem;
 }
+
+/* Phones: the developer engine picker must never squeeze the message box (it wrapped
+   the placeholder to two words at 390px). Keep it as a narrow chip; the input takes the row. */
+@media (max-width: 600px) {
+  .chat-composer .chat-input { min-width: 0; }
+  .chat-composer .engine-pick { max-width: 3.4rem; padding: 0.35rem 0.25rem; }
+}

@@ -78,7 +78,7 @@ async function gotoSettings(page: Page) {
   await page.route("**/calendar/**", (r) =>
     r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false }) }));
   await page.goto("/");
-  await page.locator(".menu-item", { hasText: "Settings" }).first().click();
+  await page.locator(".menu-item", { hasText: "Ajustes" }).first().click();
   await page.waitForSelector(".settings-view", { timeout: 20_000 });
 }
 
@@ -98,14 +98,14 @@ for (const vp of [
       await gotoSettings(page);
 
       // Open David's photo archive from the People roster.
-      const archiveBtn = page.getByRole("button", { name: "Photo archive" });
+      const archiveBtn = page.getByRole("button", { name: "Archivo de fotos" });
       await archiveBtn.scrollIntoViewIfNeeded();
       await archiveBtn.click();
-      const panel = page.locator(".person-audit", { hasText: "ingredients" });
+      const panel = page.locator(".person-audit", { hasText: "con ellas se arma su perfil" });
       await expect(panel).toBeVisible();
       await expect(panel.locator(".cluster-cell")).toHaveCount(3);
-      await expect(panel).toContainText("match · 62%");
-      await expect(panel).toContainText("enroll");
+      await expect(panel).toContainText("reconocida · 62%");
+      await expect(panel).toContainText("registro");
       await page.waitForTimeout(300); // let the lazy crops paint
       await page.screenshot({ path: path.join(OUT, `panel-${vp.tag}.png`) });
 
@@ -113,24 +113,24 @@ for (const vp of [
       await panel.locator(".cluster-thumb").first().click();
       const zoom = page.locator(".face-zoom");
       await expect(zoom).toBeVisible();
-      await expect(zoom).toContainText("Archived photo 1 / 3");
-      await expect(zoom.getByRole("button", { name: "Delete photo" })).toBeVisible();
+      await expect(zoom).toContainText("Foto guardada 1 / 3");
+      await expect(zoom.getByRole("button", { name: "Eliminar foto" })).toBeVisible();
       await page.screenshot({ path: path.join(OUT, `lightbox-${vp.tag}.png`) });
       await page.keyboard.press("Escape");
 
       // Delete the polluted photo from the grid — gone immediately, permanently.
-      await panel.locator(".cluster-cell", { hasText: "promoted" }).getByRole("button", { name: "Delete" }).click();
+      await panel.locator(".cluster-cell", { hasText: "confirmada" }).getByRole("button", { name: "Eliminar" }).click();
       await expect(panel.locator(".cluster-cell")).toHaveCount(2);
       expect(posted).toContain("DELETE /vision/faces/captures/22");
 
       // Rebuild is a two-tap confirm: arm, read the warning, confirm.
-      const rebuild = panel.getByRole("button", { name: /Rebuild profile/ });
+      const rebuild = panel.getByRole("button", { name: /Volver a armar el perfil/ });
       await rebuild.click();
-      await expect(panel).toContainText("replaces David's current face profile");
+      await expect(panel).toContainText("Esto reemplaza el perfil facial de David");
       await page.screenshot({ path: path.join(OUT, `rebuild-armed-${vp.tag}.png`) });
-      await panel.getByRole("button", { name: /Tap again to confirm/ }).click();
+      await panel.getByRole("button", { name: /Toca otra vez para confirmar/ }).click();
       await expect(posted.join("\n")).toContain("POST /vision/faces/u1/rebuild");
-      await expect(page.locator(".popup-message, .toaster, [class*=toast]").first()).toContainText(/rebuilt/i);
+      await expect(page.locator(".popup-message, .toaster, [class*=toast]").first()).toContainText(/Perfil armado de nuevo/);
     });
   });
 }

@@ -15,12 +15,13 @@ import {
   VisionCameraStatus,
 } from "../../../utils/server-handler";
 import template from "./devices.html?raw";
-import { Device, DeviceGroup, DevicesTabState } from "./devices.model";
+import { Device, DeviceGroup, DevicesTabState, roomLabel } from "./devices.model";
 import { Sensor } from "../sensors/sensors.model";
 import { SensorsTab } from "../sensors/sensors";
 import { getPins } from "./pins.service";
 import { Channel, deviceChannels, isKnownCategory, isPlainObject, titleCaseKey, withChannelValue } from "./channels";
 import { DevicesService, DevicesServiceClass } from "./devices.service";
+import { openPrinterSheet, printerActive, printerStatusLine } from "./printer.service";
 import { CAM_NUDGE_MS, CAM_NUDGE_SPEED, openCameraControls, openCameraLive } from "./camera-ctl.service";
 import { startVisionOccupancy, stopVisionOccupancy } from "../../../utils/vision-handler";
 import { markSelfWrite } from "../../../utils/live-motion";
@@ -63,6 +64,7 @@ const CATEGORY_ORDER: { [cat: string]: number } = {
   door: 3,
   "evap-cooler": 4,
   "voice-satellite": 6,
+  printer: 7,
   camera: 8,
 };
 
@@ -84,6 +86,7 @@ const TILE_ICON_OFF: { [cat: string]: string } = {
   "evap-cooler": "iconoir-snow-flake",
   camera: "iconoir-video-camera",
   "voice-satellite": "iconoir-sound-high",
+  printer: "iconoir-printing-page",
 };
 
 /**
@@ -146,7 +149,24 @@ function decorateDevice(device: Device): Device {
     const target = Number((device.value ?? {}).target);
     channels.forEach((c) => {
       if (c.key === "unit-temp" || c.key === "target") c.control = "none";
-      if (c.key === "room-temp" && Number.isFinite(target)) c.label = `target ${Math.round(target)}°`;
+      if (c.key === "room-temp" && Number.isFinite(target)) c.label = `deseada ${Math.round(target)}°`;
+    });
+  }
+
+  // Printer: nozzle + bed readouts always (each labelled with its target while
+  // heating), the progress % only while a job is on — it is the hero then.
+  if (device.deviceCategory === "printer") {
+    const v = device.value ?? {};
+    const active = printerActive(v.state);
+    channels.forEach((c) => {
+      if (c.key === "progress") {
+        c.control = active ? "readout" : "none";
+        c.display = `${Math.round(Number(v.progress) || 0)}%`;
+        c.label = Number(v.layers) > 0 ? `capa ${Number(v.layer) || 0}/${v.layers}` : "avance";
+      }
+      if (c.key === "nozzle" && Number(v.nozzleTarget) > 0) c.label = `boquilla → ${Math.round(v.nozzleTarget)}°`;
+      if (c.key === "bed" && Number(v.bedTarget) > 0) c.label = `cama → ${Math.round(v.bedTarget)}°`;
+      if (c.key !== "progress") c.display = `${Math.round(Number(c.value) || 0)}°`;
     });
   }
 
@@ -168,7 +188,13 @@ function decorateDevice(device: Device): Device {
   const known = isKnownCategory(device.deviceCategory);
   const live = device.channels.filter((c) => c.control !== "none");
   const generic = !known && !hasCamView(device);
-  put("wide", device.deviceCategory === "evap-cooler" || hasCamView(device) || (generic && live.length >= 3));
+  put(
+    "wide",
+    device.deviceCategory === "evap-cooler" ||
+      device.deviceCategory === "printer" ||
+      hasCamView(device) ||
+      (generic && live.length >= 3),
+  );
   // One-row plate for tap-is-the-whole-story devices (a camera-equipped
   // satellite is media, never compact).
   put(
@@ -191,9 +217,12 @@ function decorateDevice(device: Device): Device {
     put("privacy", !!device.privacy);
     put("privacyClass", device.privacy ? "cam-priv--on" : "cam-priv--off");
   }
-  put("isOn", actuators.some((c) =>
-    c.kind === "boolean" ? c.value === true : (c.value as number) > 0,
-  ));
+  put(
+    "isOn",
+    device.deviceCategory === "printer"
+      ? printerActive((device.value ?? {}).state)
+      : actuators.some((c) => (c.kind === "boolean" ? c.value === true : (c.value as number) > 0)),
+  );
   put("icon", (device.isOn ? TILE_ICON_ON : TILE_ICON_OFF)[device.deviceCategory]
     ?? TILE_ICON_OFF[device.deviceCategory]
     ?? genericIcon(device, actuators));
@@ -205,14 +234,14 @@ function decorateDevice(device: Device): Device {
 function computeStatus(device: Device, actuators: Channel[]): string {
   switch (device.deviceCategory) {
     case "light":
-      return device.isOn ? "On" : "Off";
+      return device.isOn ? "Encendida" : "Apagada";
     case "dimmable-light": {
       const v = actuators[0]?.value as number;
-      return v > 0 ? `On · ${Math.round(v)}%` : "Off";
+      return v > 0 ? `Encendida · ${Math.round(v)}%` : "Apagada";
     }
     case "blinds": {
       const v = actuators[0]?.value as number;
-      return v > 0 ? `Open · ${Math.round(v)}%` : "Closed";
+      return v > 0 ? `Abiertas · ${Math.round(v)}%` : "Cerradas";
     }
     case "voice-satellite": {
       // The mic chip shows its own state; the glance is the volume plus the one
@@ -220,18 +249,20 @@ function computeStatus(device: Device, actuators: Channel[]): string {
       // detail sheet.
       const vol = device.channels?.find((c) => c.key === "volume")?.value as number;
       const battery = Number((device.value ?? {}).battery ?? -1);
-      const low = battery >= 0 && battery <= 25 ? " · Low battery" : "";
-      const sleeping = (device.value ?? {}).noise === true ? " · Sleep sounds" : "";
-      return `Vol ${Math.round(vol ?? 0)}%${sleeping}${low}`;
+      const low = battery >= 0 && battery <= 25 ? " · Batería baja" : "";
+      const sleeping = (device.value ?? {}).noise === true ? " · Sonidos para dormir" : "";
+      return `Volumen ${Math.round(vol ?? 0)}%${sleeping}${low}`;
     }
     case "evap-cooler": {
       const fan = actuators.find((c) => c.key === "fan")?.value === true;
       const water = actuators.find((c) => c.key === "water")?.value === true;
-      if (fan && water) return "Cooling · fan + water";
-      if (fan) return "Fan on";
-      if (water) return "Water on";
-      return "Idle";
+      if (fan && water) return "Enfriando · ventilador + agua";
+      if (fan) return "Ventilador encendido";
+      if (water) return "Bomba de agua encendida";
+      return "En reposo";
     }
+    case "printer":
+      return printerStatusLine(device.value ?? {});
     default:
       return genericStatus(device, actuators);
   }
@@ -253,12 +284,12 @@ function genericStatus(device: Device, actuators: Channel[]): string {
   const channels = device.channels || [];
   if (actuators.length === 1) {
     const a = actuators[0];
-    if (a.kind === "boolean") return a.value ? "On" : "Off";
-    return (a.value as number) > 0 ? `On · ${a.display}` : "Off";
+    if (a.kind === "boolean") return a.value ? "Encendido" : "Apagado";
+    return (a.value as number) > 0 ? `Encendido · ${a.display}` : "Apagado";
   }
   if (actuators.length > 1) {
     const on = actuators.filter((a) => (a.kind === "boolean" ? a.value === true : (a.value as number) > 0));
-    return on.length ? on.map((a) => a.label).join(" · ") : "Idle";
+    return on.length ? on.map((a) => a.label).join(" · ") : "En reposo";
   }
   const reading = channels.find((c) => c.role === "sensor" && c.control === "none");
   return reading ? `${reading.label} ${reading.display}` : "";
@@ -282,6 +313,7 @@ export function decorateSensor(sensor: Sensor): Sensor {
   put("icon", SENSOR_ICONS[sensor.sensorType] ?? (isBool ? "iconoir-running" : "iconoir-dashboard-speed"));
   put("chipKind", isBool ? "boolean" : isTH ? "th" : "generic");
   put("reading", isBool || isTH ? "" : sensorReading(sensor));
+  put("boolText", isBool ? boolText(sensor) : "");
   put("accText", isTH ? accText(sensor.acc) : "");
   return sensor;
 }
@@ -291,6 +323,14 @@ export function decorateSensor(sensor: Sensor): Sensor {
 export function accText(acc: unknown): string {
   const n = Number(acc);
   return acc !== undefined && acc !== null && Number.isFinite(n) ? `±${n.toFixed(1)}` : "";
+}
+
+/** What a boolean chip says. Presence and motion sensors answer "is someone
+ * there"; any other on/off probe just says whether it is on. */
+function boolText(sensor: Sensor): string {
+  const on = sensor.value === true;
+  if (sensor.sensorType === "presence" || sensor.sensorType === "motion") return on ? "Hay alguien" : "Vacío";
+  return on ? "Encendido" : "Apagado";
 }
 
 const SENSOR_ICONS: { [kind: string]: string } = {
@@ -311,7 +351,7 @@ function sensorReading(sensor: Sensor): string {
   if (isPlainObject(v)) {
     const parts = Object.entries(v)
       .filter(([, x]) => x !== null && x !== undefined && typeof x !== "object")
-      .map(([k, x]) => `${titleCaseKey(k)} ${typeof x === "boolean" ? (x ? "on" : "off") : fmt(x, unitFor(k))}`);
+      .map(([k, x]) => `${titleCaseKey(k)} ${typeof x === "boolean" ? (x ? "encendido" : "apagado") : fmt(x, unitFor(k))}`);
     return parts.join(" · ") || "—";
   }
   if (v === null || v === undefined || v === "") return "—";
@@ -330,7 +370,7 @@ function sensorReading(sensor: Sensor): string {
 const GUEST_CONF_FLOOR = 0.45;
 
 function summariseOccupants(occ: ZoneOccupant[] | undefined): string {
-  if (!occ || occ.length === 0) return "Empty";
+  if (!occ || occ.length === 0) return "Vacío";
   const names = occ
     .filter((o) => o.class === "household" && o.name)
     .map((o) => (o.assumed ? `${o.name}?` : (o.name as string)));
@@ -342,10 +382,10 @@ function summariseOccupants(occ: ZoneOccupant[] | undefined): string {
   ).length;
   const parts: string[] = [];
   if (names.length) parts.push(names.join(", "));
-  if (guests) parts.push(`${guests} guest${guests === 1 ? "" : "s"}`);
-  if (unknown && !names.length && !guests) parts.push(`${unknown} ${unknown === 1 ? "person" : "people"}`);
-  else if (unknown) parts.push(`${unknown} more`);
-  return parts.join(" + ") || `${occ.length} present`;
+  if (guests) parts.push(`${guests} invitado${guests === 1 ? "" : "s"}`);
+  if (unknown && !names.length && !guests) parts.push(`${unknown} ${unknown === 1 ? "persona" : "personas"}`);
+  else if (unknown) parts.push(`${unknown} más`);
+  return parts.join(" + ") || `${occ.length} ${occ.length === 1 ? "persona" : "personas"}`;
 }
 
 /** Camera tile health badge — answers the two questions at a glance: is the camera
@@ -360,19 +400,19 @@ function summariseCamHealth(
 ): { text: string; state: "ok" | "warn" | "down" | "priv"; title: string } {
   if (!st) {
     // Resident-facing word, not infra jargon; the tooltip keeps the real cause.
-    return { text: "offline", state: "down", title: "vision-service has no worker for this camera (not on roster / no stream URL)" };
+    return { text: "Sin conexión", state: "down", title: "El servicio de visión no tiene esta cámara (no está en su lista o no tiene dirección de video)" };
   }
   if (st.privacy) {
-    return { text: "privacy", state: "priv", title: "Privacy mode — this camera is not being streamed, recorded or analyzed" };
+    return { text: "Privacidad", state: "priv", title: "Privacidad: esta cámara no se transmite, no se graba y no se analiza" };
   }
   const title =
-    `frames: ${st.frames_seen} · last frame: ${st.last_frame_age_s ?? "—"}s ago · ` +
-    `detector: ${st.detector} · face: ${st.face} · rec: ${st.rec_mode}`;
+    `cuadros: ${st.frames_seen} · último cuadro: hace ${st.last_frame_age_s ?? "—"} s · ` +
+    `detector: ${st.detector} · caras: ${st.face} · grabación: ${st.rec_mode}`;
   const fresh = st.connected && st.last_frame_age_s !== null && st.last_frame_age_s < 5;
-  if (!st.connected || st.last_frame_age_s === null) return { text: "offline", state: "down", title };
-  if (!fresh) return { text: "stalled", state: "warn", title };
-  if (st.detector === "null") return { text: "live · no detection", state: "warn", title };
-  return { text: st.face === "null" ? "live · detecting" : "live · ID on", state: "ok", title };
+  if (!st.connected || st.last_frame_age_s === null) return { text: "Sin conexión", state: "down", title };
+  if (!fresh) return { text: "Detenida", state: "warn", title };
+  if (st.detector === "null") return { text: "En vivo · sin detección", state: "warn", title };
+  return { text: st.face === "null" ? "En vivo · detectando" : "En vivo · reconoce caras", state: "ok", title };
 }
 
 // PTZ nudge tuning (CAM_NUDGE_*) lives in camera-ctl.service — shared with the lightbox.
@@ -409,10 +449,12 @@ function saveCollapse(set: Set<string>) {
 /** Right-aligned header summary: "2 on" for a room, "4 cameras" for the camera group. */
 function groupSummary(kind: DeviceGroup["kind"], devices: Device[]): string {
   if (kind === "cameras") {
-    return `${devices.length} camera${devices.length === 1 ? "" : "s"}`;
+    return `${devices.length} cámara${devices.length === 1 ? "" : "s"}`;
   }
+  // Nothing on = nothing to say: the header stays quiet.
   const on = devices.filter((d) => d.isOn).length;
-  return `${on} on`;
+  if (on === 0) return "";
+  return on === 1 ? "1 encendida" : `${on} encendidas`;
 }
 
 /** How many light/dimmable tiles in the list are on — gates "Lights off". */
@@ -524,7 +566,7 @@ function buildGroups(
   if (pinned.length) {
     groups.push({
       key: PINNED,
-      label: "Pinned",
+      label: "Fijados",
       kind: "pinned",
       devices: pinned,
       sensors: [],
@@ -542,7 +584,7 @@ function buildGroups(
     const env = zone === UNASSIGNED ? { reading: undefined, acc: undefined, humidity: undefined, motion: null } : zoneEnv(sensors, zone);
     groups.push({
       key: zone,
-      label: zone === UNASSIGNED ? "Unassigned" : zone,
+      label: zone === UNASSIGNED ? "Sin cuarto" : roomLabel(zone),
       kind: "zone",
       devices: list,
       sensors: sensorsByZone.get(zone) ?? [],
@@ -559,7 +601,7 @@ function buildGroups(
   if (cams.length) {
     groups.push({
       key: CAMERAS,
-      label: "Cameras",
+      label: "Cámaras",
       kind: "cameras",
       devices: sortTiles(cams),
       sensors: [],
@@ -779,6 +821,11 @@ class DevicesTabClass extends Component<DevicesTabState> {
             return;
           }
           if (cat === "evap-cooler") return; // controlled via its chips/stepper
+          if (cat === "printer") {
+            // The printer's tile is a glance; everything else is in its sheet.
+            openPrinterSheet({ target: this.tileEl(device.id) }, device, this.devicesService.sheetSettings(device));
+            return;
+          }
           const primary = (device.channels || []).find((c) => c.role === "actuator");
           if (!primary) return;
           if (primary.kind === "boolean") {
@@ -821,6 +868,11 @@ class DevicesTabClass extends Component<DevicesTabState> {
         stop: (event: Event) => event.stopPropagation(),
         onEditClick: (event: any, device: Device) => {
           event.stopPropagation();
+          if (device.deviceCategory === "printer") {
+            // One sheet for the printer: the ⋯ opens the same one as the tile.
+            openPrinterSheet({ target: this.tileEl(device.id) }, device, this.devicesService.sheetSettings(device));
+            return;
+          }
           this.devicesService.editClick(event, device);
         },
 
@@ -859,14 +911,14 @@ class DevicesTabClass extends Component<DevicesTabState> {
           event.stopPropagation();
           cameraPtzMove(deviceId, dx * CAM_NUDGE_SPEED, dy * CAM_NUDGE_SPEED, CAM_NUDGE_MS)
             .then((ok) => {
-              if (!ok) showToaster({ message: "Couldn't move the camera", from: "bottom", timer: 2000 });
+              if (!ok) showToaster({ message: "No se pudo mover la cámara", from: "bottom", timer: 2000 });
             });
         },
 
         onCamGoto: (event: Event, deviceId: string, token: string) => {
           event.stopPropagation();
           cameraPtzGoto(deviceId, token).then((ok) => {
-            if (!ok) showToaster({ message: "Couldn't recall that view", from: "bottom", timer: 2000 });
+            if (!ok) showToaster({ message: "No se pudo ir a esa vista", from: "bottom", timer: 2000 });
           });
         },
 
@@ -994,9 +1046,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
   private refreshSummaries() {
     if (!this.mounted) return;
     (this.bind.groups || []).forEach((g) => {
-      const summary = g.kind === "cameras"
-        ? `${g.devices.length} camera${g.devices.length === 1 ? "" : "s"}`
-        : `${g.devices.filter((d) => d.isOn).length} on`;
+      const summary = g.devices.length ? groupSummary(g.kind, g.devices) : "";
       if (g.summary !== summary) g.summary = summary;
       // Leaf mutation: the header lamp / "Lights off" affordance track via
       // :class bindings (class bindings re-evaluate on leaf ticks; :if doesn't).
@@ -1114,7 +1164,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
       if (ctl) this.camControls[device.id] = ctl;
     }
     if (!ctl || !ctl.onvif) {
-      showToaster({ message: "This camera has no remote controls", from: "bottom", timer: 2000 });
+      showToaster({ message: "Esta cámara no tiene controles remotos", from: "bottom", timer: 2000 });
       return;
     }
     openCameraControls({ target: this.tileEl(device.id) }, device, ctl, (camId, fresh) => {
@@ -1177,7 +1227,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
       if (result) return;
       paint(!next);
       showToaster({
-        message: next ? "Couldn't enable privacy mode" : "Couldn't resume the camera",
+        message: next ? "No se pudo activar la privacidad" : "No se pudo reanudar la cámara",
         from: "bottom",
         timer: 2500,
       });
@@ -1208,9 +1258,9 @@ class DevicesTabClass extends Component<DevicesTabState> {
 
     setServerChannel(device.id, channel.key, value)
       .then(({ success }) => {
-        if (!success) this.revertChannel(device, previous, "Something went wrong");
+        if (!success) this.revertChannel(device, previous, "Algo salió mal");
       })
-      .catch(() => this.revertChannel(device, previous, "Couldn't connect to device"));
+      .catch(() => this.revertChannel(device, previous, "No se pudo conectar con el dispositivo"));
   }
 
   private revertChannel(device: Device, previous: any, message: string) {

@@ -1,27 +1,27 @@
 <div class="assistant-view settings-view">
     <header class="page-head">
-        <h1 class="ph-title">Settings</h1>
+        <h1 class="ph-title">Ajustes</h1>
     </header>
 
     <!-- Section jump-rail — same idiom as Home's room rail: one tap to any
          group instead of scrolling a long page. Plain inline handlers on
          purpose (no bind state; the ids live on the sections below). -->
     <nav class="settings-rail">
-        <button class="rail-chip" onclick="document.getElementById('set-account').scrollIntoView({behavior:'smooth',block:'start'})">Account</button>
-        <button class="rail-chip" onclick="document.getElementById('set-rooms').scrollIntoView({behavior:'smooth',block:'start'})">Rooms</button>
-        <button class="rail-chip" onclick="document.getElementById('set-people')?.scrollIntoView({behavior:'smooth',block:'start'})">Cameras</button>
-        <button class="rail-chip" onclick="document.getElementById('set-household').scrollIntoView({behavior:'smooth',block:'start'})">Household</button>
-        <button class="rail-chip" onclick="document.getElementById('set-guests').scrollIntoView({behavior:'smooth',block:'start'})">Guests</button>
+        <button class="rail-chip" onclick="document.getElementById('set-account').scrollIntoView({behavior:'smooth',block:'start'})">Cuenta</button>
+        <button class="rail-chip" onclick="document.getElementById('set-rooms').scrollIntoView({behavior:'smooth',block:'start'})">Cuartos</button>
+        <button class="rail-chip" onclick="document.getElementById('set-people')?.scrollIntoView({behavior:'smooth',block:'start'})">Cámaras</button>
+        <button class="rail-chip" onclick="document.getElementById('set-household').scrollIntoView({behavior:'smooth',block:'start'})">Familia</button>
+        <button class="rail-chip" onclick="document.getElementById('set-guests').scrollIntoView({behavior:'smooth',block:'start'})">Invitados</button>
     </nav>
 
     <section class="assistant-section" id="set-account">
-        <p class="section-title">Your account</p>
+        <p class="section-title">Tu cuenta</p>
         <div class="signed-in-row">
             <span class="signed-in-who">
-                Signed in as <span class="signed-in-name">${this.signedInName}</span>
+                Entraste como <span class="signed-in-name">${this.signedInName}</span>
             </span>
             <button class="remove-btn" :onmouseup="this.signOut()">
-                <i class="iconoir-log-out"></i> Sign out
+                <i class="iconoir-log-out"></i> Cerrar sesión
             </button>
         </div>
 
@@ -29,43 +29,43 @@
             <input
                 type="password"
                 autocomplete="current-password"
-                placeholder="current password"
+                placeholder="Contraseña actual"
                 :value="this.pwCurrent"
                 :oninput="this.pwCurrent = event.target.value"
             />
             <input
                 type="password"
                 autocomplete="new-password"
-                placeholder="new password"
+                placeholder="Contraseña nueva"
                 :value="this.pwNew"
                 :oninput="this.pwNew = event.target.value"
             />
         </div>
         <p class="household-error" :if="this.pwError">${this.pwError}</p>
         <button class="add-range-btn" :onmouseup="this.changeOwnPassword()">
-            <i class="iconoir-key-alt"></i> Change my password
+            <i class="iconoir-key-alt"></i> Cambiar mi contraseña
         </button>
 
         <div class="voice-id" :if="this.voiceIdEnabled">
             <div class="voice-id-head">
-                <span class="voice-id-title"><i class="iconoir-voice"></i> Voice ID</span>
-                <span class="voice-id-count" :if="this.voiceSamples > 0">${this.voiceSamples} sample(s)</span>
-                <span class="voice-id-count" :if="this.voiceSamples === 0">not enrolled</span>
+                <span class="voice-id-title"><i class="iconoir-voice"></i> Reconocimiento de voz</span>
+                <span class="voice-id-count" :if="this.voiceSamples > 0">${this.voiceSamples === 1 ? "1 muestra" : this.voiceSamples + " muestras"}</span>
+                <span class="voice-id-count" :if="this.voiceSamples === 0">Sin registrar</span>
                 <span class="voice-id-count loading-dots" :if="this.voiceSamples < 0"><i></i><i></i><i></i></span>
             </div>
 
             <!-- Idle: explain + start the guided session -->
             <p class="voice-id-hint" :if="!this.enrollActive">
-                Enroll your voice so the house recognises who's speaking — even when
-                several people share one speaker. It's a quick chat: read a few requests
-                to Aura and she'll answer back. More lines, better recognition.
+                Registra tu voz para que la casa sepa quién habla, aunque varias personas
+                usen la misma bocina. Es una plática corta: le lees unas frases a Catalina
+                y ella te contesta. Entre más frases, mejor te reconoce.
             </p>
             <div class="voice-id-actions" :if="!this.enrollActive">
                 <button class="add-range-btn" :onmouseup="this.startVoiceEnroll()">
-                    <i class="iconoir-mic"></i> <span>Enroll my voice</span>
+                    <i class="iconoir-mic"></i> <span>Registrar mi voz</span>
                 </button>
                 <button class="remove-btn" :if="this.voiceSamples > 0" :onmouseup="this.forgetVoice()">
-                    <i class="iconoir-trash"></i> Forget
+                    <i class="iconoir-trash"></i> Olvidar
                 </button>
             </div>
 
@@ -73,11 +73,11 @@
                  so the <canvas> survives the per-phase text/class updates around it. -->
             <div class="enroll-card" :if="this.enrollActive">
                 <div class="enroll-progress">
-                    <span class="enroll-step">Step ${this.enrollStep} of ${this.enrollTotal}</span>
+                    <span class="enroll-step">Paso ${this.enrollStep} de ${this.enrollTotal}</span>
                 </div>
 
                 <div class="enroll-bubble you">
-                    <span class="enroll-bubble-who">Say this to Aura</span>
+                    <span class="enroll-bubble-who">Dile esto a Catalina</span>
                     <p class="enroll-say">“${this.enrollAsk}”</p>
                 </div>
 
@@ -85,28 +85,28 @@
                 <p class="enroll-hint" :if="this.enrollHint">${this.enrollHint}</p>
 
                 <div class="enroll-bubble aura" :if="this.enrollReply">
-                    <span class="enroll-bubble-who"><i class="iconoir-sound-high"></i> Aura</span>
+                    <span class="enroll-bubble-who"><i class="iconoir-sound-high"></i> Catalina</span>
                     <p class="enroll-said">“${this.enrollReply}”</p>
                 </div>
 
                 <div class="enroll-controls">
                     <button class="add-range-btn" :if="this.enrollPhase === 'ready'" :onmouseup="this.recordVoiceLine()">
-                        <i class="iconoir-mic"></i> <span>Record this line</span>
+                        <i class="iconoir-mic"></i> <span>Grabar esta frase</span>
                     </button>
                     <button class="add-range-btn busy" :if="this.enrollPhase === 'recording'">
-                        <i class="iconoir-mic"></i> <span>Listening…</span>
+                        <i class="iconoir-mic"></i> <span>Escuchando…</span>
                     </button>
                     <button class="add-range-btn busy" :if="this.enrollPhase === 'saving'">
-                        <span>Saving…</span>
+                        <span>Guardando…</span>
                     </button>
                     <button class="add-range-btn busy" :if="this.enrollPhase === 'aura'">
-                        <i class="iconoir-sound-high"></i> <span>Aura is replying…</span>
+                        <i class="iconoir-sound-high"></i> <span>Catalina está contestando…</span>
                     </button>
                     <button class="add-range-btn" :if="this.enrollPhase === 'done'" :onmouseup="this.cancelVoiceEnroll()">
-                        <i class="iconoir-check"></i> <span>Done</span>
+                        <i class="iconoir-check"></i> <span>Listo</span>
                     </button>
                     <button class="remove-btn" :if="this.enrollPhase !== 'done'" :onmouseup="this.cancelVoiceEnroll()">
-                        Cancel
+                        Cancelar
                     </button>
                 </div>
             </div>
@@ -116,24 +116,24 @@
 
         <div class="voice-id" :if="this.faceIdEnabled">
             <div class="voice-id-head">
-                <span class="voice-id-title"><i class="iconoir-face-id"></i> Face ID</span>
-                <span class="voice-id-count" :if="this.faceSamples > 0">${this.faceSamples} sample(s)</span>
-                <span class="voice-id-count" :if="this.faceSamples === 0">not enrolled</span>
+                <span class="voice-id-title"><i class="iconoir-face-id"></i> Reconocimiento facial</span>
+                <span class="voice-id-count" :if="this.faceSamples > 0">${this.faceSamples === 1 ? "1 muestra" : this.faceSamples + " muestras"}</span>
+                <span class="voice-id-count" :if="this.faceSamples === 0">Sin registrar</span>
                 <span class="voice-id-count loading-dots" :if="this.faceSamples < 0"><i></i><i></i><i></i></span>
             </div>
 
             <!-- Idle: explain + start -->
             <p class="voice-id-hint" :if="!this.faceActive">
-                Enroll your face so the house recognises who's in which room — and greets
-                people by name. You'll see a live preview and a few quick poses for the
-                best capture. The image never leaves the box.
+                Registra tu cara para que la casa sepa quién está en cada cuarto y salude
+                a cada quien por su nombre. Verás tu imagen en vivo y harás unas poses
+                rápidas. La imagen nunca sale de la casa.
             </p>
             <div class="voice-id-actions" :if="!this.faceActive">
                 <button class="add-range-btn" :onmouseup="this.startFaceEnroll()">
-                    <i class="iconoir-camera"></i> <span>Enroll my face</span>
+                    <i class="iconoir-camera"></i> <span>Registrar mi cara</span>
                 </button>
                 <button class="remove-btn" :if="this.faceSamples > 0" :onmouseup="this.forgetFace()">
-                    <i class="iconoir-trash"></i> Forget
+                    <i class="iconoir-trash"></i> Olvidar
                 </button>
             </div>
 
@@ -141,7 +141,7 @@
                  per-pose text/class updates (same rendering rule as the waveform). -->
             <div class="enroll-card" :if="this.faceActive">
                 <div class="enroll-progress">
-                    <span class="enroll-step">Pose ${this.faceStep} of ${this.faceTotal}</span>
+                    <span class="enroll-step">Pose ${this.faceStep} de ${this.faceTotal}</span>
                 </div>
 
                 <div class="face-stage" :class:ready="this.faceReady">
@@ -159,19 +159,19 @@
 
                 <div class="enroll-controls">
                     <span class="face-auto-note" :if="this.faceAuto">
-                        <i class="iconoir-sound-high"></i> Captures automatically when your face is framed
+                        <i class="iconoir-sound-high"></i> La foto se toma sola cuando tu cara está dentro del óvalo
                     </span>
                     <button class="add-range-btn" :if="!this.faceAuto && this.facePhase === 'preview'" :onmouseup="this.captureFacePose()">
-                        <i class="iconoir-camera"></i> <span>Capture this pose</span>
+                        <i class="iconoir-camera"></i> <span>Tomar esta pose</span>
                     </button>
                     <button class="add-range-btn busy" :if="this.facePhase === 'saving'">
-                        <span>Saving…</span>
+                        <span>Guardando…</span>
                     </button>
                     <button class="add-range-btn" :if="this.facePhase === 'done'" :onmouseup="this.cancelFaceEnroll()">
-                        <i class="iconoir-check"></i> <span>Done</span>
+                        <i class="iconoir-check"></i> <span>Listo</span>
                     </button>
                     <button class="remove-btn" :if="this.facePhase !== 'done'" :onmouseup="this.cancelFaceEnroll()">
-                        Cancel
+                        Cancelar
                     </button>
                 </div>
             </div>
@@ -182,12 +182,12 @@
     </section>
 
     <section class="assistant-section" id="set-people" :if="this.peopleEnabled">
-        <p class="section-title">People the cameras have seen</p>
+        <p class="section-title">Personas que han visto las cámaras</p>
         <p class="voice-id-hint">
-            Household members and the guests you've named. New faces wait in the
-            review queue — claim or name them there and they join this list; named
-            guests stay recognised across visits. Forget someone to erase a wrong
-            label — they'll be reviewed again next time they're seen.
+            La familia y los invitados que ya tienen nombre. Las caras nuevas esperan
+            en la lista por revisar: ahí dices quién es cada una y aparece aquí. Si un
+            nombre quedó mal, olvida a esa persona y se volverá a revisar la próxima
+            vez que la vean las cámaras.
         </p>
 
         <!-- Review banner: the confidence-tiered queue. Sure matches were already
@@ -197,44 +197,44 @@
         <div class="review-banner" :if="this.reviewCount > 0">
             <div class="review-banner-text">
                 <span class="review-banner-title">
-                    <i class="iconoir-face-id"></i> ${this.reviewCount} face(s) to review
+                    <i class="iconoir-face-id"></i> ${this.reviewCount === 1 ? "1 cara por revisar" : this.reviewCount + " caras por revisar"}
                 </span>
-                <span class="review-banner-sub" :if="this.reviewHealed > 0">${this.reviewHealed} recognised and merged automatically</span>
-                <span class="review-banner-sub" :if="this.reviewOthers > 0">${this.reviewOthers} look like other members — you can answer for them</span>
+                <span class="review-banner-sub" :if="this.reviewHealed > 0">${this.reviewHealed === 1 ? "1 se reconoció sola" : this.reviewHealed + " se reconocieron solas"}</span>
+                <span class="review-banner-sub" :if="this.reviewOthers > 0">${this.reviewOthers === 1 ? "1 se parece" : this.reviewOthers + " se parecen"} a alguien más de la familia. Puedes contestar tú.</span>
             </div>
             <button class="btn-primary btn-inline" :onclick="this.openReview()">
-                <i class="iconoir-eye-alt"></i> Review
+                <i class="iconoir-eye-alt"></i> Revisar
             </button>
             <!-- Clean up: a queue ignored for months is mostly photos with no clear
                  face. Dry-run judges every card against the pipeline's own identity
                  gate; discarding needs a second, explicit tap. Nothing is deleted
                  that the household could have identified. -->
-            <button class="btn-outline btn-inline" :if="!this.cleanPhase" :onclick="this.reviewCleanup()" title="Find photos too blurry or unclear to identify">
-                <i class="iconoir-refresh-double"></i> Clean up
+            <button class="btn-outline btn-inline" :if="!this.cleanPhase" :onclick="this.reviewCleanup()" title="Buscar fotos demasiado borrosas para reconocer a alguien">
+                <i class="iconoir-refresh-double"></i> Limpiar
             </button>
         </div>
         <div class="review-cleanup" :if="this.cleanPhase">
             <span class="review-cleanup-text" :if="this.cleanPhase === 'scanning'">
-                Checking photo quality… ${this.cleanScanned} / ${this.cleanTotal}
+                Revisando las fotos… ${this.cleanScanned} / ${this.cleanTotal}
             </span>
             <span class="review-cleanup-text" :if="this.cleanPhase === 'ready'">
-                <strong>${this.cleanDiscard}</strong> of ${this.cleanTotal} photos have no clear face
-                (too blurry, too small, or turned away) — nobody could identify them.
-                ${this.cleanKept} identifiable face(s) stay in the queue.
+                <strong>${this.cleanDiscard}</strong> de ${this.cleanTotal} fotos no tienen una cara clara
+                (borrosa, muy chica o volteada): nadie podría decir quién es.
+                ${this.cleanKept === 1 ? "Se queda 1 cara que sí se puede reconocer." : "Se quedan " + this.cleanKept + " caras que sí se pueden reconocer."}
             </span>
-            <span class="review-cleanup-text" :if="this.cleanPhase === 'applying'">Discarding…</span>
+            <span class="review-cleanup-text" :if="this.cleanPhase === 'applying'">Descartando…</span>
             <span class="review-cleanup-actions">
                 <button class="btn-primary btn-inline" :if="this.cleanPhase === 'ready'" :onclick="this.reviewCleanupApply()">
-                    <i class="iconoir-trash"></i> Discard ${this.cleanDiscard}
+                    <i class="iconoir-trash"></i> Descartar ${this.cleanDiscard}
                 </button>
                 <button class="btn-quiet btn-inline" :if="this.cleanPhase !== 'applying'" :onclick="this.reviewCleanupCancel()">
-                    ${this.cleanPhase === 'ready' ? 'Keep them' : 'Cancel'}
+                    ${this.cleanPhase === 'ready' ? 'Conservarlas' : 'Cancelar'}
                 </button>
             </span>
         </div>
         <p class="voice-id-hint" :if="this.cleanMsg && !this.cleanPhase">${this.cleanMsg}</p>
         <p class="voice-id-hint" :if="this.reviewCount === 0 && this.reviewHealed > 0">
-            ${this.reviewHealed} unrecognised face(s) were matched to household members automatically.
+            ${this.reviewHealed === 1 ? "1 cara sin nombre se reconoció sola como alguien de la familia." : this.reviewHealed + " caras sin nombre se reconocieron solas como alguien de la familia."}
         </p>
 
         <div class="people-list">
@@ -246,22 +246,22 @@
                     </div>
                     <div class="person-info">
                         <span class="person-label">${person.label}</span>
-                        <span class="person-tag" :if="person.class === 'household'">household</span>
-                        <span class="person-tag" :if="person.class === 'guest'">guest · seen ${person.sightings}×</span>
+                        <span class="person-tag" :if="person.class === 'household'">familia</span>
+                        <span class="person-tag" :if="person.class === 'guest'">invitado · ${person.sightings === 1 ? "1 vez" : person.sightings + " veces"} en cámara</span>
                     </div>
                     <div class="person-actions" :if="person.class === 'household'">
                         <button class="btn-quiet btn-inline" :onclick="this.toggleClusters(person.id)">
                             <i class="iconoir-check-circle"></i>
-                            ${this.clustersOpenFor === person.id ? "Hide" : "Recognized faces"}
+                            ${this.clustersOpenFor === person.id ? "Ocultar" : "Caras reconocidas"}
                         </button>
                         <button class="btn-quiet btn-inline" :onclick="this.togglePhotos(person.id)">
                             <i class="iconoir-media-image"></i>
-                            ${this.photosOpenFor === person.id ? "Hide photos" : "Photo archive"}
+                            ${this.photosOpenFor === person.id ? "Ocultar fotos" : "Archivo de fotos"}
                         </button>
                     </div>
                     <div class="person-actions" :if="person.class === 'guest'">
                         <button class="btn-quiet btn-inline" :onclick="this.forgetPerson(person.id)">
-                            <i class="iconoir-trash"></i> Forget
+                            <i class="iconoir-trash"></i> Olvidar
                         </button>
                     </div>
                 </div>
@@ -270,22 +270,22 @@
                      first so a wrong merge floats up; "Not me" detaches it → back to review. -->
                 <div class="person-audit" :if="this.clustersOpenFor === person.id">
                     <p class="voice-id-hint">
-                        These faces were auto-matched into ${person.label}'s profile. A low
-                        match % may be a wrong guess — remove it and it goes back to review.
+                        Estas caras se sumaron solas al perfil de ${person.label}. Un parecido bajo
+                        puede ser un error: quítala y regresa a la lista por revisar.
                     </p>
-                    <p class="person-empty" :if="this.clustersBusy"><span class="loading-dots"><i></i><i></i><i></i></span> Loading faces…</p>
+                    <p class="person-empty" :if="this.clustersBusy"><span class="loading-dots"><i></i><i></i><i></i></span> Cargando caras…</p>
                     <p class="person-empty" :if="!this.clustersBusy && !this.memberClusters.length">
-                        No auto-matched faces — only the ones you enrolled.
+                        Ninguna cara se sumó sola; solo están las que registraste.
                     </p>
                     <div class="cluster-grid">
                         <div class="cluster-cell" :foreach="c in this.memberClusters" :key="c.guest_id">
                             <img :if="c.thumbUrl" :src="c.thumbUrl" alt="" class="cluster-thumb" :class:tappable="c.thumbUrl" :onclick="this.openClusterFace(c)" />
                             <div :else class="cluster-thumb cluster-thumb-empty"><i class="iconoir-user"></i></div>
-                            <span class="cluster-score cluster-noface" :if="c.no_face">no clear face</span>
-                            <span class="cluster-score" :if="!c.no_face && c.score !== null">match ${Math.round(c.score * 100)}%</span>
-                            <span class="cluster-score" :if="!c.no_face && c.score === null">seen ${c.sightings}×</span>
+                            <span class="cluster-score cluster-noface" :if="c.no_face">sin cara clara</span>
+                            <span class="cluster-score" :if="!c.no_face && c.score !== null">parecido ${Math.round(c.score * 100)}%</span>
+                            <span class="cluster-score" :if="!c.no_face && c.score === null">${c.sightings === 1 ? "1 vez" : c.sightings + " veces"} en cámara</span>
                             <button class="btn-quiet btn-inline" :onclick="this.detachClusterAction(c.guest_id)">
-                                <i class="iconoir-xmark"></i> Not me
+                                <i class="iconoir-xmark"></i> Quitar
                             </button>
                         </div>
                     </div>
@@ -297,45 +297,45 @@
                      ONLY the photos that remain. -->
                 <div class="person-audit" :if="this.photosOpenFor === person.id">
                     <p class="voice-id-hint">
-                        Every photo saved from ${person.label}'s recognition — the ingredients
-                        their profile is built from. Delete any that aren't them, then rebuild:
-                        the profile is replaced using only the photos that remain.
+                        Todas las fotos guardadas cuando las cámaras reconocieron a ${person.label};
+                        con ellas se arma su perfil. Elimina las que no sean de esta persona y
+                        vuelve a armar el perfil: se usarán solo las fotos que queden.
                     </p>
-                    <p class="person-empty" :if="this.photosBusy"><span class="loading-dots"><i></i><i></i><i></i></span> Loading photos…</p>
+                    <p class="person-empty" :if="this.photosBusy"><span class="loading-dots"><i></i><i></i><i></i></span> Cargando fotos…</p>
                     <p class="person-empty" :if="!this.photosBusy && !this.memberCaptures.length">
-                        No photos archived yet — they accrue as ${person.label} is recognized
-                        (and each Face ID enrollment photo is kept here too).
+                        Todavía no hay fotos guardadas. Se van juntando cada vez que las cámaras
+                        reconocen a ${person.label}, y aquí también se guardan las fotos de su registro facial.
                     </p>
                     <div class="cluster-grid">
                         <div class="cluster-cell" :foreach="cap in this.memberCaptures" :key="cap.id">
                             <img :if="cap.imageUrl" :src="cap.imageUrl" loading="lazy" alt="" class="cluster-thumb tappable" :onclick="this.openCaptureFace(cap)" />
                             <div :else class="cluster-thumb cluster-thumb-empty"><i class="iconoir-user"></i></div>
-                            <span class="cluster-score">${cap.kind}${cap.score !== null ? " · " + Math.round(cap.score * 100) + "%" : ""}</span>
+                            <span class="cluster-score">${cap.kindLabel}${cap.score !== null ? " · " + Math.round(cap.score * 100) + "%" : ""}</span>
                             <button class="btn-quiet btn-inline" :onclick="this.deleteCaptureAction(cap.id)">
-                                <i class="iconoir-trash"></i> Delete
+                                <i class="iconoir-trash"></i> Eliminar
                             </button>
                         </div>
                     </div>
                     <p class="voice-id-hint" :if="this.capturesTotal > this.memberCaptures.length">
-                        Showing the newest ${this.memberCaptures.length} of ${this.capturesTotal} photos —
-                        a rebuild still uses every remaining archived photo.
+                        Se muestran las ${this.memberCaptures.length} fotos más recientes de ${this.capturesTotal}.
+                        Al volver a armar el perfil se usan todas las que queden.
                     </p>
                     <div class="rebuild-row" :if="this.memberCaptures.length">
                         <!-- No :disabled — bindrjs emits the attr even for false (the
                              :selected gotcha); the handler guards on rebuildBusy. -->
                         <button class="btn-primary btn-inline" :onclick="this.rebuildProfile(person.id)">
                             <i class="iconoir-refresh"></i>
-                            ${this.rebuildArmed ? "Tap again to confirm rebuild" : "Rebuild profile from these photos"}
+                            ${this.rebuildArmed ? "Toca otra vez para confirmar" : "Volver a armar el perfil con estas fotos"}
                         </button>
                         <p class="voice-id-hint" :if="this.rebuildArmed">
-                            This replaces ${person.label}'s current face profile with ONLY the
-                            archived photos above. Their old profile is discarded.
+                            Esto reemplaza el perfil facial de ${person.label} usando solo las fotos
+                            de arriba. El perfil anterior se descarta.
                         </p>
                     </div>
                 </div>
             </div>
         </div>
-        <p class="person-empty" :if="!this.people.length">No people seen yet.</p>
+        <p class="person-empty" :if="!this.people.length">Las cámaras todavía no han visto a nadie.</p>
         <p class="voice-id-msg" :if="this.peopleMsg">${this.peopleMsg}</p>
 
         <!-- Recognition thresholds: the auto-heal ladder is usually best left alone, so
@@ -343,12 +343,12 @@
              more faces to review by hand); lowering it merges more eagerly. -->
         <details class="disclosure" :if="this.thresholds.length">
             <summary>
-                <span>Recognition thresholds (advanced)</span>
+                <span>Umbrales de reconocimiento (avanzado)</span>
                 <i class="iconoir-nav-arrow-down adv-chevron"></i>
             </summary>
             <p class="voice-id-hint">
-                Higher = stricter. If the cameras keep mis-labeling people as each other,
-                raise <em>face_autoheal_threshold</em>. Blank a field and blur to reset it.
+                Más alto = más estricto. Si las cámaras confunden a una persona con otra,
+                sube <em>face_autoheal_threshold</em>. Para regresar un valor al original, deja el campo vacío.
             </p>
             <div class="threshold-list">
                 <div class="threshold-row" :foreach="t in this.thresholds" :key="t.key">
@@ -360,9 +360,9 @@
                         :onchange="this.saveThreshold(t.key, event.target.value)"
                     />
                     <span class="threshold-default" :if="t.overridden" :onclick="this.resetThreshold(t.key)">
-                        default ${t.default} · reset
+                        original ${t.default} · restablecer
                     </span>
-                    <span class="threshold-default threshold-default-muted" :if="!t.overridden">default</span>
+                    <span class="threshold-default threshold-default-muted" :if="!t.overridden">original</span>
                 </div>
             </div>
         </details>
@@ -372,8 +372,8 @@
          cards on Home (and the room rail). Devices/sensors are assigned to a room
          from their own detail sheet; this card owns the list itself. -->
     <section class="assistant-section" id="set-rooms">
-        <p class="section-title">Rooms</p>
-        <p class="voice-id-hint">The order here is the order on Home. Assign a device to a room from its ⋯ sheet.</p>
+        <p class="section-title">Cuartos</p>
+        <p class="voice-id-hint">El orden de aquí es el orden en Inicio. Para poner un dispositivo en un cuarto, abre su menú ⋯.</p>
         <div class="rooms-list">
             <div class="room-row" :foreach="room in this.rooms" :key="room.name">
                 <div class="room-name">
@@ -381,25 +381,25 @@
                     <span class="room-label">${room.name}</span>
                     <span class="room-summary">${room.summary}</span>
                 </div>
-                <button class="room-move" :class:hidden="room.first" :onmouseup="this.moveRoom(room.name, -1)" title="Move up" aria-label="Move up">
+                <button class="room-move" :class:hidden="room.first" :onmouseup="this.moveRoom(room.name, -1)" title="Subir" aria-label="Subir">
                     <i class="iconoir-nav-arrow-up"></i>
                 </button>
-                <button class="room-move" :class:hidden="room.last" :onmouseup="this.moveRoom(room.name, 1)" title="Move down" aria-label="Move down">
+                <button class="room-move" :class:hidden="room.last" :onmouseup="this.moveRoom(room.name, 1)" title="Bajar" aria-label="Bajar">
                     <i class="iconoir-nav-arrow-down"></i>
                 </button>
-                <button class="remove-btn" :onmouseup="this.removeRoom(room.name)" title="Remove this room from the list" aria-label="Remove room">
+                <button class="remove-btn" :onmouseup="this.removeRoom(room.name)" title="Quitar este cuarto de la lista" aria-label="Quitar cuarto">
                     <i class="iconoir-trash"></i>
                 </button>
             </div>
         </div>
         <div class="household-add rooms-add">
-            <input id="set-room-new" type="text" placeholder="New room name" :oninput="this.newRoomName = event.target.value" />
-            <button class="btn-primary btn-inline" :onmouseup="this.addRoom()"><i class="iconoir-plus"></i> Add room</button>
+            <input id="set-room-new" type="text" placeholder="Nombre del cuarto nuevo" :oninput="this.newRoomName = event.target.value" />
+            <button class="btn-primary btn-inline" :onmouseup="this.addRoom()"><i class="iconoir-plus"></i> Agregar cuarto</button>
         </div>
     </section>
 
     <section class="assistant-section" id="set-household">
-        <p class="section-title">Household members</p>
+        <p class="section-title">Familia</p>
         <p class="household-error" :if="this.householdError">${this.householdError}</p>
 
         <!-- First load: member-row skeletons until the roster answers. -->
@@ -412,7 +412,7 @@
             <div class="household-row" :foreach="user in this.households" :key="user.id">
                 <div class="household-name">
                     <span class="household-display">${user.displayName}</span>
-                    <span class="household-you" :if="user.id === this.meId">you</span>
+                    <span class="household-you" :if="user.id === this.meId">tú</span>
                 </div>
                 <button
                     class="remove-btn"
@@ -428,32 +428,32 @@
              roster stays the section's one subject (ui/panels.scss .disclosure). -->
         <details class="disclosure">
             <summary>
-                <i class="iconoir-add-user"></i><span>Add a member</span>
+                <i class="iconoir-add-user"></i><span>Agregar integrante</span>
                 <i class="iconoir-nav-arrow-down adv-chevron"></i>
             </summary>
             <div class="disclosure-body">
                 <div class="household-add">
                     <input
                         type="text"
-                        placeholder="username"
+                        placeholder="Usuario"
                         :value="this.newUsername"
                         :oninput="this.newUsername = event.target.value"
                     />
                     <input
                         type="text"
-                        placeholder="display name"
+                        placeholder="Nombre"
                         :value="this.newDisplayName"
                         :oninput="this.newDisplayName = event.target.value"
                     />
                     <input
                         type="password"
-                        placeholder="password"
+                        placeholder="Contraseña"
                         :value="this.newPassword"
                         :oninput="this.newPassword = event.target.value"
                     />
                 </div>
                 <button class="btn-primary" :onmouseup="this.addHousehold()">
-                    <i class="iconoir-add-user"></i> Add member
+                    <i class="iconoir-add-user"></i> Agregar integrante
                 </button>
             </div>
         </details>
@@ -464,11 +464,11 @@
          ("mamá of David", "vecina of Ana") and a tú/usted treatment. Mirrors what the
          house learns by voice ("Lupita es mi mamá") — both write the same hub rows. -->
     <section class="assistant-section" id="set-guests">
-        <p class="section-title">Guests</p>
+        <p class="section-title">Invitados</p>
         <p class="voice-id-hint">
-            People who don't live here but whom the house should know how to address.
-            Say what they are to each member and whether to speak to them as <em>tú</em> or
-            <em>usted</em>. You can also just tell the house: “Lupita es mi mamá”,
+            Personas que no viven aquí, pero que la casa debe saber cómo tratar.
+            Di qué son de cada integrante y si se les habla de <em>tú</em> o de
+            <em>usted</em>. También se lo puedes decir a la casa: “Lupita es mi mamá”,
             “a Lupita háblale de usted”, “¿quién es Lupita?”, “olvida a Lupita”.
         </p>
         <p class="household-error" :if="this.guestsError">${this.guestsError}</p>
@@ -476,7 +476,7 @@
         <div class="sk-rows" :if="this.guestsLoading">
             <div class="sk-row"><span class="sk-line w35"></span><span class="sk-line w75"></span></div>
         </div>
-        <p class="person-empty" :if="!this.guestsLoading && !this.guests.length">No guests yet.</p>
+        <p class="person-empty" :if="!this.guestsLoading && !this.guests.length">Todavía no hay invitados.</p>
 
         <div class="guest-list">
             <div class="guest-item" :foreach="guest in this.guests" :key="guest.id">
@@ -485,21 +485,21 @@
                         <span class="household-display">${guest.name}</span>
                         <span class="guest-aliases" :if="guest.aliases.length">${guest.aliases.join(", ")}</span>
                     </div>
-                    <div class="guest-treatment" role="group" aria-label="How to address ${guest.name}">
-                        <button class="seg-btn" :class:active="guest.treatment === 'tu'" :onmouseup="this.setGuestTreatment(guest.id, guest.treatment === 'tu' ? '' : 'tu')" title="Speak informally (tú)">tú</button>
-                        <button class="seg-btn" :class:active="guest.treatment === 'usted'" :onmouseup="this.setGuestTreatment(guest.id, guest.treatment === 'usted' ? '' : 'usted')" title="Speak formally (usted)">usted</button>
+                    <div class="guest-treatment" role="group" :aria-label="'Cómo hablarle a ' + guest.name">
+                        <button class="seg-btn" :class:active="guest.treatment === 'tu'" :onmouseup="this.setGuestTreatment(guest.id, guest.treatment === 'tu' ? '' : 'tu')" title="Hablarle de tú">tú</button>
+                        <button class="seg-btn" :class:active="guest.treatment === 'usted'" :onmouseup="this.setGuestTreatment(guest.id, guest.treatment === 'usted' ? '' : 'usted')" title="Hablarle de usted">usted</button>
                     </div>
-                    <button class="remove-btn" :onmouseup="this.removeGuest(guest.id)" title="Forget this guest" aria-label="Forget guest">
+                    <button class="remove-btn" :onmouseup="this.removeGuest(guest.id)" title="Olvidar a este invitado" aria-label="Olvidar invitado">
                         <i class="iconoir-trash"></i>
                     </button>
                 </div>
                 <div class="guest-relations">
                     <span class="guest-rel" :foreach="rel in guest.relations" :key="rel.memberId">
-                        <span class="guest-rel-text">${rel.relation} <span class="guest-rel-of">of</span> ${rel.memberName}</span>
-                        <button class="guest-rel-x" :onmouseup="this.dropGuestRelation(guest.id, rel.memberId)" title="Remove this relationship" aria-label="Remove relationship"><i class="iconoir-cancel"></i></button>
+                        <span class="guest-rel-text">${rel.relation} <span class="guest-rel-of">de</span> ${rel.memberName}</span>
+                        <button class="guest-rel-x" :onmouseup="this.dropGuestRelation(guest.id, rel.memberId)" title="Quitar este parentesco" aria-label="Quitar parentesco"><i class="iconoir-cancel"></i></button>
                     </span>
                     <button class="btn-quiet btn-inline" :onmouseup="this.toggleGuestEdit(guest.id)">
-                        <i class="iconoir-plus"></i> ${this.guestEditId === guest.id ? "Cancel" : "Relationship"}
+                        <i class="iconoir-plus"></i> ${this.guestEditId === guest.id ? "Cancelar" : "Agregar parentesco"}
                     </button>
                 </div>
                 <div class="household-add guest-rel-add" :if="this.guestEditId === guest.id">
@@ -507,34 +507,34 @@
                         <!-- bindrjs can't drive :selected (DESIGN.md gotcha): the chosen member is ordered first. -->
                         <option :foreach="u in this.guestRelOptions" :key="u.id" :value="u.id">${u.displayName}</option>
                     </select>
-                    <input type="text" placeholder="what ${guest.name} is to them (mamá, vecino, amiga…)" :value="this.guestRelText" :oninput="this.guestRelText = event.target.value" />
-                    <button class="btn-primary btn-inline" :onmouseup="this.saveGuestRelation(guest.id)"><i class="iconoir-check"></i> Save</button>
+                    <input type="text" :placeholder="'Qué es ' + guest.name + ' de esa persona (mamá, vecino, amiga…)'" :value="this.guestRelText" :oninput="this.guestRelText = event.target.value" />
+                    <button class="btn-primary btn-inline" :onmouseup="this.saveGuestRelation(guest.id)"><i class="iconoir-check"></i> Guardar</button>
                 </div>
             </div>
         </div>
 
         <details class="disclosure">
             <summary>
-                <i class="iconoir-add-user"></i><span>Add a guest</span>
+                <i class="iconoir-add-user"></i><span>Agregar invitado</span>
                 <i class="iconoir-nav-arrow-down adv-chevron"></i>
             </summary>
             <div class="disclosure-body">
                 <div class="household-add">
-                    <input type="text" placeholder="name (how the house should call them)" :value="this.guestNewName" :oninput="this.guestNewName = event.target.value" />
+                    <input type="text" placeholder="Nombre (como le dirá la casa)" :value="this.guestNewName" :oninput="this.guestNewName = event.target.value" />
                     <select :onchange="this.guestNewMember = event.target.value">
                         <option :foreach="u in this.households" :key="u.id" :value="u.id">${u.displayName}</option>
                     </select>
-                    <input type="text" placeholder="relationship to them (mamá, vecino, amiga…)" :value="this.guestNewRelation" :oninput="this.guestNewRelation = event.target.value" />
+                    <input type="text" placeholder="Qué es de esa persona (mamá, vecino, amiga…)" :value="this.guestNewRelation" :oninput="this.guestNewRelation = event.target.value" />
                 </div>
                 <div class="guest-new-treatment">
-                    <span class="voice-id-hint">Address as</span>
-                    <div class="guest-treatment" role="group" aria-label="How to address the new guest">
+                    <span class="voice-id-hint">Hablarle de</span>
+                    <div class="guest-treatment" role="group" aria-label="Cómo hablarle al invitado nuevo">
                         <button class="seg-btn" :class:active="this.guestNewTreatment === 'tu'" :onmouseup="this.guestNewTreatment = this.guestNewTreatment === 'tu' ? '' : 'tu'">tú</button>
                         <button class="seg-btn" :class:active="this.guestNewTreatment === 'usted'" :onmouseup="this.guestNewTreatment = this.guestNewTreatment === 'usted' ? '' : 'usted'">usted</button>
                     </div>
                 </div>
                 <button class="btn-primary" :onmouseup="this.addGuest()">
-                    <i class="iconoir-add-user"></i> Add guest
+                    <i class="iconoir-add-user"></i> Agregar invitado
                 </button>
             </div>
         </details>
@@ -547,7 +547,7 @@
     <div class="review-overlay" :if="this.reviewOpen">
         <div class="review-head">
             <span class="review-progress" :if="this.reviewHasCard">${this.reviewIndex} / ${this.reviewTotal}</span>
-            <button class="face-zoom-close review-close" :onclick="this.closeReview()" aria-label="Close">
+            <button class="face-zoom-close review-close" :onclick="this.closeReview()" aria-label="Cerrar">
                 <i class="iconoir-cancel"></i>
             </button>
         </div>
@@ -558,7 +558,7 @@
         <div class="review-trail" :if="this.reviewLast">
             <span class="review-trail-text">${this.reviewLast}</span>
             <button class="btn-quiet btn-inline review-trail-undo" :if="this.reviewLastUndoable" :onclick="this.reviewUndo()">
-                <i class="iconoir-clock-rotate-right"></i> Undo
+                <i class="iconoir-clock-rotate-right"></i> Deshacer
             </button>
         </div>
 
@@ -574,30 +574,30 @@
                 </div>
                 <div class="review-card-meta">
                     <span class="review-card-label">${this.reviewLabel}</span>
-                    <span class="review-card-sub">seen ${this.reviewSightings}×</span>
+                    <span class="review-card-sub">${this.reviewSightings === 1 ? "1 vez" : this.reviewSightings + " veces"} en cámara</span>
                 </div>
                 <!-- Stamps mirror the (tier-independent) gestures: right = the
                      highlighted answer, left = defer. -->
-                <span class="review-stamp review-stamp-yes" :if="this.reviewTier !== 'suggest' || this.reviewSuggestIsMe">It's me</span>
-                <span class="review-stamp review-stamp-yes" :if="this.reviewTier === 'suggest' && !this.reviewSuggestIsMe">It's ${this.reviewSuggestName}</span>
-                <span class="review-stamp review-stamp-no">Not sure</span>
+                <span class="review-stamp review-stamp-yes" :if="this.reviewTier !== 'suggest' || this.reviewSuggestIsMe">Soy yo</span>
+                <span class="review-stamp review-stamp-yes" :if="this.reviewTier === 'suggest' && !this.reviewSuggestIsMe">Es ${this.reviewSuggestName}</span>
+                <span class="review-stamp review-stamp-no">No sé</span>
             </div>
 
             <p class="review-question" :if="this.reviewSuggestIsMe">
-                Is this you, ${this.signedInName}?
-                <span class="review-score" :if="this.reviewScore > 0">${this.reviewScore}% match</span>
+                ¿Eres tú, ${this.signedInName}?
+                <span class="review-score" :if="this.reviewScore > 0">${this.reviewScore}% de parecido</span>
             </p>
             <!-- Someone-else suggestion — another member OR a named guest: any of us
                  answers for them (guests never log in to this app). -->
             <p class="review-question" :if="this.reviewTier === 'suggest' && !this.reviewSuggestIsMe">
-                Is this ${this.reviewSuggestName}?
-                <span class="review-score" :if="this.reviewScore > 0">${this.reviewScore}% match</span>
+                ¿Es ${this.reviewSuggestName}?
+                <span class="review-score" :if="this.reviewScore > 0">${this.reviewScore}% de parecido</span>
             </p>
-            <p class="review-question" :if="this.reviewTier === 'unknown'">Who is this?</p>
-            <p class="review-ring-hint" :if="this.reviewHasFaceBox">Asking about the highlighted face</p>
+            <p class="review-question" :if="this.reviewTier === 'unknown'">¿Quién es?</p>
+            <p class="review-ring-hint" :if="this.reviewHasFaceBox">La pregunta es por la cara resaltada</p>
             <p class="review-noface-hint" :if="this.reviewNoFace">
-                No clear face in this capture — skip it (the photo refreshes next time
-                this person is seen) or discard.
+                En esta foto no se ve bien la cara. Sáltala (la foto se actualiza la próxima
+                vez que las cámaras vean a esta persona) o descártala.
             </p>
 
             <!-- ONE action row for every card — same buttons, same places, both
@@ -607,9 +607,9 @@
                  moves the `review-likely` highlight + score. A slot disappears
                  only when that identity was answered "not them" for the cluster. -->
             <div class="review-actions">
-                <button class="btn-outline review-btn" :onclick="this.reviewSkip()">Not sure</button>
+                <button class="btn-outline review-btn" :onclick="this.reviewSkip()">No sé</button>
                 <button class="btn-outline review-btn review-slot" :if="this.reviewMeShown" :class:review-likely="this.reviewLikelyId === this.meId" :onclick="this.reviewMe()">
-                    <i class="iconoir-check"></i> It's me
+                    <i class="iconoir-check"></i> Soy yo
                     <span class="review-likely-tag" :if="this.reviewLikelyId === this.meId && this.reviewLikelyScore > 0">${this.reviewLikelyScore}%</span>
                 </button>
                 <button class="btn-outline review-btn review-slot" :if="this.reviewM2Id" :class:review-likely="this.reviewLikelyId === this.reviewM2Id" :onclick="this.reviewAssign(this.reviewM2Id)">
@@ -628,34 +628,34 @@
 
             <div class="review-alt">
                 <select class="person-promote" :onchange="this.reviewAssign(event.target.value)">
-                    <option value="">It's someone else…</option>
+                    <option value="">Es alguien más…</option>
                     <option :foreach="m in this.households" :key="m.id" :value="m.id">${m.displayName}</option>
-                    <option :foreach="g in this.namedGuests" :key="g.id" :value="g.id">${g.label} (guest)</option>
+                    <option :foreach="g in this.namedGuests" :key="g.id" :value="g.id">${g.label} (invitado)</option>
                 </select>
                 <input
                     class="household-tone-input review-name-input"
                     type="text"
-                    placeholder="New guest? Name them…"
+                    placeholder="¿Invitado nuevo? Escribe su nombre…"
                     :onchange="this.reviewNameGuest(event.target.value)"
                 />
                 <!-- A deliberate "that's NOT who you think" — records the rejection
                      so the identity is never suggested for this cluster again.
                      ("Not sure" in the main row is just a defer.) -->
                 <button class="btn-quiet btn-inline" :if="this.reviewTier === 'suggest'" :onclick="this.reviewNo()">
-                    <i class="iconoir-cancel"></i> Not ${this.reviewSuggestIsMe ? "me" : this.reviewSuggestName}
+                    <i class="iconoir-cancel"></i> No ${this.reviewSuggestIsMe ? "soy yo" : "es " + this.reviewSuggestName}
                 </button>
                 <button class="btn-quiet btn-inline" :onclick="this.reviewDiscard()">
-                    <i class="iconoir-trash"></i> Discard
+                    <i class="iconoir-trash"></i> Descartar
                 </button>
             </div>
-            <p class="review-swipe-hint">Swipe right = ${this.reviewTier === 'suggest' && !this.reviewSuggestIsMe ? "it's " + this.reviewSuggestName : "it's me"} · swipe left = not sure</p>
+            <p class="review-swipe-hint">Desliza a la derecha = ${this.reviewTier === 'suggest' && !this.reviewSuggestIsMe ? "es " + this.reviewSuggestName : "soy yo"} · a la izquierda = no sé</p>
         </div>
 
         <div class="review-done" :if="!this.reviewHasCard">
             <i class="iconoir-check"></i>
-            <p class="review-done-title">All caught up</p>
-            <p class="review-done-sub">Every new face has been reviewed. Your answers make recognition sharper.</p>
-            <button class="btn-primary btn-inline" :onclick="this.closeReview()">Done</button>
+            <p class="review-done-title">Todo revisado</p>
+            <p class="review-done-sub">Ya revisaste todas las caras nuevas. Tus respuestas ayudan a reconocer mejor.</p>
+            <button class="btn-primary btn-inline" :onclick="this.closeReview()">Listo</button>
         </div>
 
         <p class="voice-id-msg review-msg" :if="this.reviewMsg">${this.reviewMsg}</p>
@@ -665,32 +665,32 @@
          swallows the click (stopZoom) so only outside / the ✕ dismisses it. -->
     <div class="face-zoom" :if="this.zoomOpen" :onclick="this.closeFace()">
         <div class="face-zoom-card" :onclick="this.stopZoom(event)">
-            <button class="face-zoom-close" :onclick="this.closeFace()" aria-label="Close">
+            <button class="face-zoom-close" :onclick="this.closeFace()" aria-label="Cerrar">
                 <i class="iconoir-cancel"></i>
             </button>
             <img class="face-zoom-img" :src="this.zoomUrl" alt="" />
             <span class="face-zoom-ring"></span>
             <!-- Page through the member's collection (also ← → keys / swipe). Shown
                  only when there's more than one image. -->
-            <button class="face-zoom-nav face-zoom-prev" :if="this.zoomCount > 1" :disabled="!this.zoomHasPrev" :onclick="this.zoomPrev()" aria-label="Previous">
+            <button class="face-zoom-nav face-zoom-prev" :if="this.zoomCount > 1" :disabled="!this.zoomHasPrev" :onclick="this.zoomPrev()" aria-label="Anterior">
                 <i class="iconoir-nav-arrow-left"></i>
             </button>
-            <button class="face-zoom-nav face-zoom-next" :if="this.zoomCount > 1" :disabled="!this.zoomHasNext" :onclick="this.zoomNext()" aria-label="Next">
+            <button class="face-zoom-nav face-zoom-next" :if="this.zoomCount > 1" :disabled="!this.zoomHasNext" :onclick="this.zoomNext()" aria-label="Siguiente">
                 <i class="iconoir-nav-arrow-right"></i>
             </button>
             <div class="face-zoom-meta">
                 <div class="face-zoom-metatext">
                     <span class="face-zoom-label">${this.zoomLabel}</span>
                     <span class="face-zoom-sub" :if="this.zoomSub">${this.zoomSub}</span>
-                    <span class="face-zoom-hint" :if="this.zoomFaceBox">Highlighted = the face in question</span>
-                    <span class="face-zoom-hint" :if="this.zoomCount > 1">← → or swipe to move between faces</span>
+                    <span class="face-zoom-hint" :if="this.zoomFaceBox">La cara resaltada es la de la pregunta</span>
+                    <span class="face-zoom-hint" :if="this.zoomCount > 1">← → o desliza para ver las demás</span>
                 </div>
                 <!-- Same "Not me" correction the thumbnail carries, on cluster faces only. -->
                 <button class="btn-quiet btn-inline face-zoom-cta" :if="this.zoomCaptureId" :onclick="this.zoomDeleteCapture()">
-                    <i class="iconoir-trash"></i> Delete photo
+                    <i class="iconoir-trash"></i> Eliminar foto
                 </button>
                 <button class="btn-quiet btn-inline face-zoom-cta" :if="this.zoomGuestId" :onclick="this.zoomDetach()">
-                    <i class="iconoir-xmark"></i> Not me
+                    <i class="iconoir-xmark"></i> Quitar
                 </button>
             </div>
         </div>

@@ -97,15 +97,15 @@ const RANGE_TEMPLATE = `
       <div class="tt-fill tt-fill--wrap" data-seg="b"></div>
     </div>
     <div class="tt-handle" data-kind="from" role="slider" tabindex="0"
-      aria-orientation="horizontal" aria-label="From time"
+      aria-orientation="horizontal" aria-label="Hora de inicio"
       aria-valuemin="0" aria-valuemax="1439"><span class="tt-bubble"></span></div>
     <div class="tt-handle" data-kind="to" role="slider" tabindex="0"
-      aria-orientation="horizontal" aria-label="To time"
+      aria-orientation="horizontal" aria-label="Hora de fin"
       aria-valuemin="0" aria-valuemax="1439"><span class="tt-bubble"></span></div>
   </div>
   <div class="tt-inputs">
-    <div class="form-group"><label>From</label><input type="time" step="900" class="tt-input" data-kind="from" /></div>
-    <div class="form-group"><label>To</label><input type="time" step="900" class="tt-input" data-kind="to" /></div>
+    <div class="form-group"><label>Desde</label><input type="time" step="900" class="tt-input" data-kind="from" /></div>
+    <div class="form-group"><label>Hasta</label><input type="time" step="900" class="tt-input" data-kind="to" /></div>
   </div>
 `;
 
@@ -113,11 +113,11 @@ const POINT_TEMPLATE = `
   <div class="tt-rail">
     <div class="tt-track" aria-hidden="true"></div>
     <div class="tt-handle" data-kind="at" role="slider" tabindex="0"
-      aria-orientation="horizontal" aria-label="Time"
+      aria-orientation="horizontal" aria-label="Hora"
       aria-valuemin="0" aria-valuemax="1439"><span class="tt-bubble"></span></div>
   </div>
   <div class="tt-inputs">
-    <div class="form-group"><label>At</label><input type="time" step="900" class="tt-input" data-kind="at" /></div>
+    <div class="form-group"><label>A las</label><input type="time" step="900" class="tt-input" data-kind="at" /></div>
   </div>
 `;
 

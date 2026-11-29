@@ -23,7 +23,7 @@ export class SensorsServiceClass {
         submitDataChange(data.id, 'sensors', prop, value).then(() => {
           showToaster({
             from: 'bottom',
-            message: `Saved sensor ${prop}`,
+            message: prop === 'name' ? 'Nombre guardado' : 'Cambio guardado',
             timer: 2000
           });
         });
@@ -48,28 +48,28 @@ export class SensorsServiceClass {
     const n = cal.n ?? 0;
     const of = cal.of ?? 3;
     const at = (ms?: number) =>
-      ms ? new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+      ms ? new Date(ms).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }) : "";
     const texts: Record<string, string> = {
-      none: "Battery board: it sleeps between readings, so it reads the room directly.",
+      none: "Sensor de pila: duerme entre lecturas, así que mide el cuarto directamente.",
       uncalibrated:
-        "Not calibrated yet: using a typical board's heat. Press Placed here once it's at its spot " +
-        "(or it starts by itself after an hour on).",
-      off: `Switched off for a calibration cycle — back around ${at(cal.backAt) || "15 minutes from now"}.`,
-      measuring: `Calibrating — cycle ${n + 1} of ${of}, warming back up after its off time.`,
-      done: `Calibrated at this spot (${n} cycles).`,
+        "Todavía sin calibrar: usa el calor típico de un sensor como este. Presiona “Ya está en su lugar” " +
+        "cuando esté en su sitio (o empieza solo después de una hora encendido).",
+      off: `Apagado por un ciclo de calibración. Regresa ${at(cal.backAt) ? `como a las ${at(cal.backAt)}` : "en unos 15 minutos"}.`,
+      measuring: `Calibrando: ciclo ${n + 1} de ${of}, calentándose otra vez después de estar apagado.`,
+      done: `Calibrado en este lugar (${n} ${n === 1 ? "ciclo" : "ciclos"}).`,
       failed:
-        `Calibration stopped: the room's temperature kept changing (${n} of ${of} cycles done). ` +
-        "Press Placed here to try again at a quieter time.",
+        `La calibración se detuvo: la temperatura del cuarto no dejó de cambiar (${n} de ${of} ciclos). ` +
+        "Presiona “Ya está en su lugar” para intentar otra vez a una hora más tranquila.",
     };
     const waiting: Record<string, string> = {
-      settling: `Calibrating — ${n} of ${of} cycles done, waiting for the board to settle.`,
+      settling: `Calibrando: ${n} de ${of} ciclos, esperando a que el sensor se estabilice.`,
     };
     const calText =
       cal.state === "waiting" ? waiting[cal.why || "settling"] ?? waiting.settling : texts[cal.state] ?? "";
     const parts: string[] = [];
     if (Number.isFinite(Number(sensor.acc))) parts.push(`±${Number(sensor.acc).toFixed(1)} °C`);
     if (cal.state !== "none" && Number.isFinite(Number(cal.offset))) {
-      parts.push(`${Number(cal.offset).toFixed(1)} °C of board heat removed${cal.warming ? " (warming up)" : ""}`);
+      parts.push(`se restan ${Number(cal.offset).toFixed(1)} °C del calor del propio sensor${cal.warming ? " (calentándose)" : ""}`);
     }
     return { calText, accLine: parts.join(" · ") };
   }

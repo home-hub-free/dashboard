@@ -34,7 +34,7 @@ import {
 import { getGlobalPosition } from "../../../utils/utils.service";
 import CameraCtlView from "../overlay-views/camera-ctl.template.html?raw";
 import CameraLiveView from "../overlay-views/camera-live.template.html?raw";
-import { Device } from "./devices.model";
+import { Device, roomLabel } from "./devices.model";
 
 /** The MC200 family stores at most 8 presets; surface the limit instead of the
  * camera's opaque fault when the user hits it. */
@@ -66,6 +66,7 @@ function overlayData(device: Device, ctl: CameraControls) {
     id: device.id,
     name: device.name,
     zone: device.zone || ctl.zone || "",
+    zoneLabel: roomLabel(device.zone || ctl.zone),
     ptz: !!ctl.onvif?.ptz,
     imaging: ctl.onvif?.imaging ? { ...(ctl.imaging || {}) } : null,
     irCut: ctl.imaging?.ir_cut ?? null,
@@ -97,22 +98,22 @@ export function openCameraControls(
     data: overlayData(device, ctl),
     actions: {
       gotoPreset: async (_data: any, token: string) => {
-        if (!(await cameraPtzGoto(device.id, token))) oops("Couldn't move the camera");
+        if (!(await cameraPtzGoto(device.id, token))) oops("No se pudo mover la cámara");
       },
 
       savePreset: async (data: any) => {
         const input = document.getElementById(`${device.id}_newPreset`) as HTMLInputElement | null;
         const name = (input?.value || "").trim();
-        if (!name) return oops("Give the view a name first");
-        if (data.presetsFull) return oops(`This camera stores up to ${PRESET_LIMIT} views`);
+        if (!name) return oops("Primero ponle nombre a la vista");
+        if (data.presetsFull) return oops(`Esta cámara guarda hasta ${PRESET_LIMIT} vistas`);
         const saved = await cameraSavePreset(device.id, name);
-        if (!saved) return oops("Couldn't save the view");
+        if (!saved) return oops("No se pudo guardar la vista");
         if (input) input.value = "";
         await refresh(data);
       },
 
       deletePreset: async (data: any, token: string) => {
-        if (!(await cameraDeletePreset(device.id, token))) return oops("Couldn't delete the view");
+        if (!(await cameraDeletePreset(device.id, token))) return oops("No se pudo eliminar la vista");
         await refresh(data);
       },
 
@@ -121,7 +122,7 @@ export function openCameraControls(
       setImaging: async (data: any, field: string, event: Event) => {
         const value = parseInt((event.target as HTMLInputElement).value, 10);
         const result = await cameraSetImaging(device.id, { [field]: value });
-        if (!result) return oops("Couldn't update the image");
+        if (!result) return oops("No se pudo ajustar la imagen");
         updateOverlayData({ ...data, imaging: { ...(result.imaging || data.imaging) } });
         onChanged(device.id, { ...ctl, imaging: result.imaging || ctl.imaging });
       },
@@ -188,7 +189,7 @@ export function openCameraLive(event: any, device: Device) {
     }
     const { default: Hls } = await import("hls.js");
     if (!Hls.isSupported()) {
-      oops("This browser can't play the sound stream");
+      oops("Este navegador no puede reproducir el sonido");
       return;
     }
     // Hug the live edge a little tighter than default (2×2s target segments
@@ -196,7 +197,7 @@ export function openCameraLive(event: any, device: Device) {
     const hls = new Hls({ liveSyncDurationCount: 2, enableWorker: true });
     hls.on(Hls.Events.ERROR, (_evt: unknown, info: any) => {
       if (info?.fatal) {
-        oops("Sound stream dropped — back to the silent view");
+        oops("Se cortó el sonido: la vista sigue sin audio");
         stopLiveAudio();
         const live = getOverlayData();
         if (live?.audio) updateOverlayData({ ...live, audio: false });
@@ -546,10 +547,10 @@ export function openCameraLive(event: any, device: Device) {
     actions: {
       nudge: async (data: any, dx: number, dy: number) => {
         const ok = await cameraPtzMove(data.id, dx * CAM_NUDGE_SPEED, dy * CAM_NUDGE_SPEED, CAM_NUDGE_MS);
-        if (!ok) oops("Couldn't move the camera");
+        if (!ok) oops("No se pudo mover la cámara");
       },
       goto: async (data: any, token: string) => {
-        if (!(await cameraPtzGoto(data.id, token))) oops("Couldn't recall that view");
+        if (!(await cameraPtzGoto(data.id, token))) oops("No se pudo ir a esa vista");
       },
 
       // Sound toggle: flip the blob first (the :if swaps <img> ↔ <video>), then
@@ -562,7 +563,7 @@ export function openCameraLive(event: any, device: Device) {
         }
         updateOverlayData({ ...data, audio: true });
         startLiveAudio().catch(() => {
-          oops("Couldn't start the sound stream");
+          oops("No se pudo iniciar el sonido");
           stopLiveAudio();
           updateOverlayData({ ...getOverlayData(), audio: false });
         });
@@ -739,14 +740,14 @@ export function openCameraLive(event: any, device: Device) {
             ...data,
             audio: false,
             privacy: on,
-            camHealth: on ? "privacy" : device.camHealth || "",
+            camHealth: on ? "Privacidad" : device.camHealth || "",
             camHealthClass: on ? "cam-health--priv" : device.camHealthClass || "",
           });
         };
         paint(next);
         if (!(await cameraSetPrivacy(device.id, next))) {
           paint(!next);
-          oops(next ? "Couldn't enable privacy mode" : "Couldn't resume the camera");
+          oops(next ? "No se pudo activar la privacidad" : "No se pudo reanudar la cámara");
         }
       },
     },
@@ -770,8 +771,8 @@ function dayRange(day: string): { start: number; end: number } {
   return { start, end: start + 86400 };
 }
 
-const timeFmt = new Intl.DateTimeFormat([], { hour: "2-digit", minute: "2-digit" });
-const dayFmt = new Intl.DateTimeFormat([], { month: "short", day: "numeric" });
+const timeFmt = new Intl.DateTimeFormat("es-MX", { hour: "2-digit", minute: "2-digit" });
+const dayFmt = new Intl.DateTimeFormat("es-MX", { month: "short", day: "numeric" });
 
 /** Day-chip label for a local YYYY-MM-DD: "Today" / "Yesterday" / "Jul 4". */
 function dayLabel(day: string): string {
@@ -779,8 +780,8 @@ function dayLabel(day: string): string {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const diff = Math.round((today.getTime() - start.getTime()) / 86_400_000);
-  if (diff === 0) return "Today";
-  if (diff === 1) return "Yesterday";
+  if (diff === 0) return "Hoy";
+  if (diff === 1) return "Ayer";
   return dayFmt.format(start);
 }
 

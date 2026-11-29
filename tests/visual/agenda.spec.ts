@@ -47,7 +47,7 @@ test.describe("agenda", () => {
     let idx = -1;
     for (let i = 0; i < n; i++) if ((await cells.nth(i).getAttribute("class"))!.includes("selected")) idx = i;
     await cells.nth(idx + 1).click();
-    await expect(page.locator("#agenda .agenda-day .section-title")).toHaveText("Tomorrow");
+    await expect(page.locator("#agenda .agenda-day .section-title")).toHaveText("Mañana");
     const tRows = page.locator("#agenda .agenda-day .agenda-row");
     await expect(tRows).toHaveCount(2);
     await expect(tRows.nth(0)).toContainText("Vitaminas");
@@ -56,7 +56,7 @@ test.describe("agenda", () => {
 
     // Upcoming digest exists and skips the selected day.
     await expect(page.locator("#agenda .agenda-upcoming")).toBeVisible();
-    await expect(page.locator("#agenda .agenda-upcoming .upcoming-day", { hasText: "Tomorrow" })).toHaveCount(0);
+    await expect(page.locator("#agenda .agenda-upcoming .upcoming-day", { hasText: "Mañana" })).toHaveCount(0);
     await expect(page.locator("#agenda .agenda-upcoming")).toContainText("Cumple de Ana");
 
     expect(errors, "no uncaught JS errors").toEqual([]);
@@ -69,7 +69,7 @@ test.describe("agenda", () => {
     const before = await title.textContent();
     const [req] = await Promise.all([
       page.waitForRequest((r) => r.url().includes("/api/agenda?from=") && r.method() === "GET"),
-      page.locator("#agenda .month-btn[aria-label='Next month']").click(),
+      page.locator("#agenda .month-btn[aria-label='Mes siguiente']").click(),
     ]);
     expect(req.url()).toMatch(/from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}/);
     await expect(title).not.toHaveText(before!);
@@ -82,16 +82,16 @@ test.describe("agenda", () => {
   test("the create overlay posts the hub body shape for a weekly personal reminder", async ({ page }) => {
     const errors: string[] = [];
     await openAgenda(page, errors);
-    await page.locator("#agenda .agenda-actions .btn-outline", { hasText: "New reminder" }).click();
+    await page.locator("#agenda .agenda-actions .btn-outline", { hasText: "Nuevo recordatorio" }).click();
     await page.waitForSelector("#agenda-item");
-    await expect(page.locator("#agenda-item .oh-title")).toHaveText("New reminder");
+    await expect(page.locator("#agenda-item .oh-title")).toHaveText("Nuevo recordatorio");
     // Save is gated until there's a message.
-    await expect(page.locator("#agenda-item .ag-hint")).toContainText("remind you of");
+    await expect(page.locator("#agenda-item .ag-hint")).toContainText("Escribe qué te debe recordar la casa.");
     await expect(page.locator("#agenda-item .btn-primary")).toHaveClass(/busy/);
 
     await page.fill("#ag_title", "Regar las plantas");
     await page.fill("#ag_time", "19:30");
-    await page.locator("#agenda-item .toggle-button", { hasText: "Weekly" }).click();
+    await page.locator("#agenda-item .toggle-button", { hasText: "Semanal" }).click();
     await expect(page.locator("#agenda-item .ag-days")).toBeVisible();
     // Monday + Friday (today's weekday is pre-selected; clear it by toggling if it's one of those).
     const mon = page.locator("#agenda-item .ag-day").nth(0);
@@ -126,7 +126,7 @@ test.describe("agenda", () => {
     const row = page.locator("#agenda .agenda-day .agenda-row", { hasText: "Dentista" });
     await row.locator(".row-edit").click();
     await page.waitForSelector("#agenda-item");
-    await expect(page.locator("#agenda-item .oh-title")).toHaveText("Edit event");
+    await expect(page.locator("#agenda-item .oh-title")).toHaveText("Editar evento");
     await expect(page.locator("#ag_title")).toHaveValue("Dentista");
     await expect(page.locator("#ag_time")).toHaveValue("09:30");
     await expect(page.locator("#ag_end")).toHaveValue("10:00");
@@ -142,7 +142,7 @@ test.describe("agenda", () => {
     await page.waitForSelector("#agenda .agenda-row");
     const rem = page.locator("#agenda .agenda-day .agenda-row", { hasText: "Sacar la basura" });
     await rem.locator(".row-del").click();
-    await expect(rem.locator(".row-confirm-q")).toHaveText("Delete every occurrence?");
+    await expect(rem.locator(".row-confirm-q")).toHaveText("¿Eliminar todas las repeticiones?");
     const [del] = await Promise.all([
       page.waitForRequest((r) => r.url().includes("/api/agenda/a2") && r.method() === "DELETE"),
       rem.locator(".row-confirm-yes").click(),

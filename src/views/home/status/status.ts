@@ -9,7 +9,7 @@ import { HomeStatusState } from "./status.model";
 
 /** Date only — no clock time (the OS already shows the time; it was redundant here). */
 function dateLabel(d = new Date()): string {
-  return d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+  return d.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
 }
 
 /** Map a WMO weather-interpretation code to an iconoir glyph (the set we ship). Broad
@@ -26,6 +26,25 @@ function weatherIcon(code: number | null): string {
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "iconoir-snow";
   if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return "iconoir-rain";
   return "iconoir-cloud";
+}
+
+/** The same WMO code as a short Spanish conditions label (the hub's own
+ * description is English). "" for a code we don't know — the caller falls back. */
+function weatherText(code: number | null): string {
+  if (code == null) return "";
+  if (code === 0) return "Despejado";
+  if (code === 1) return "Mayormente despejado";
+  if (code === 2) return "Parcialmente nublado";
+  if (code === 3) return "Nublado";
+  if (code === 45 || code === 48) return "Niebla";
+  if (code >= 51 && code <= 57) return "Llovizna";
+  if (code === 65 || code === 67 || code === 82) return "Lluvia fuerte";
+  if (code >= 61 && code <= 67) return "Lluvia";
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "Nieve";
+  if (code === 80 || code === 81) return "Chubascos";
+  if (code === 95) return "Tormenta";
+  if (code === 96 || code === 99) return "Tormenta con granizo";
+  return "";
 }
 
 /** Every light/dimmable that is currently on, with its primary actuator key —
@@ -91,14 +110,14 @@ class HomeStatusClass extends Component<HomeStatusState> {
       conditions: "",
       range: "",
       lightsOn: 0,
-      lightsLabel: "All lights off",
+      lightsLabel: "Todas las luces apagadas",
     };
   }
 
   private applyLights(devices: Device[]) {
     const n = litLights(devices).length;
     this.bind.lightsOn = n;
-    this.bind.lightsLabel = n === 0 ? "All lights off" : n === 1 ? "1 light on" : `${n} lights on`;
+    this.bind.lightsLabel = n === 0 ? "Todas las luces apagadas" : n === 1 ? "1 luz encendida" : `${n} luces encendidas`;
   }
 
   /** One tap on the way out. Fires the same channel-addressed writes the tiles
@@ -114,7 +133,7 @@ class HomeStatusClass extends Component<HomeStatusState> {
     ).length;
     if (failed) {
       showToaster({
-        message: `${failed} light${failed === 1 ? " didn't" : "s didn't"} respond — still on`,
+        message: failed === 1 ? "1 luz no respondió: sigue encendida" : `${failed} luces no respondieron: siguen encendidas`,
         from: "bottom",
         timer: 3000,
       });
@@ -132,8 +151,8 @@ class HomeStatusClass extends Component<HomeStatusState> {
   private applyWeather(w: Weather) {
     this.bind.weatherIcon = weatherIcon(w.code);
     this.bind.temp = `${w.currentTemp}°`;
-    this.bind.conditions = w.description;
-    this.bind.range = `H${w.maxTemp}° L${w.minTemp}°`;
+    this.bind.conditions = weatherText(w.code) || w.description;
+    this.bind.range = `Máx. ${w.maxTemp}° · Mín. ${w.minTemp}°`;
     this.bind.hasWeather = true;
   }
 }

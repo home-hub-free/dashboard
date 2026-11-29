@@ -22,7 +22,7 @@ import { synthesizeSpeech } from "./server-handler";
 export type VoiceLine = { ask: string; reply: string };
 export const VOICE_SCRIPT: VoiceLine[] = [
   {
-    ask: "Aura, enciende la luz del pasillo y sube las persianas.",
+    ask: "Catalina, enciende la luz del pasillo y sube las persianas.",
     reply: "Listo, encendí la luz del pasillo y subí las persianas.",
   },
   {
@@ -49,11 +49,11 @@ export const VOICE_SCRIPT: VoiceLine[] = [
 // "recognises you walking through a doorway". Each pose is one captured sample.
 export type FacePose = { key: string; label: string; hint: string; icon: string };
 export const FACE_POSES: FacePose[] = [
-  { key: "front", label: "Look straight ahead", hint: "Center your face inside the oval.", icon: "iconoir-user" },
-  { key: "left", label: "Turn your head slightly left", hint: "Slowly, keep your face in the oval.", icon: "iconoir-arrow-left" },
-  { key: "right", label: "Now slightly to the right", hint: "Keep your chin level.", icon: "iconoir-arrow-right" },
-  { key: "up", label: "Lift your chin a little", hint: "As if looking at the horizon.", icon: "iconoir-arrow-up" },
-  { key: "closer", label: "Lean in a little closer", hint: "Let your face fill the oval.", icon: "iconoir-frame-alt-empty" },
+  { key: "front", label: "Mira al frente", hint: "Centra tu cara dentro del óvalo.", icon: "iconoir-user" },
+  { key: "left", label: "Voltea un poco a la izquierda", hint: "Despacio, sin salirte del óvalo.", icon: "iconoir-arrow-left" },
+  { key: "right", label: "Ahora un poco a la derecha", hint: "Sin subir ni bajar la barbilla.", icon: "iconoir-arrow-right" },
+  { key: "up", label: "Levanta un poco la barbilla", hint: "Como si vieras a lo lejos.", icon: "iconoir-arrow-up" },
+  { key: "closer", label: "Acércate un poco", hint: "Que tu cara llene el óvalo.", icon: "iconoir-frame-alt-empty" },
 ];
 
 // ── Shared helpers ───────────────────────────────────────────────────────────
@@ -114,7 +114,7 @@ function browserSpeak(text: string): Promise<void> {
       const u = new SpeechSynthesisUtterance(text);
       const es = synth.getVoices().find((v) => /^es(-|_|$)/i.test(v.lang));
       if (es) u.voice = es;
-      u.lang = es?.lang || "es-ES";
+      u.lang = es?.lang || "es-MX";
       u.onend = () => resolve();
       u.onerror = () => resolve();
       synth.cancel();
@@ -357,10 +357,10 @@ export class FaceSession {
           const frac = box.width / (this.video.videoWidth || 1);
           if (frac < 0.22) {
             faceOk = false;
-            coverageHint = "Move a little closer.";
+            coverageHint = "Acércate un poco.";
           } else if (frac > 0.85) {
             faceOk = false;
-            coverageHint = "Move back a little.";
+            coverageHint = "Aléjate un poco.";
           } else {
             faceOk = true;
           }
@@ -370,8 +370,8 @@ export class FaceSession {
       }
     }
     let hint = "";
-    if (!brightnessOk) hint = "Find more light on your face.";
-    else if (this.detector && !faceOk) hint = coverageHint || "I can't see your face clearly — center it in the oval.";
+    if (!brightnessOk) hint = "Busca más luz para tu cara.";
+    else if (this.detector && !faceOk) hint = coverageHint || "No veo bien tu cara. Céntrala en el óvalo.";
     return { faceOk: faceOk && brightnessOk, brightnessOk, hint };
   }
 
@@ -403,7 +403,7 @@ export class FaceSession {
     c.height = h;
     c.getContext("2d")!.drawImage(this.video, 0, 0, w, h);
     return new Promise<Blob>((resolve, reject) =>
-      c.toBlob((b) => (b ? resolve(b) : reject(new Error("capture failed"))), "image/jpeg", 0.92),
+      c.toBlob((b) => (b ? resolve(b) : reject(new Error("No se pudo tomar la foto"))), "image/jpeg", 0.92),
     );
   }
 

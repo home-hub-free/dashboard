@@ -8,7 +8,7 @@
         class="rail-chip rail-tool rail-search"
         :class:active="this.searchOpen"
         :onclick="this.toggleSearch()"
-        title="Search devices by name"
+        title="Buscar dispositivos por nombre"
     >
         <i class="iconoir-search"></i>
     </button>
@@ -16,15 +16,15 @@
         class="rail-chip rail-tool rail-onlyon"
         :class:active="this.onlyOn"
         :onclick="this.toggleOnlyOn()"
-        title="Show only what's on"
+        title="Ver solo lo que está encendido"
     >
-        <i class="iconoir-light-bulb-on"></i><span class="rail-name">On</span>
+        <i class="iconoir-light-bulb-on"></i><span class="rail-name">Encendidos</span>
     </button>
     <button
         class="rail-chip rail-tool rail-fold"
         :class:active="this.allFolded"
         :onclick="this.toggleFoldAll()"
-        title="Fold or unfold every room"
+        title="Contraer o expandir todos los cuartos"
     >
         <i class="iconoir-compress-lines" :if="!this.allFolded"></i>
         <i class="iconoir-expand-lines" :if="this.allFolded"></i>
@@ -45,7 +45,7 @@
 
 <div class="device-filter" :if="this.searchOpen">
     <i class="iconoir-search"></i>
-    <input class="device-filter-input" type="text" placeholder="Device or room name…" :oninput="this.onFilter(event)" />
+    <input class="device-filter-input" type="text" placeholder="Nombre del dispositivo o del cuarto…" :oninput="this.onFilter(event)" />
 </div>
 
 <!-- First load: skeleton plates until the initial resync settles — never flash
@@ -76,16 +76,16 @@
             <i class="zone-caret iconoir-nav-arrow-down"></i>
             <span class="zone-name">${group.label}</span>
             <span class="zone-env" :if="group.envReading">${group.envReading}<span class="acc" :if="group.envAcc">${group.envAcc}</span>${group.envHumidity || ''}</span>
-            <span class="zone-motion" :if="group.envMotion !== null && group.envMotion !== undefined" :class:on="group.envMotion" title="Motion in this room"></span>
+            <span class="zone-motion" :if="group.envMotion !== null && group.envMotion !== undefined" :class:on="group.envMotion" title="Presencia en este cuarto"></span>
             <span class="zone-summary">${group.summary}</span>
         </button>
         <button
             class="zone-off"
             :class:shown="group.lightsOn > 0"
             :onclick="this.onLightsOff(event, group.key)"
-            title="Turn off every light in this room"
+            title="Apagar todas las luces de este cuarto"
         >
-            <i class="iconoir-light-bulb-off"></i> Off
+            <i class="iconoir-light-bulb-off"></i> Apagar
         </button>
     </div>
 
@@ -111,7 +111,7 @@
                      browser drops its connection — nothing keeps pulling frames. -->
                 <div class="cam-placeholder cam-placeholder--privacy" :if="device.privacy">
                     <i class="iconoir-eye-off"></i>
-                    <span>Privacy on — not streaming or recording</span>
+                    <span>Privacidad activada: no se transmite ni se graba</span>
                 </div>
                 <!-- A dead stream must NEVER paint the broken-image glyph: it has its
                      own intrinsic size and blows the tile layout apart. Hide (not
@@ -125,7 +125,7 @@
                 />
                 <div class="cam-placeholder" :if="!device.privacy && !device.streamUrl">
                     <i class="iconoir-video-camera-off"></i>
-                    <span>No signal</span>
+                    <span>Sin señal</span>
                 </div>
                 <!-- Satellite banner: visible "this expands" cue (a camera tile's whole-tile
                      tap already means the lightbox; the satellite's tile body is its audio
@@ -134,7 +134,7 @@
                 <button
                     class="cam-expand"
                     :if="device.deviceCategory !== 'camera'"
-                    title="Fullscreen live view"
+                    title="Ver en vivo en pantalla completa"
                 >
                     <i class="iconoir-expand"></i>
                 </button>
@@ -161,7 +161,7 @@
                     <i
                         class="tile-edit cam-priv iconoir-eye-off"
                         :class="device.privacyClass"
-                        title="Privacy — stop or resume streaming & recording"
+                        title="Privacidad: detener o reanudar la transmisión y la grabación"
                         :onclick="this.onCamPrivacy(event, device)"
                     ></i>
                     <i
@@ -181,17 +181,17 @@
                 :if="device.deviceCategory === 'camera' && (device.ptz || device.imagingCaps)"
                 :onclick="this.stop(event)"
             >
-                <div class="cam-dpad" :if="device.ptz" role="group" aria-label="Pan and tilt">
-                    <button class="cam-nudge" title="Pan left" :onclick="this.onCamNudge(event, device.id, -1, 0)">
+                <div class="cam-dpad" :if="device.ptz" role="group" aria-label="Mover la cámara">
+                    <button class="cam-nudge" title="Girar a la izquierda" :onclick="this.onCamNudge(event, device.id, -1, 0)">
                         <i class="iconoir-nav-arrow-left"></i>
                     </button>
-                    <button class="cam-nudge" title="Tilt up" :onclick="this.onCamNudge(event, device.id, 0, 1)">
+                    <button class="cam-nudge" title="Inclinar hacia arriba" :onclick="this.onCamNudge(event, device.id, 0, 1)">
                         <i class="iconoir-nav-arrow-up"></i>
                     </button>
-                    <button class="cam-nudge" title="Tilt down" :onclick="this.onCamNudge(event, device.id, 0, -1)">
+                    <button class="cam-nudge" title="Inclinar hacia abajo" :onclick="this.onCamNudge(event, device.id, 0, -1)">
                         <i class="iconoir-nav-arrow-down"></i>
                     </button>
-                    <button class="cam-nudge" title="Pan right" :onclick="this.onCamNudge(event, device.id, 1, 0)">
+                    <button class="cam-nudge" title="Girar a la derecha" :onclick="this.onCamNudge(event, device.id, 1, 0)">
                         <i class="iconoir-nav-arrow-right"></i>
                     </button>
                 </div>
@@ -200,12 +200,12 @@
                         class="chip cam-preset"
                         :foreach="preset in device.presets"
                         :key="preset.token"
-                        :title="'Point the camera at “' + preset.name + '”'"
+                        :title="'Apuntar la cámara a “' + preset.name + '”'"
                         :onclick="this.onCamGoto(event, device.id, preset.token)"
                     >
                         <i class="iconoir-bookmark-empty"></i> ${preset.name}
                     </button>
-                    <button class="cam-nudge cam-tune" title="Camera settings — save views, image"
+                    <button class="cam-nudge cam-tune" title="Ajustes de la cámara: vistas guardadas e imagen"
                         :onclick="this.onCamSettings(event, device.id)">
                         <i class="iconoir-settings"></i>
                     </button>
@@ -223,7 +223,7 @@
                     <div class="tile-name">${device.name}</div>
                     <div class="tile-meta">
                         <span class="tile-status" :if="device.status">${device.status}</span>
-                        <span class="tile-lock" :if="device.manual" title="Manual — ignores automations until you switch it back to Auto">
+                        <span class="tile-lock" :if="device.manual" title="Manual: ignora las rutinas hasta que lo regreses a Automático">
                             <i class="iconoir-lock"></i> Manual
                         </span>
                     </div>
@@ -290,7 +290,7 @@
             </div>
             <div :if="sensor.chipKind === 'boolean'" class="chip-reading">
                 <span class="dot" :class:on="sensor.value"></span>
-                ${sensor.value ? 'Detected' : 'Clear'}
+                ${sensor.boolText}
             </div>
             <!-- A custom sensor (soil moisture, tank level…): one reading with the
                  unit the hub forwarded — never the temp/humidity markup. -->
@@ -308,9 +308,9 @@
 
 <div class="empty-state" :if="!this.loading && !this.hasDevices">
     <i class="iconoir-home-simple-door"></i>
-    <span>No devices found. Devices announce themselves — power one on and it appears here.</span>
+    <span>No hay dispositivos. Se anuncian solos: enciende uno y aparece aquí.</span>
 </div>
 <div class="empty-state empty-nomatch" :if="!this.loading && this.hasDevices && !this.groups.length">
     <i class="iconoir-search"></i>
-    <span>Nothing matches that name. Try the room tabs above.</span>
+    <span>Nada coincide con ese nombre. Prueba con los cuartos de arriba.</span>
 </div>

@@ -105,29 +105,41 @@ export function channelSchema(category: string | undefined): ChannelSpec[] | nul
         // "no battery plugged" — decorateDevice drops the readout entirely then.
         { key: "battery", role: "sensor", kind: "number", unit: "%", writable: false },
       ];
+    // 3D printer node (printer-node on a Pi). Read-only glance channels off its
+    // value blob; every action (print, pause, cancel, files) lives in the printer
+    // sheet (printer.service.ts), which talks to the hub's /printer/:id routes.
+    case "printer":
+      return [
+        { key: "progress", role: "sensor", kind: "number", unit: "%", writable: false },
+        { key: "nozzle", role: "sensor", kind: "number", unit: "C", writable: false },
+        { key: "bed", role: "sensor", kind: "number", unit: "C", writable: false },
+      ];
     default:
       return null;
   }
 }
 
 const LABELS: { [key: string]: string } = {
-  power: "Power",
-  brightness: "Brightness",
-  position: "Position",
-  fan: "Fan",
-  water: "Water",
-  target: "Target",
-  "room-temp": "Room",
-  "unit-temp": "Out air", // the probe sits at the unit's outlet — supply air, NOT outdoor temp
-  volume: "Volume",
-  mic: "Mic",
-  flip: "Flip",
-  eco: "Eco",
-  noise: "Sleep sounds",
-  battery: "Battery",
-  presence: "Presence",
-  relay: "Relay",
-  value: "Value",
+  power: "Encendido",
+  brightness: "Brillo",
+  position: "Apertura",
+  fan: "Ventilador",
+  water: "Bomba de agua",
+  target: "Temperatura deseada",
+  "room-temp": "Cuarto",
+  "unit-temp": "Aire de salida", // the probe sits at the unit's outlet — supply air, NOT outdoor temp
+  volume: "Volumen",
+  mic: "Micrófono",
+  flip: "Girar cámara",
+  eco: "Modo eco",
+  noise: "Sonidos para dormir",
+  battery: "Batería",
+  presence: "Presencia",
+  relay: "Relevador",
+  value: "Estado",
+  progress: "Avance",
+  nozzle: "Boquilla",
+  bed: "Cama",
 };
 
 /** Display labels for the firmware's fixed v1 layer roster (devices/voice-satellite/
@@ -135,12 +147,22 @@ const LABELS: { [key: string]: string } = {
  * (a future v2 pack layer) falls back to a title-cased raw id in buildNoiseRows
  * rather than disappearing from the sheet. */
 export const NOISE_LAYER_LABELS: Record<string, string> = {
-  white: "White",
-  pink: "Pink",
-  brown: "Brown",
-  rain: "Rain",
-  fan: "Fan",
-  ocean: "Ocean",
+  white: "Ruido blanco",
+  pink: "Ruido rosa",
+  brown: "Ruido café",
+  rain: "Lluvia",
+  fan: "Ventilador",
+  ocean: "Mar",
+  "rain-drizzle": "Llovizna",
+  "rain-heavy": "Lluvia fuerte",
+  "ocean-calm": "Mar en calma",
+  "ocean-surf": "Olas",
+  wind: "Viento",
+  crickets: "Grillos",
+  stream: "Arroyo",
+  thunder: "Truenos",
+  seagulls: "Gaviotas",
+  birds: "Pájaros",
 };
 
 const ICONS: { [key: string]: string } = {
@@ -160,6 +182,9 @@ const ICONS: { [key: string]: string } = {
   presence: "iconoir-running",
   relay: "iconoir-switch-on",
   value: "iconoir-circle",
+  progress: "iconoir-percentage",
+  nozzle: "iconoir-fire-flame",
+  bed: "iconoir-square",
 };
 
 function toBoolean(v: any): boolean {
@@ -281,7 +306,7 @@ function readChannelValue(category: string | undefined, spec: ChannelSpec, value
 
 /** Format a channel value for display (units, rounding). */
 function formatValue(spec: ChannelSpec, value: boolean | number): string {
-  if (spec.kind === "boolean") return value ? "On" : "Off";
+  if (spec.kind === "boolean") return value ? "Encendido" : "Apagado";
   const n = value as number;
   if (spec.unit === "C") return `${n.toFixed(1)}°`;
   if (spec.unit === "%") return `${Math.round(n)}%`;

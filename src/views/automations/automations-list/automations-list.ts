@@ -18,10 +18,13 @@ import {
   setComparison, setDevice, setDow, setGuardType, setSensor, setSensorBool, setTimeOp, setTriggerMode,
   setValueToCheck, stageArm, filterTargets,
 } from "./create-automation";
-import { AutomationsListTabService, AutomationsListTabServiceClass } from "./automations-list.service";
+import { AutomationsListTabService, AutomationsListTabServiceClass, channelName, sensorPlace } from "./automations-list.service";
 import { Device } from "../../home/devices/devices.model";
 import { Sensor } from "../../home/sensors/sensors.model";
 import { AutomationsListTabState, EffectsGroup } from "./automations-list.model";
+
+/** Group heading for rules whose target device has no room (COPY.md glossary). */
+const NO_ROOM = 'Sin cuarto';
 
 class AutomationsListClass extends Component<AutomationsListTabState> {
   automationsListTabService: AutomationsListTabServiceClass;
@@ -98,17 +101,17 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
     this.effects.forEach((effect: Effect) => {
       const targetId = effect.arms[0]?.set.nodeId ?? 'unknown';
       const device = devices.find((d: Device) => d.id === targetId);
-      const zone = (device?.zone || '').trim() || 'Unassigned';
+      const zone = (device?.zone || '').trim() || NO_ROOM;
       if (f) {
         const plain = (effect.sentence || '').replace(/<[^>]+>/g, '').toLowerCase();
         if (!plain.includes(f) && !zone.toLowerCase().includes(f) && !(device?.name || '').toLowerCase().includes(f)) return;
       }
-      if (!groups[zone]) groups[zone] = { effects: [], name: zone, icon: 'iconoir-home-simple-door' };
+      if (!groups[zone]) groups[zone] = { effects: [], name: zone ? zone.charAt(0).toUpperCase() + zone.slice(1) : zone, icon: 'iconoir-home-simple-door' };
       groups[zone].effects.push(effect);
     });
     const order = (z: string) => {
       const i = zoneOrder.indexOf(z);
-      return z === 'Unassigned' ? 1e9 : i === -1 ? 1e6 : i;
+      return z === NO_ROOM ? 1e9 : i === -1 ? 1e6 : i;
     };
     this.bind.total = this.effects.length;
     this.bind.groups = Object.keys(groups).sort((a, b) => order(a) - order(b) || a.localeCompare(b)).map((z) => groups[z]);
@@ -131,14 +134,14 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
     const next = effect.enabled === false; // currently off → turn on, and vice-versa
     setEffectEnabled(effect.id, next)
       .then(() => {
-        showToaster({ from: 'bottom', message: next ? 'Automation on' : 'Automation off', timer: 1600 });
+        showToaster({ from: 'bottom', message: next ? 'Rutina activada' : 'Rutina desactivada', timer: 1600 });
         return this.reloadEffects().catch((err) => {
-          showToaster({ from: 'bottom', message: "Updated, but the list didn't refresh — pull to reload", timer: 3000 });
+          showToaster({ from: 'bottom', message: 'Se actualizó, pero la lista no se refrescó. Recarga la página.', timer: 3000 });
           console.warn('automations-list: post-toggle refresh failed', err);
         });
       })
       .catch((err) => {
-        showToaster({ from: 'bottom', message: "Couldn't update the automation", timer: 2500 });
+        showToaster({ from: 'bottom', message: 'No se pudo actualizar la rutina', timer: 2500 });
         console.warn('automations-list: toggle failed', err);
       });
   }
@@ -159,14 +162,14 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
     if (effect.id == null) return;
     deleteEffect(effect.id)
       .then(() => {
-        showToaster({ from: 'bottom', message: 'Automation deleted', timer: 1800 });
+        showToaster({ from: 'bottom', message: 'Rutina eliminada', timer: 1800 });
         return this.reloadEffects().catch((err) => {
-          showToaster({ from: 'bottom', message: "Deleted, but the list didn't refresh — pull to reload", timer: 3000 });
+          showToaster({ from: 'bottom', message: 'Se eliminó, pero la lista no se refrescó. Recarga la página.', timer: 3000 });
           console.warn('automations-list: post-delete refresh failed', err);
         });
       })
       .catch((err) => {
-        showToaster({ from: 'bottom', message: "Couldn't delete the automation", timer: 2500 });
+        showToaster({ from: 'bottom', message: 'No se pudo eliminar la rutina', timer: 2500 });
         console.warn('automations-list: delete failed', err);
       });
   }
@@ -182,7 +185,7 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
     if (effect.id == null || !effect.editable) return;
     const edit = buildEditState(effect, store.get('devices') || [], store.get('sensors') || []);
     if (!edit) {
-      showToaster({ from: 'bottom', message: "Can't edit this rule", timer: 2000 });
+      showToaster({ from: 'bottom', message: 'Esta rutina no se puede editar', timer: 2000 });
       return;
     }
     const rect = getGlobalPosition(event.target as HTMLElement);
@@ -218,14 +221,14 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
     updateEffect(e.id, buildEditedEffect(e))
       .then(() => {
         closeOverlay();
-        showToaster({ from: 'bottom', message: 'Automation updated', timer: 2000 });
+        showToaster({ from: 'bottom', message: 'Rutina actualizada', timer: 2000 });
         return this.reloadEffects().catch((err) => {
-          showToaster({ from: 'bottom', message: "Updated, but the list didn't refresh — pull to reload", timer: 3000 });
+          showToaster({ from: 'bottom', message: 'Se actualizó, pero la lista no se refrescó. Recarga la página.', timer: 3000 });
           console.warn('automations-list: post-edit refresh failed', err);
         });
       })
       .catch((err) => {
-        showToaster({ from: 'bottom', message: "Couldn't update the automation", timer: 2500 });
+        showToaster({ from: 'bottom', message: 'No se pudo actualizar la rutina', timer: 2500 });
         console.warn('automations-list: edit failed', err);
       });
   }
@@ -265,7 +268,7 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
     // that already exists) instantly, with zero round-trip — the server 409 below stays as the
     // belt for state the client's local store hasn't caught up with yet.
     if (findDuplicateEffect(built, store.get('effects'))) {
-      showToaster({ from: 'bottom', message: 'That automation already exists', timer: 2500 });
+      showToaster({ from: 'bottom', message: 'Esa rutina ya existe', timer: 2500 });
       return; // no POST; the modal stays open, `saving` was never set
     }
     state.saving = true;
@@ -276,9 +279,9 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
     saveEffect(built)
       .then(() => {
         closeOverlay();
-        showToaster({ from: 'bottom', message: 'Saved automation', timer: 2000 });
+        showToaster({ from: 'bottom', message: 'Rutina guardada', timer: 2000 });
         return this.reloadEffects().catch((err) => {
-          showToaster({ from: 'bottom', message: "Saved, but the list didn't refresh — pull to reload", timer: 3000 });
+          showToaster({ from: 'bottom', message: 'Se guardó, pero la lista no se refrescó. Recarga la página.', timer: 3000 });
           console.warn('automations-list: post-save refresh failed', err);
         });
       })
@@ -287,9 +290,9 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
         if (err instanceof DuplicateEffectError) {
           // Belt case: the client pre-check above missed it (stale local `effects`) but the
           // server's own D2 guard still caught it — same message, modal stays open either way.
-          showToaster({ from: 'bottom', message: 'That automation already exists', timer: 2500 });
+          showToaster({ from: 'bottom', message: 'Esa rutina ya existe', timer: 2500 });
         } else {
-          showToaster({ from: 'bottom', message: "Couldn't save the automation", timer: 2500 });
+          showToaster({ from: 'bottom', message: 'No se pudo guardar la rutina', timer: 2500 });
         }
         console.warn('automations-list: saveCreateEffect failed', err);
       });
@@ -361,10 +364,7 @@ function isSimpleEditable(effect: Effect): boolean {
 
 /** Human label for a cooler's actuator sub-channel (shown fixed in the edit header). */
 function coolerChannelLabel(channel: string): string {
-  if (channel === 'fan') return 'Fan';
-  if (channel === 'water') return 'Water pump';
-  if (channel === 'target') return 'Target temperature';
-  return channel;
+  return channelName(channel) || channel;
 }
 
 /** Project a simple single-arm Effect into the focused edit overlay's working state. Returns null
@@ -400,7 +400,7 @@ function buildEditState(effect: Effect, devices: Device[], sensors: Sensor[]): E
   const cond = arm.when[0] as Extract<ArmCondition, { kind: 'sensor' }>;
   base.sensor = sensor;
   base.sensorChannel = trigger.channel;
-  base.sensorName = sensor?.name ?? 'the sensor';
+  base.sensorName = sensor ? sensorPlace(sensor) : 'el sensor';
   if (typeof cond.value === 'boolean') {
     base.triggerKind = 'sensorBool';
     base.sensorState = cond.value;

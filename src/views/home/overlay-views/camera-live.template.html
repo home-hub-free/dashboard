@@ -13,7 +13,7 @@
          connection; the placeholder says why the view is dark. -->
     <div class="cam-live-placeholder" :if="this.data.mode === 'live' && this.data.privacy">
         <i class="iconoir-eye-off"></i>
-        <span>Privacy on — not streaming or recording</span>
+        <span>Privacidad activada: no se transmite ni se graba</span>
     </div>
     <!-- `is-framed` flips on the first MJPEG frame (plain-JS class, the img-dead
          trick, so bindrjs re-renders can't wipe it) — the sibling "Connecting…"
@@ -29,7 +29,7 @@
     />
     <div class="cam-live-placeholder cam-live-connecting" :if="this.data.mode === 'live' && !this.data.privacy && !this.data.audio && this.data.streamUrl">
         <span class="loading-dots"><i></i><i></i><i></i></span>
-        <span>Connecting…</span>
+        <span>Conectando…</span>
     </div>
     <!-- Sound-on live view: the recorder's HLS tee of the MAIN stream (mic audio,
          in sync, a few seconds behind the MJPEG relay). src is attached
@@ -42,7 +42,7 @@
     ></video>
     <div class="cam-live-placeholder" :if="this.data.mode === 'live' && !this.data.privacy && !this.data.streamUrl">
         <i class="iconoir-video-camera-off"></i>
-        <span>No signal</span>
+        <span>Sin señal</span>
     </div>
 
     <!-- ── PLAYBACK surface ─────────────────────────────────────────────── -->
@@ -62,9 +62,9 @@
     ></video>
     <div class="cam-live-placeholder" :if="this.data.mode === 'rec' && !this.data.activeClip">
         <i class="iconoir-clock-rotate-right"></i>
-        <span :if="this.data.recLoading">Loading recordings…</span>
-        <span :if="!this.data.recLoading && this.data.recEmpty">No recordings yet for this camera.</span>
-        <span :if="!this.data.recLoading && !this.data.recEmpty">Pick a moment on the timeline.</span>
+        <span :if="this.data.recLoading">Cargando grabaciones…</span>
+        <span :if="!this.data.recLoading && this.data.recEmpty">Esta cámara todavía no tiene grabaciones.</span>
+        <span :if="!this.data.recLoading && !this.data.recEmpty">Elige un momento en la línea de tiempo.</span>
     </div>
 
     <div class="cam-live-top">
@@ -75,36 +75,36 @@
         </span>
         <span class="cam-health cam-health--rec" :if="this.data.mode === 'rec'">
             <span class="cam-health-dot"></span>
-            <span>playback</span>
+            <span>Grabaciones</span>
         </span>
         <!-- Privacy switch — stop/resume streaming + recording + perception. -->
-        <button class="cam-live-rec cam-live-priv" aria-label="Privacy mode"
+        <button class="cam-live-rec cam-live-priv" aria-label="Privacidad"
             :if="this.data.mode === 'live'"
             :class="this.data.privacy ? 'cam-priv--on' : 'cam-priv--off'"
-            title="Privacy — stop or resume streaming & recording"
+            title="Privacidad: detener o reanudar la transmisión y la grabación"
             :onclick="this.actions.privacy(this.data)">
             <i class="iconoir-eye-off"></i>
         </button>
         <!-- Sound — swaps the silent MJPEG relay for the main stream's HLS tee
              (same cams that record: an RTSP main carries the mic). -->
         <button class="cam-live-rec cam-live-audio" :if="this.data.records && this.data.mode === 'live' && !this.data.privacy"
-            aria-label="Sound" :class="this.data.audio ? 'cam-audio--on' : 'cam-audio--off'"
-            title="Sound — switch to the audio stream (runs a few seconds behind)"
+            aria-label="Sonido" :class="this.data.audio ? 'cam-audio--on' : 'cam-audio--off'"
+            title="Sonido: cambia a la transmisión con audio (va unos segundos atrás)"
             :onclick="this.actions.audio(this.data)">
             <i class="iconoir-sound-high" :if="this.data.audio"></i>
             <i class="iconoir-sound-off" :if="!this.data.audio"></i>
         </button>
         <!-- Recordings review — IP cams (RTSP main) only; face-ID cams have no footage. -->
-        <button class="cam-live-rec" :if="this.data.records && this.data.mode === 'live'" aria-label="Watch recordings"
-            title="Watch recordings" :onclick="this.actions.recordings(this.data)">
+        <button class="cam-live-rec" :if="this.data.records && this.data.mode === 'live'" aria-label="Ver grabaciones"
+            title="Ver grabaciones" :onclick="this.actions.recordings(this.data)">
             <i class="iconoir-clock-rotate-right"></i>
         </button>
-        <button class="cam-live-rec cam-live-back" :if="this.data.mode === 'rec'" aria-label="Back to live view"
-            title="Back to live view" :onclick="this.actions.backToLive(this.data)">
+        <button class="cam-live-rec cam-live-back" :if="this.data.mode === 'rec'" aria-label="Volver a la vista en vivo"
+            title="Volver a la vista en vivo" :onclick="this.actions.backToLive(this.data)">
             <i class="iconoir-video-camera"></i>
         </button>
         <!-- NB: this iconoir version has no `xmark` — `cancel` is the ✕ glyph. -->
-        <button class="cam-live-close" aria-label="Close live view" :onmouseup="this.closeOverlay()">
+        <button class="cam-live-close" aria-label="Cerrar la vista en vivo" :onmouseup="this.closeOverlay()">
             <i class="iconoir-cancel"></i>
         </button>
     </div>
@@ -115,18 +115,18 @@
             <i class="iconoir-group"></i><span>${this.data.who}</span>
         </div>
         <div class="cam-live-ctrl" :if="this.data.mode === 'live' && this.data.ptz">
-            <div class="cam-dpad" role="group" aria-label="Pan and tilt">
-                <button class="cam-nudge" title="Pan left" :onclick="this.actions.nudge(this.data, -1, 0)"><i class="iconoir-nav-arrow-left"></i></button>
-                <button class="cam-nudge" title="Tilt up" :onclick="this.actions.nudge(this.data, 0, 1)"><i class="iconoir-nav-arrow-up"></i></button>
-                <button class="cam-nudge" title="Tilt down" :onclick="this.actions.nudge(this.data, 0, -1)"><i class="iconoir-nav-arrow-down"></i></button>
-                <button class="cam-nudge" title="Pan right" :onclick="this.actions.nudge(this.data, 1, 0)"><i class="iconoir-nav-arrow-right"></i></button>
+            <div class="cam-dpad" role="group" aria-label="Mover la cámara">
+                <button class="cam-nudge" title="Girar a la izquierda" :onclick="this.actions.nudge(this.data, -1, 0)"><i class="iconoir-nav-arrow-left"></i></button>
+                <button class="cam-nudge" title="Inclinar hacia arriba" :onclick="this.actions.nudge(this.data, 0, 1)"><i class="iconoir-nav-arrow-up"></i></button>
+                <button class="cam-nudge" title="Inclinar hacia abajo" :onclick="this.actions.nudge(this.data, 0, -1)"><i class="iconoir-nav-arrow-down"></i></button>
+                <button class="cam-nudge" title="Girar a la derecha" :onclick="this.actions.nudge(this.data, 1, 0)"><i class="iconoir-nav-arrow-right"></i></button>
             </div>
             <div class="cam-views">
                 <button
                     class="chip cam-preset"
                     :foreach="preset in this.data.presets"
                     :key="preset.token"
-                    :title="'Point the camera at “' + preset.name + '”'"
+                    :title="'Apuntar la cámara a “' + preset.name + '”'"
                     :onclick="this.actions.goto(this.data, preset.token)"
                 >
                     <i class="iconoir-bookmark-empty"></i> ${preset.name}
@@ -151,11 +151,11 @@
                 <!-- Zoom the timeline window: 24 h → 6 h → 2 h → 30 min. State is
                      imperative (closure in camera-ctl.service) so zooming never
                      re-renders — and never restarts — the playing video. -->
-                <div class="cam-tl-zoom" role="group" aria-label="Timeline zoom">
-                    <button class="cam-tl-zoom-out" title="Zoom out" aria-label="Zoom out" disabled
+                <div class="cam-tl-zoom" role="group" aria-label="Zoom de la línea de tiempo">
+                    <button class="cam-tl-zoom-out" title="Alejar" aria-label="Alejar" disabled
                         :onclick="this.actions.zoomOut()"><i class="iconoir-minus"></i></button>
                     <span class="cam-tl-zoom-label">24 h</span>
-                    <button class="cam-tl-zoom-in" title="Zoom in" aria-label="Zoom in"
+                    <button class="cam-tl-zoom-in" title="Acercar" aria-label="Acercar"
                         :onclick="this.actions.zoomIn()"><i class="iconoir-plus"></i></button>
                 </div>
             </div>
@@ -167,7 +167,7 @@
                  video (written imperatively — see camera-ctl.service NB). -->
             <div class="cam-tl-scroll" data-zoom="1" :onscroll="this.actions.tlScrolled()">
                 <div class="cam-tl-track">
-                    <div class="cam-tl" role="slider" aria-label="Recording timeline"
+                    <div class="cam-tl" role="slider" aria-label="Línea de tiempo de las grabaciones"
                         :onclick="this.actions.seekTimeline(this.data)"
                         :onwheel="this.actions.zoomWheel()"
                         :onpointerdown="this.actions.tlHover(this.data)"

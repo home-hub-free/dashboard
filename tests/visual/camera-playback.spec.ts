@@ -129,7 +129,7 @@ test.describe("camera playback", () => {
     const errors = await openLightbox(page);
     const live = page.locator(".cam-live");
 
-    await live.locator("button[title='Watch recordings']").click();
+    await live.locator("button[title='Ver grabaciones']").click();
     // Geometry below depends on the settled playback layout (the bottom bar
     // reflows row→column when cam-live--rec lands) — wait for the class.
     await expect(live).toHaveClass(/cam-live--rec/);
@@ -139,14 +139,14 @@ test.describe("camera playback", () => {
     await expect(video).toBeVisible();
     await expect(video).toHaveAttribute("src", /clip\/12\?token=tok12/);
     await expect(live.locator("img.cam-live-view")).toHaveCount(0);
-    await expect(live.locator(".cam-health--rec")).toContainText("playback");
+    await expect(live.locator(".cam-health--rec")).toContainText("Grabaciones");
 
     // Day chips: newest first, active; timeline has 2 spans (latest active) + 1 dot.
     const chips = live.locator(".cam-rec-day");
     await expect(chips).toHaveCount(2);
-    await expect(chips.nth(0)).toContainText("Today");
+    await expect(chips.nth(0)).toContainText("Hoy");
     await expect(chips.nth(0)).toHaveClass(/active/);
-    await expect(chips.nth(1)).toContainText("Yesterday");
+    await expect(chips.nth(1)).toContainText("Ayer");
     await expect(live.locator(".cam-tl-seg")).toHaveCount(2);
     await expect(live.locator(".cam-tl-seg.active")).toHaveCount(1);
     await expect(live.locator(".cam-tl-mark")).toHaveCount(1);
@@ -167,7 +167,7 @@ test.describe("camera playback", () => {
   test("timeline tap jumps to that clip; day switch reloads; back to live restores the stream", async ({ page }) => {
     const errors = await openLightbox(page);
     const live = page.locator(".cam-live");
-    await live.locator("button[title='Watch recordings']").click();
+    await live.locator("button[title='Ver grabaciones']").click();
     // Geometry below depends on the settled playback layout (the bottom bar
     // reflows row→column when cam-live--rec lands) — wait for the class.
     await expect(live).toHaveClass(/cam-live--rec/);
@@ -183,15 +183,15 @@ test.describe("camera playback", () => {
     // Yesterday reloads that day's segments (different ids), nothing auto-plays.
     const [req] = await Promise.all([
       page.waitForRequest((r: any) => r.url().includes("/recordings/mc200-entrance/segments")),
-      live.locator(".cam-rec-day", { hasText: "Yesterday" }).click(),
+      live.locator(".cam-rec-day", { hasText: "Ayer" }).click(),
     ]);
     expect(req.url()).toContain(`start=${dayStartEpoch(localDay(1))}`);
     await expect(live.locator(".cam-rec-video")).toHaveCount(0);
-    await expect(live.locator(".cam-live-placeholder")).toContainText("Pick a moment");
+    await expect(live.locator(".cam-live-placeholder")).toContainText("Elige un momento");
     await expect(live.locator(".cam-tl-seg")).toHaveCount(2);
 
     // Back to live: stream <img> returns, playback chrome goes away.
-    await live.locator("button[title='Back to live view']").click();
+    await live.locator("button[title='Volver a la vista en vivo']").click();
     await expect(live.locator("img.cam-live-view")).toHaveCount(1);
     await expect(live.locator(".cam-rec-bar")).toHaveCount(0);
 
@@ -201,7 +201,7 @@ test.describe("camera playback", () => {
   test("timeline zoom: window narrows around the playhead, ruler densifies, pan + tap seeks precisely", async ({ page }) => {
     const errors = await openLightbox(page);
     const live = page.locator(".cam-live");
-    await live.locator("button[title='Watch recordings']").click();
+    await live.locator("button[title='Ver grabaciones']").click();
     // Geometry below depends on the settled playback layout (the bottom bar
     // reflows row→column when cam-live--rec lands) — wait for the class.
     await expect(live).toHaveClass(/cam-live--rec/);
@@ -252,7 +252,7 @@ test.describe("camera playback", () => {
   test("moment chips jump straight to a person's appearance", async ({ page }) => {
     const errors = await openLightbox(page);
     const live = page.locator(".cam-live");
-    await live.locator("button[title='Watch recordings']").click();
+    await live.locator("button[title='Ver grabaciones']").click();
     // Geometry below depends on the settled playback layout (the bottom bar
     // reflows row→column when cam-live--rec lands) — wait for the class.
     await expect(live).toHaveClass(/cam-live--rec/);
@@ -274,7 +274,7 @@ test.describe("camera playback", () => {
   test("hovering the timeline shows the hh:mm bubble; it hides on leave", async ({ page }) => {
     const errors = await openLightbox(page);
     const live = page.locator(".cam-live");
-    await live.locator("button[title='Watch recordings']").click();
+    await live.locator("button[title='Ver grabaciones']").click();
     // Geometry below depends on the settled playback layout (the bottom bar
     // reflows row→column when cam-live--rec lands) — wait for the class.
     await expect(live).toHaveClass(/cam-live--rec/);
@@ -296,7 +296,7 @@ test.describe("camera playback", () => {
   test("hovering a recorded stretch shows a preview frame; gaps stay time-only", async ({ page }) => {
     const errors = await openLightbox(page);
     const live = page.locator(".cam-live");
-    await live.locator("button[title='Watch recordings']").click();
+    await live.locator("button[title='Ver grabaciones']").click();
     // Geometry below depends on the settled playback layout (the bottom bar
     // reflows row→column when cam-live--rec lands) — wait for the class.
     await expect(live).toHaveClass(/cam-live--rec/);
@@ -329,7 +329,7 @@ test.describe("camera playback", () => {
     });
     const errors = await openLightbox(page);
     const live = page.locator(".cam-live");
-    await live.locator("button[title='Watch recordings']").click();
+    await live.locator("button[title='Ver grabaciones']").click();
     // Geometry below depends on the settled playback layout (the bottom bar
     // reflows row→column when cam-live--rec lands) — wait for the class.
     await expect(live).toHaveClass(/cam-live--rec/);
@@ -362,7 +362,7 @@ test.describe("camera playback", () => {
     });
     const errors = await openLightbox(page);
     const live = page.locator(".cam-live");
-    await live.locator("button[title='Watch recordings']").click();
+    await live.locator("button[title='Ver grabaciones']").click();
     // Geometry below depends on the settled playback layout (the bottom bar
     // reflows row→column when cam-live--rec lands) — wait for the class.
     await expect(live).toHaveClass(/cam-live--rec/);
@@ -404,7 +404,7 @@ test.describe("camera playback", () => {
   test("filmstrip spans the visible window; a cell tap jumps there; zoom re-windows it", async ({ page }) => {
     const errors = await openLightbox(page);
     const live = page.locator(".cam-live");
-    await live.locator("button[title='Watch recordings']").click();
+    await live.locator("button[title='Ver grabaciones']").click();
     // Geometry below depends on the settled playback layout (the bottom bar
     // reflows row→column when cam-live--rec lands) — wait for the class.
     await expect(live).toHaveClass(/cam-live--rec/);
@@ -440,7 +440,7 @@ test.describe("camera playback", () => {
     });
     const errors = await openLightbox(page);
     const live = page.locator(".cam-live");
-    await live.locator("button[title='Watch recordings']").click();
+    await live.locator("button[title='Ver grabaciones']").click();
     // Geometry below depends on the settled playback layout (the bottom bar
     // reflows row→column when cam-live--rec lands) — wait for the class.
     await expect(live).toHaveClass(/cam-live--rec/);
@@ -490,7 +490,7 @@ test.describe("camera playback", () => {
     // Entering playback tears the sound view down too (no leaked player).
     await btn.click();
     await expect(live.locator("video.cam-live-hls")).toHaveCount(1);
-    await live.locator("button[title='Watch recordings']").click();
+    await live.locator("button[title='Ver grabaciones']").click();
     // Geometry below depends on the settled playback layout (the bottom bar
     // reflows row→column when cam-live--rec lands) — wait for the class.
     await expect(live).toHaveClass(/cam-live--rec/);

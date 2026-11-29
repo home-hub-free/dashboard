@@ -26,7 +26,7 @@ export const NavBarItems: IMenuItem[] = [
     // so the most common action (a light toggle) is one tap away.
     id: "home",
     icon: "home-simple-door",
-    name: "Home",
+    name: "Inicio",
     expanded: true,
     activeTabIndex: -1,
     tabs: [],
@@ -34,7 +34,7 @@ export const NavBarItems: IMenuItem[] = [
   {
     id: "automations",
     icon: "timer",
-    name: "Automations",
+    name: "Rutinas",
     expanded: false,
     activeTabIndex: -1,
     tabs: [],
@@ -51,7 +51,7 @@ export const NavBarItems: IMenuItem[] = [
   {
     id: "assistant",
     icon: "sound-high",
-    name: "Assistant",
+    name: "Catalina",
     expanded: false,
     activeTabIndex: -1,
     tabs: [],
@@ -60,7 +60,7 @@ export const NavBarItems: IMenuItem[] = [
     // Account + household administration (relocated out of Assistant).
     id: "settings",
     icon: "settings",
-    name: "Settings",
+    name: "Ajustes",
     expanded: false,
     activeTabIndex: -1,
     tabs: [],

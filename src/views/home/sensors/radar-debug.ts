@@ -76,16 +76,16 @@ async function tick(s: Session) {
     const frame = await serverHandler.fetchSensorBins(s.id);
     if (s.stopped) return;
     if (frame.starting || (frame.debug && frame.age_ms < 0)) {
-      drawStatus(canvas, "Entering radar engineering mode…");
+      drawStatus(canvas, "Abriendo el diagnóstico del radar…");
     } else if (!frame.debug) {
       // Window expired (or the device rebooted) — force a re-arm next tick.
       s.lastArmAt = 0;
-      drawStatus(canvas, "Radar debug window closed — re-arming…");
+      drawStatus(canvas, "Se cerró el diagnóstico del radar. Abriendo otra vez…");
     } else {
       drawBins(canvas, frame);
     }
   } catch {
-    if (!s.stopped) drawStatus(canvas, "Device not answering…");
+    if (!s.stopped) drawStatus(canvas, "El sensor no responde…");
   }
 
   if (!s.stopped) s.timer = setTimeout(() => void tick(s), POLL_MS);
@@ -227,7 +227,7 @@ function drawBins(canvas: HTMLCanvasElement, frame: SensorBins) {
   ctx.arc(padL + 4, padT / 2, 4, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = colText;
-  const dist = frame.dist_mm > 0 ? ` · target ${(frame.dist_mm / 1000).toFixed(1)} m` : "";
-  const age = frame.age_ms >= 0 ? ` · ${(frame.age_ms / 1000).toFixed(1)}s ago` : "";
-  ctx.fillText(`${present ? "presence" : "clear"}${dist}${age}`, padL + 14, padT / 2);
+  const dist = frame.dist_mm > 0 ? ` · a ${(frame.dist_mm / 1000).toFixed(1)} m` : "";
+  const age = frame.age_ms >= 0 ? ` · hace ${(frame.age_ms / 1000).toFixed(1)} s` : "";
+  ctx.fillText(`${present ? "hay alguien" : "vacío"}${dist}${age}`, padL + 14, padT / 2);
 }

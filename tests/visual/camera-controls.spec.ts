@@ -27,7 +27,7 @@ test.describe("camera controls", () => {
     // first occupancy poll — wait for the section, then expand it.
     const camsHead = page.locator(".zsec-cameras .zone-head");
     await expect(camsHead).toBeVisible({ timeout: 15_000 });
-    await expect(camsHead).toContainText("2 cameras", { timeout: 15_000 });
+    await expect(camsHead).toContainText("2 cámaras", { timeout: 15_000 });
     await camsHead.click();
     return errors;
   }
@@ -53,7 +53,7 @@ test.describe("camera controls", () => {
 
     const [moveReq] = await Promise.all([
       page.waitForRequest((r) => r.url().includes("/api/camera/mc200-entrance/ptz/move") && r.method() === "POST"),
-      mc200.locator(".cam-nudge[title='Pan right']").click(),
+      mc200.locator(".cam-nudge[title='Girar a la derecha']").click(),
     ]);
     const move = moveReq.postDataJSON();
     expect(move.vx).toBeGreaterThan(0);

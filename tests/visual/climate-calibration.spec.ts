@@ -69,17 +69,17 @@ test.describe("climate calibration ±", () => {
     await page.locator("#chip-sen-th1").click();
 
     const sheet = page.locator(".edit-container .climate-cal-setting");
-    await expect(sheet.locator(".cal-state")).toContainText("1 of 3 cycles done, waiting for the board to settle");
-    await expect(sheet.locator(".cal-acc")).toHaveText("±0.3 °C · 5.8 °C of board heat removed");
+    await expect(sheet.locator(".cal-state")).toContainText("Calibrando: 1 de 3 ciclos, esperando a que el sensor se estabilice.");
+    await expect(sheet.locator(".cal-acc")).toHaveText("±0.3 °C · se restan 5.8 °C del calor del propio sensor");
 
-    await sheet.getByRole("button", { name: "Placed here" }).click();
-    await expect(sheet.locator(".calibrate-disclaimer")).toContainText("3–4 hours");
+    await sheet.getByRole("button", { name: "Ya está en su lugar" }).click();
+    await expect(sheet.locator(".calibrate-disclaimer")).toContainText("3 o 4 horas");
     await page.locator(".edit-container").screenshot({ path: "test-results/climate-sheet-confirm.png" });
     expect(placed).toEqual([]);
 
-    await sheet.getByRole("button", { name: "Calibrate here" }).click();
+    await sheet.getByRole("button", { name: "Calibrar aquí" }).click();
     await expect.poll(() => placed).toEqual(["sen-th1"]);
-    await expect(sheet.getByRole("button", { name: "Placed here" })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Ya está en su lugar" })).toBeVisible();
   });
 
   test("a sensor without calibration has no calibration section", async ({ page }) => {

@@ -34,6 +34,8 @@ export type Sensor = {
   /** "boolean" (lamp + Detected/Clear), "th" (temp + humidity metrics), "generic" (one reading). */
   chipKind?: 'boolean' | 'th' | 'generic';
   reading?: string;
+  /** Boolean chip text («Hay alguien» / «Vacío»), "" for the other layouts. */
+  boolText?: string;
   /** "±0.3" beside a temp/humidity chip's temperature ("" when unknown). */
   accText?: string;
 }

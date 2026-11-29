@@ -33,7 +33,7 @@ class LoginClass extends Component<LoginState> {
     const username = this.bind.username.trim();
     const password = this.bind.password;
     if (!username || !password) {
-      this.bind.error = "Enter your username and password";
+      this.bind.error = "Escribe tu usuario y contraseña";
       return;
     }
     this.bind.busy = true;
@@ -50,7 +50,7 @@ class LoginClass extends Component<LoginState> {
       this.unmount();
       this.onSuccess();
     } catch (err: any) {
-      this.bind.error = err?.message || "Sign in failed";
+      this.bind.error = err?.message || "No se pudo iniciar sesión";
       this.bind.busy = false;
     }
   }

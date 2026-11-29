@@ -1,4 +1,5 @@
 import {
+  getOverlayData,
   openOverlay,
   updateOverlayData,
 } from "../../../components/overlay-modal/overlay-modal";
@@ -7,7 +8,10 @@ import { store } from "../../../store/store";
 import {
   BlindsConfigureActions,
   authedFetch,
+  getListenRoom,
+  ListenRoom,
   server,
+  setListenRoom,
   setSatelliteNoiseMix,
   setServerChannel,
   submitDataChange,
@@ -31,6 +35,12 @@ const DeviceInputType: { [key in Device["deviceCategory"]]?: string } = {
 };
 
 const SCROLL_THRESHOLD = 5;
+
+/** The "saved" toast per edited field (the field key itself is never shown). */
+const SAVED_MESSAGES: Record<string, string> = {
+  name: "Nombre guardado",
+  manual: "Modo guardado",
+};
 
 /** Stepper origin when a cooler somehow has no numeric target yet (matches the
  * server's Node.initialValue default). Not a display fallback — the template shows
@@ -76,6 +86,41 @@ function noiseTimerOptions(current: number): number[] {
   return [cur, ...NOISE_TIMER_MINUTES.filter((m) => m !== cur)];
 }
 
+const pad2 = (h: number) => (h < 10 ? "0" + h : "" + h) + ":00";
+/** Hour options for a quiet-hours <select>, current value first (the same trick as
+ * noiseTimerOptions: bindrjs can't drive :selected, the browser picks the first). */
+function hourOptions(current: number): { v: string; label: string }[] {
+  const hours = Array.from({ length: 24 }, (_, h) => h);
+  return [current, ...hours.filter((h) => h !== current)].map((h) => ({ v: h + "", label: pad2(h) }));
+}
+
+const LISTEN_WHY: Record<string, string> = {
+  house_off: "La casa no está escuchando ningún cuarto.",
+  room_off: "La casa no está escuchando este cuarto.",
+  paused: "En pausa por un rato: alguien lo pidió por voz.",
+  quiet_hours: "Cerrado por ahora: son horas de silencio.",
+  sleep_sounds: "En silencio por ahora: están sonando los sonidos para dormir.",
+};
+
+/** The listen-mode block of the satellite sheet, as plain data the template reads:
+ * the on/off state, a one-line note on what is happening now, and the two hour selects. */
+function listenView(room: ListenRoom) {
+  const [from, to] = room.quiet;
+  return {
+    listen: {
+      on: room.on,
+      own: room.own_quiet,
+      note: room.why ? LISTEN_WHY[room.why] : "Escuchando. Solo habla cuando ayuda.",
+      quietNote: room.own_quiet
+        ? `De ${pad2(from)} a ${pad2(to)} no habla por su cuenta y el micrófono se cierra en este cuarto.`
+        : `Igual que la casa: de ${pad2(from)} a ${pad2(to)}.`,
+    },
+    listenFrom: hourOptions(from),
+    listenTo: hourOptions(to),
+    listenQuiet: [from, to],
+  };
+}
+
 export class DevicesServiceClass {
   originalValue = 0;
   touchStartPosition = 0;
@@ -116,6 +161,7 @@ export class DevicesServiceClass {
         this.originalValue = parseInt(device.value);
       }
 
+      this.loadListen(device);
       openOverlay({
         template: DeviceEditView,
         data: {
@@ -142,6 +188,9 @@ export class DevicesServiceClass {
           toggleNoiseLayer: this.toggleNoiseLayer.bind(this),
           setNoiseLayerLevel: this.setNoiseLayerLevel.bind(this),
           setNoiseTimer: this.setNoiseTimer.bind(this),
+          setListen: this.setListen.bind(this),
+          setListenQuiet: this.setListenQuiet.bind(this),
+          clearListenQuiet: this.clearListenQuiet.bind(this),
           saveOperationalRanges: this.saveOperationalRanges.bind(this),
           removeOperationalRange: this.removeOperationalRange.bind(this),
           saveZone: this.saveZone.bind(this),
@@ -224,11 +273,27 @@ export class DevicesServiceClass {
     }
   }
 
+  /** The name / zone / pin block every device sheet shares: its data and its actions.
+   *  The printer's own sheet carries it too, so a printer has a single sheet. */
+  sheetSettings(device: Device) {
+    return {
+      data: { pinned: isPinned(device.id), zoneOptions: zoneOptions(device.zone, store.get("zones")) },
+      actions: {
+        saveProp: this.saveProp.bind(this),
+        saveZone: this.saveZone.bind(this),
+        addZone: this.addZone.bind(this),
+        removeZone: this.removeZone.bind(this),
+        togglePin: this.togglePin.bind(this),
+      },
+    };
+  }
+
   editClick(event: any, device: Device) {
     const parsedRanges = this.parseOperationalRanges(device.operationalRanges);
     let rect = getGlobalPosition(event.target);
     let inputType = DeviceInputType[device.deviceCategory];
 
+    this.loadListen(device);
     openOverlay({
       template: DeviceEditView,
       data: {
@@ -256,6 +321,9 @@ export class DevicesServiceClass {
         toggleNoiseLayer: this.toggleNoiseLayer.bind(this),
         setNoiseLayerLevel: this.setNoiseLayerLevel.bind(this),
         setNoiseTimer: this.setNoiseTimer.bind(this),
+        setListen: this.setListen.bind(this),
+        setListenQuiet: this.setListenQuiet.bind(this),
+        clearListenQuiet: this.clearListenQuiet.bind(this),
         saveOperationalRanges: this.saveOperationalRanges.bind(this),
         removeOperationalRange: this.removeOperationalRange.bind(this),
         saveZone: this.saveZone.bind(this),
@@ -273,7 +341,7 @@ export class DevicesServiceClass {
       .then(({ success }) => {
         if (!success) {
           return showToaster({
-            message: "Something went wrong",
+            message: "Algo salió mal",
             from: "bottom",
             timer: 2000,
           });
@@ -281,7 +349,7 @@ export class DevicesServiceClass {
       })
       .catch(() => {
         showToaster({
-          message: "Couldn't connect to device",
+          message: "No se pudo conectar con el dispositivo",
           from: "bottom",
           timer: 2000,
         });
@@ -319,6 +387,43 @@ export class DevicesServiceClass {
   setSatChannel(device: any, channel: string, value: boolean | string) {
     const next = typeof value === "string" ? Number(value) : value;
     return this.writeOverlayChannel(device, channel, next);
+  }
+
+  /** Listen mode (docs/plans/LISTEN_MODE.md): the satellite sheet shows whether the house
+   * hears this room and its quiet hours. Fetched after the sheet opens (the listen service
+   * is a separate process; when it is down the block simply never appears) and painted
+   * onto the CURRENT overlay blob, never the stale snapshot from before the await. */
+  loadListen(device: any) {
+    if (device?.deviceCategory !== "voice-satellite" || !device.zone) return;
+    getListenRoom(device.zone).then((room) => this.paintListen(device.id, room));
+  }
+
+  private paintListen(deviceId: string, room: ListenRoom | null) {
+    const live = getOverlayData();
+    if (!room || !live || live.id !== deviceId) return;
+    updateOverlayData({ ...live, ...listenView(room) });
+  }
+
+  private writeListen(device: any, body: { on?: boolean; quiet?: [number, number] | null }) {
+    return setListenRoom({ zone: device.zone, ...body }).then((room) => {
+      if (!room) showToaster({ message: "No se pudo cambiar la escucha de este cuarto", from: "bottom", timer: 2500 });
+      else this.paintListen(device.id, room);
+    });
+  }
+
+  setListen(device: any, on: boolean) {
+    return this.writeListen(device, { on });
+  }
+
+  /** One of the two hour selects changed; the other keeps its current value. */
+  setListenQuiet(device: any, which: "from" | "to", value: string) {
+    const cur = [...(device.listenQuiet ?? [21, 8])];
+    const next: [number, number] = which === "from" ? [Number(value), Number(cur[1])] : [Number(cur[0]), Number(value)];
+    return this.writeListen(device, { quiet: next });
+  }
+
+  clearListenQuiet(device: any) {
+    return this.writeListen(device, { quiet: null });
   }
 
   /** Sleep sounds — master loudness (0-100, a digital gain applied before the
@@ -390,13 +495,13 @@ export class DevicesServiceClass {
       .then((res) => {
         if (!res.success) {
           paint(previous);
-          showToaster({ message: "Something went wrong", from: "bottom", timer: 2000 });
+          showToaster({ message: "Algo salió mal", from: "bottom", timer: 2000 });
         }
         return res;
       })
       .catch(() => {
         paint(previous);
-        showToaster({ message: "Couldn't connect to device", from: "bottom", timer: 2000 });
+        showToaster({ message: "No se pudo conectar con el dispositivo", from: "bottom", timer: 2000 });
         return { success: false };
       });
   }
@@ -412,13 +517,13 @@ export class DevicesServiceClass {
       .then((res) => {
         if (!res.success) {
           updateOverlayData({ ...device, value: previous });
-          showToaster({ message: "Something went wrong", from: "bottom", timer: 2000 });
+          showToaster({ message: "Algo salió mal", from: "bottom", timer: 2000 });
         }
         return res;
       })
       .catch(() => {
         updateOverlayData({ ...device, value: previous });
-        showToaster({ message: "Couldn't connect to device", from: "bottom", timer: 2000 });
+        showToaster({ message: "No se pudo conectar con el dispositivo", from: "bottom", timer: 2000 });
         return { success: false };
       });
   }
@@ -482,7 +587,7 @@ export class DevicesServiceClass {
           submitDataChange(data.id, "devices", prop, value).then(() => {
             showToaster({
               from: "bottom",
-              message: `Saved device ${prop}`,
+              message: SAVED_MESSAGES[prop] ?? "Cambio guardado",
               timer: 2000,
             });
           });
@@ -508,7 +613,7 @@ export class DevicesServiceClass {
     if (!start || !end) {
       showToaster({
         from: "bottom",
-        message: "Missing value in operational range time",
+        message: "Falta la hora de inicio o la de fin",
         timer: 3000,
       });
       return;
@@ -518,7 +623,7 @@ export class DevicesServiceClass {
     if (startValue > endValue) {
       showToaster({
         from: "bottom",
-        message: "Invalid range",
+        message: "El horario no es válido: el inicio va antes que el fin",
         timer: 3000,
       });
       return;

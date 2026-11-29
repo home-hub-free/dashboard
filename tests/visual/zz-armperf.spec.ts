@@ -25,14 +25,14 @@ test.describe.skip("arm staging perf probe", () => {
 
     await page.goto("/");
     await page.waitForSelector("#devices .device-tile", { timeout: 30_000 });
-    await page.locator(".menu-item", { hasText: "Automations" }).first().click();
+    await page.locator(".menu-item", { hasText: "Rutinas" }).first().click();
     await page.locator(".effects-actions button").first().click();
     const ov = page.locator("#create-automation");
     await expect(ov).toBeVisible();
 
-    await ov.locator(".toggle-button", { hasText: "Sensor" }).click();
+    await ov.locator(".toggle-button", { hasText: "Un sensor" }).click();
     await ov.locator("select.dropdown").first().selectOption({ index: 1 });
-    await ov.getByRole("button", { name: "Active", exact: true }).click();
+    await ov.getByRole("button", { name: "Hay alguien", exact: true }).click();
 
     const timings: number[] = [];
     for (let i = 0; i < 12; i++) {

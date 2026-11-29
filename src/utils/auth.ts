@@ -51,7 +51,9 @@ export async function login(username: string, password: string): Promise<Session
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data?.error || `Login failed (${res.status})`);
+    // The hub's own text is English; the family reads Spanish (COPY.md).
+    console.warn("login failed:", res.status, data?.error);
+    throw new Error(res.status === 401 ? "Usuario o contraseña incorrectos" : "No se pudo iniciar sesión");
   }
   const data = await res.json();
   setSession(data.token, data.user);
@@ -104,7 +106,7 @@ export function authHeaders(): Record<string, string> {
 // ── household roster (settings UI) ──────────────────────────────────────────
 export async function listUsers(): Promise<SessionUser[]> {
   const res = await fetch(server + "auth/users", { headers: authHeaders() });
-  if (!res.ok) throw new Error(`Could not load users (${res.status})`);
+  if (!res.ok) throw new Error(`No se pudo cargar la familia (${res.status})`);
   return (await res.json()).users;
 }
 
@@ -120,7 +122,7 @@ export async function createUser(input: {
     body: JSON.stringify(input),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.error || `Could not create user (${res.status})`);
+  if (!res.ok) throw new Error(data?.error || `No se pudo agregar al integrante (${res.status})`);
   return data.user;
 }
 
@@ -134,7 +136,7 @@ export async function updateUser(
     body: JSON.stringify(patch),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.error || `Could not update user (${res.status})`);
+  if (!res.ok) throw new Error(data?.error || `No se pudo actualizar al integrante (${res.status})`);
   return data.user;
 }
 
@@ -150,7 +152,7 @@ export async function changePassword(
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data?.error || `Could not change password (${res.status})`);
+    throw new Error(data?.error || `No se pudo cambiar la contraseña (${res.status})`);
   }
 }
 
@@ -161,7 +163,7 @@ export async function deleteUser(id: string): Promise<void> {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data?.error || `Could not delete user (${res.status})`);
+    throw new Error(data?.error || `No se pudo eliminar al integrante (${res.status})`);
   }
 }
 

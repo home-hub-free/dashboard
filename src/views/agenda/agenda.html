@@ -1,26 +1,26 @@
 <div class="page-col agenda-view">
   <header class="page-head">
     <div class="ph-kicker">Agenda</div>
-    <h1 class="ph-title">What's <em>coming up.</em></h1>
-    <p class="ph-lede">Events and reminders live on the hub and are spoken in the room you're in.</p>
+    <h1 class="ph-title">Lo que <em>viene</em></h1>
+    <p class="ph-lede">Los eventos y recordatorios se guardan en la casa y se dicen en voz alta en el cuarto donde estés.</p>
   </header>
 
   <div class="agenda-actions">
     <button class="btn-primary btn-inline" :onclick="this.newItem(event, 'event')">
-      <i class="iconoir-calendar-plus"></i> New event
+      <i class="iconoir-calendar-plus"></i> Nuevo evento
     </button>
     <button class="btn-outline btn-inline" :onclick="this.newItem(event, 'reminder')">
-      <i class="iconoir-bell"></i> New reminder
+      <i class="iconoir-bell"></i> Nuevo recordatorio
     </button>
   </div>
 
   <div class="agenda-layout">
     <section class="panel agenda-month">
       <div class="month-nav">
-        <button class="month-btn" aria-label="Previous month" :onclick="this.prevMonth()"><i class="iconoir-nav-arrow-left"></i></button>
+        <button class="month-btn" aria-label="Mes anterior" :onclick="this.prevMonth()"><i class="iconoir-nav-arrow-left"></i></button>
         <span class="month-title">${this.monthLabel}</span>
-        <button class="month-btn" aria-label="Next month" :onclick="this.nextMonth()"><i class="iconoir-nav-arrow-right"></i></button>
-        <button class="month-today" :onclick="this.goToday()">Today</button>
+        <button class="month-btn" aria-label="Mes siguiente" :onclick="this.nextMonth()"><i class="iconoir-nav-arrow-right"></i></button>
+        <button class="month-today" :onclick="this.goToday()">Hoy</button>
       </div>
       <div class="dow-row">
         <span :foreach="d in this.dows">${d}</span>
@@ -44,8 +44,8 @@
         </button>
       </div>
       <div class="month-legend">
-        <span><i class="mark ev"></i> Event</span>
-        <span><i class="mark rem"></i> Reminder</span>
+        <span><i class="mark ev"></i> Evento</span>
+        <span><i class="mark rem"></i> Recordatorio</span>
       </div>
     </section>
 
@@ -61,7 +61,7 @@
 
       <div class="empty-state agenda-empty" :if="this.loaded && !this.error && !this.selectedItems.length">
         <i class="iconoir-calendar"></i>
-        <span>Nothing on this day</span>
+        <span>Nada este día</span>
       </div>
 
       <div
@@ -78,7 +78,7 @@
         <div class="row-body">
           <div class="row-title">${item.title}</div>
           <div class="row-meta">
-            <span class="pill pill-outline" :if="item.kind === 'reminder'"><i class="iconoir-bell"></i> Reminder</span>
+            <span class="pill pill-outline" :if="item.kind === 'reminder'"><i class="iconoir-bell"></i> Recordatorio</span>
             <span class="pill"><i class="iconoir-user"></i> ${item.whoLabel}</span>
             <span class="pill" :if="item.recurrence_label"><i class="iconoir-repeat"></i> ${item.recurrence_label}</span>
             <span class="pill" :if="item.remindLabel"><i class="iconoir-alarm"></i> ${item.remindLabel}</span>
@@ -87,20 +87,20 @@
           <div class="row-notes" :if="item.notes">${item.notes}</div>
         </div>
         <div class="row-actions" :if="item.id !== this.pendingDeleteId">
-          <button class="row-edit" aria-label="Edit" :onclick="this.editItem(event, item.id, item.start)"><i class="iconoir-edit-pencil"></i></button>
-          <button class="row-del" aria-label="Delete" :onclick="this.requestDelete(item.id)"><i class="iconoir-trash"></i></button>
+          <button class="row-edit" aria-label="Editar" :onclick="this.editItem(event, item.id, item.start)"><i class="iconoir-edit-pencil"></i></button>
+          <button class="row-del" aria-label="Eliminar" :onclick="this.requestDelete(item.id)"><i class="iconoir-trash"></i></button>
         </div>
         <div class="row-confirm" :if="item.id === this.pendingDeleteId">
-          <span class="row-confirm-q">${item.recurrence ? 'Delete every occurrence?' : 'Delete?'}</span>
-          <button class="row-confirm-yes" :onclick="this.confirmDelete(item.id)">Delete</button>
-          <button class="row-confirm-no" :onclick="this.cancelDelete()">Cancel</button>
+          <span class="row-confirm-q">${item.recurrence ? '¿Eliminar todas las repeticiones?' : '¿Eliminar?'}</span>
+          <button class="row-confirm-yes" :onclick="this.confirmDelete(item.id)">Eliminar</button>
+          <button class="row-confirm-no" :onclick="this.cancelDelete()">Cancelar</button>
         </div>
       </div>
     </section>
   </div>
 
   <section class="panel agenda-upcoming" :if="this.loaded && this.upcoming.length">
-    <p class="section-title">Next 7 days</p>
+    <p class="section-title">Próximos 7 días</p>
     <div :foreach="group in this.upcoming" :key="group.key" class="upcoming-group">
       <button class="upcoming-day" :onclick="this.selectDay(group.key)">${group.label}</button>
       <div :foreach="item in group.items" :key="item.key" class="upcoming-row" :class:reminder="item.kind === 'reminder'">

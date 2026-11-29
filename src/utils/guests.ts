@@ -31,7 +31,7 @@ async function jsonOrThrow(res: Response, what: string) {
 
 export async function listHouseGuests(): Promise<HouseGuest[]> {
   const res = await fetch(server + "guests", { headers: authHeaders() });
-  return (await jsonOrThrow(res, "Could not load guests")).guests || [];
+  return (await jsonOrThrow(res, "No se pudieron cargar los invitados")).guests || [];
 }
 
 export async function createHouseGuest(input: {
@@ -42,7 +42,7 @@ export async function createHouseGuest(input: {
   relations?: Array<{ memberId: string; relation: string }>;
 }): Promise<HouseGuest> {
   const res = await fetch(server + "guests", { method: "POST", headers: authHeaders(), body: JSON.stringify(input) });
-  return (await jsonOrThrow(res, "Could not add guest")).guest;
+  return (await jsonOrThrow(res, "No se pudo agregar al invitado")).guest;
 }
 
 export async function updateHouseGuest(
@@ -50,12 +50,12 @@ export async function updateHouseGuest(
   patch: { name?: string; treatment?: Treatment; aliases?: string[]; notes?: string },
 ): Promise<HouseGuest> {
   const res = await fetch(server + `guests/${encodeURIComponent(id)}`, { method: "PATCH", headers: authHeaders(), body: JSON.stringify(patch) });
-  return (await jsonOrThrow(res, "Could not update guest")).guest;
+  return (await jsonOrThrow(res, "No se pudo guardar el cambio")).guest;
 }
 
 export async function deleteHouseGuest(id: string): Promise<void> {
   const res = await fetch(server + `guests/${encodeURIComponent(id)}`, { method: "DELETE", headers: authHeaders() });
-  await jsonOrThrow(res, "Could not remove guest");
+  await jsonOrThrow(res, "No se pudo olvidar al invitado");
 }
 
 export async function setGuestRelation(id: string, memberId: string, relation: string): Promise<HouseGuest> {
@@ -64,7 +64,7 @@ export async function setGuestRelation(id: string, memberId: string, relation: s
     headers: authHeaders(),
     body: JSON.stringify({ relation }),
   });
-  return (await jsonOrThrow(res, "Could not save relationship")).guest;
+  return (await jsonOrThrow(res, "No se pudo guardar el parentesco")).guest;
 }
 
 export async function removeGuestRelation(id: string, memberId: string): Promise<HouseGuest> {
@@ -72,5 +72,5 @@ export async function removeGuestRelation(id: string, memberId: string): Promise
     method: "DELETE",
     headers: authHeaders(),
   });
-  return (await jsonOrThrow(res, "Could not remove relationship")).guest;
+  return (await jsonOrThrow(res, "No se pudo quitar el parentesco")).guest;
 }

@@ -18,7 +18,11 @@ export async function fetchAgenda(from: string, to: string): Promise<AgendaItem[
 async function mutate(method: string, path: string, body?: any): Promise<any> {
   const res = await authedFetch(server + path, { method, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data?.error || `${method} ${path} failed (${res.status})`);
+  if (!res.ok) {
+    // This message reaches the overlay / a toast; the hub's own text is English (COPY.md).
+    console.warn(`${method} ${path} failed (${res.status})`, data?.error);
+    throw new Error(method === "DELETE" ? "No se pudo eliminar" : "No se pudo guardar");
+  }
   return data;
 }
 
@@ -30,9 +34,9 @@ export const deleteAgendaItem = (id: string) => mutate("DELETE", `agenda/${encod
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const dateKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-const DOWS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const DOWS_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const DOWS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const DOWS_LONG = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 export const DOW_LABELS = DOWS;
 
 export function parseKey(key: string): Date {
@@ -41,7 +45,8 @@ export function parseKey(key: string): Date {
 }
 
 export function monthLabel(year: number, month: number): string {
-  return `${MONTHS[month]} ${year}`;
+  const m = MONTHS[month];
+  return `${m[0].toUpperCase()}${m.slice(1)} ${year}`;
 }
 
 /** The fetch window that covers a month grid (6 rows): first grid Monday → last grid Sunday. */
@@ -54,14 +59,15 @@ export function gridRange(year: number, month: number): { from: string; to: stri
   return { from: dateKey(start), to: dateKey(end) };
 }
 
-/** "Today", "Tomorrow", or "Tuesday 20 Oct". */
+/** "Hoy", "Mañana", "Ayer", or "Martes 20 de octubre". */
 export function dayLabel(key: string, today: Date): string {
   const d = parseKey(key);
   const diff = Math.round((d.getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86_400_000);
-  if (diff === 0) return "Today";
-  if (diff === 1) return "Tomorrow";
-  if (diff === -1) return "Yesterday";
-  return `${DOWS_LONG[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+  if (diff === 0) return "Hoy";
+  if (diff === 1) return "Mañana";
+  if (diff === -1) return "Ayer";
+  const dow = DOWS_LONG[d.getDay()];
+  return `${dow[0].toUpperCase()}${dow.slice(1)} ${d.getDate()} de ${MONTHS[d.getMonth()]}`;
 }
 
 /** 12h clock with minutes only when needed ("9:30", "17:05"): local time read off the ISO. */
@@ -73,17 +79,39 @@ export function timeLabel(start: string): string {
 
 export function remindLabel(min: number | null | undefined, kind: AgendaKind): string {
   if (kind !== "event" || min == null) return "";
-  if (min === 0) return "at start";
-  if (min < 60) return `${min} min before`;
-  if (min === 60) return "1 h before";
-  if (min < 1440) return `${Math.round(min / 60)} h before`;
-  return min === 1440 ? "1 day before" : `${Math.round(min / 1440)} days before`;
+  if (min === 0) return "al empezar";
+  if (min < 60) return `${min} min antes`;
+  if (min === 60) return "1 h antes";
+  if (min < 1440) return `${Math.round(min / 60)} h antes`;
+  return min === 1440 ? "1 día antes" : `${Math.round(min / 1440)} días antes`;
+}
+
+/** The repeat chip, in Spanish, from the hub's `recurrence` key (`daily|weekdays|weekly[:d,d]|monthly|
+ *  yearly`, 0 = Sunday). The hub's own `recurrence_label` is English; it is only the fallback for a
+ *  key this build does not know. */
+export function recurrenceLabel(recurrence: string | null, fallback = ""): string {
+  if (!recurrence) return "";
+  const [freq, rest] = recurrence.split(":");
+  if (freq === "daily") return "diario";
+  if (freq === "weekdays") return "entre semana";
+  if (freq === "monthly") return "cada mes";
+  if (freq === "yearly") return "cada año";
+  if (freq === "weekly") {
+    const days = (rest || "").split(",").filter(Boolean).map(Number).filter((d) => d >= 0 && d <= 6);
+    if (!days.length) return "cada semana";
+    // Monday-first, like the grid.
+    const names = days.sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DOWS_LONG[d]);
+    const last = names.pop()!;
+    if (!names.length) return `cada ${last}`;
+    return `cada ${names.join(", ")} ${/^(i|hi)/.test(last) ? "e" : "y"} ${last}`;
+  }
+  return fallback;
 }
 
 // ── view decoration ───────────────────────────────────────────────────────────────────────────
 
 export function whoLabel(forPerson: string | null, people: Person[]): string {
-  if (!forPerson) return "Everyone";
+  if (!forPerson) return "Todos";
   const hit = people.find((p) => p.id === forPerson || p.name.toLowerCase() === forPerson.toLowerCase());
   return hit ? hit.name : forPerson;
 }
@@ -95,7 +123,8 @@ export function decorate(items: AgendaItem[], people: Person[]): AgendaItemView[
     ...it,
     key: `${it.id}@${it.start}`,
     dateKey: it.start.slice(0, 10),
-    timeLabel: it.all_day ? "All day" : timeLabel(it.start),
+    recurrence_label: recurrenceLabel(it.recurrence, it.recurrence_label),
+    timeLabel: it.all_day ? "Todo el día" : timeLabel(it.start),
     endLabel: it.end && !it.all_day ? timeLabel(it.end) : "",
     whoLabel: whoLabel(it.for_person, people),
     remindLabel: remindLabel(it.remind_min, it.kind),
@@ -214,7 +243,7 @@ export function formFromItem(it: AgendaItem, people: Person[], zones: string[]):
 
 /** <select> options with the current value FIRST (bindrjs can't drive :selected — UI-LIBRARY §14). */
 export function zoneChoices(current: string, zones: string[]): Array<{ value: string; label: string }> {
-  const all = [{ value: "", label: "Wherever they are" }, ...zones.map((z) => ({ value: z, label: z }))];
+  const all = [{ value: "", label: "Donde esté" }, ...zones.map((z) => ({ value: z, label: z }))];
   const i = all.findIndex((o) => o.value === current);
   if (i > 0) all.unshift(...all.splice(i, 1));
   return all;
@@ -225,11 +254,11 @@ export function zoneChoices(current: string, zones: string[]): Array<{ value: st
 export function formHint(f: AgendaForm): string {
   const title = f.title.trim();
   const { date, time, endTime, allDay, kind, repeat, weeklyDays } = f;
-  if (!title) return kind === "reminder" ? "Say what the house should remind you of." : "Give the event a title.";
-  if (!date) return "Pick a date.";
-  if (!allDay && !time) return "Pick a time.";
-  if (kind === "event" && !allDay && endTime && endTime <= time) return "The end has to come after the start.";
-  if (repeat === "weekly" && !weeklyDays.length) return "Pick at least one weekday.";
+  if (!title) return kind === "reminder" ? "Escribe qué te debe recordar la casa." : "Ponle un título al evento.";
+  if (!date) return "Elige una fecha.";
+  if (!allDay && !time) return "Elige una hora.";
+  if (kind === "event" && !allDay && endTime && endTime <= time) return "El final tiene que ser después del inicio.";
+  if (repeat === "weekly" && !weeklyDays.length) return "Elige al menos un día de la semana.";
   return "";
 }
 

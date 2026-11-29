@@ -996,3 +996,20 @@
   color: var(--color-text-tertiary);
   white-space: nowrap;
 }
+
+// ---- 3D printer (wide tile) --------------------------------------------------------------
+// A glance: name + one status line on the left, readouts in a row on the right
+// (progress while a job is on, then nozzle and bed). Tap = the printer sheet.
+.device-tile.cat-printer {
+  cursor: pointer;
+
+  .tile-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+
+  .readout-val i {
+    display: none; // the label under the number names it
+  }
+}

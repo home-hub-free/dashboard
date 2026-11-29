@@ -159,7 +159,7 @@ export type SettingsState = {
   // embeddings, so a rebuild needs no face engine and is instant).
   photosOpenFor: string // user_id whose photo panel is open ("" = none)
   photosBusy: boolean
-  memberCaptures: FaceCapture[]
+  memberCaptures: (FaceCapture & { kindLabel?: string })[]
   capturesTotal: number // ledger size (the grid shows the newest 500)
   rebuildArmed: boolean // two-tap confirm: first tap arms, second rebuilds
   rebuildBusy: boolean

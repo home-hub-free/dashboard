@@ -2,12 +2,12 @@
     <form class="login-card" :onsubmit="this.submit(event)">
         <div class="login-brand">
             <i class="iconoir-home-simple"></i>
-            <span>Home Hub</span>
+            <span>Casa</span>
         </div>
-        <p class="login-title">Sign in</p>
+        <p class="login-title">Iniciar sesión</p>
 
         <label class="login-field">
-            <span>Username</span>
+            <span>Usuario</span>
             <input
                 type="text"
                 name="username"
@@ -19,7 +19,7 @@
         </label>
 
         <label class="login-field">
-            <span>Password</span>
+            <span>Contraseña</span>
             <input
                 type="password"
                 name="password"
@@ -32,8 +32,8 @@
         <p class="login-error" :if="this.error">${this.error}</p>
 
         <button class="login-submit" type="submit" :class:busy="this.busy">
-            <span :if="!this.busy">Sign in</span>
-            <span :if="this.busy">Signing in…</span>
+            <span :if="!this.busy">Iniciar sesión</span>
+            <span :if="this.busy">Iniciando sesión…</span>
         </button>
 
         <!-- New-device TLS trust: navigating (not downloading) /ca.crt lets Safari
@@ -41,7 +41,7 @@
              CA under Settings → General → About → Certificate Trust Settings. -->
         <a class="login-ca-link" href="/ca.crt" target="_blank" rel="noopener">
             <i class="iconoir-shield-check"></i>
-            <span>New device? Install the security certificate</span>
+            <span>¿Dispositivo nuevo? Instala el certificado de seguridad</span>
         </a>
     </form>
 </div>

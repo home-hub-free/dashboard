@@ -189,3 +189,10 @@ export type DevicesTabState = {
   /** Privacy switch (label-row shield): stop/resume streaming + recording + perception. */
   onCamPrivacy: (event: Event, device: Device) => void;
 };
+
+/** A room id as a label: first letter capitalised ("cocina" → "Cocina"). Display
+ * only — the stored zone, keys and comparisons keep the raw value. */
+export function roomLabel(zone: string | null | undefined): string {
+  const z = (zone || "").trim();
+  return z ? z.charAt(0).toUpperCase() + z.slice(1) : "";
+}

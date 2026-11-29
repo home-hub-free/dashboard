@@ -13,7 +13,7 @@ class MainContentClass extends Component<MainContentState> {
       id: 'main-content',
       template,
       bind: {
-        header: 'Home',
+        header: 'Inicio',
         // The Home glance line ("N lights on · 25.7° indoors") was removed: it
         // duplicated state the device wall shows directly, and on mobile it stacked
         // right above the weather hero. Kept on the model as an empty string so the

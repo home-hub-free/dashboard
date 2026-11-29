@@ -214,7 +214,7 @@ body.face-viewer-open #nav-bar {
 
     // Brand lockup: the board's nameplate — expanded Archivo, flat, no glow.
     &::before {
-      content: "Home Hub";
+      content: "Casa";
       display: block;
       margin-right: 22px;
       font-size: 1.02rem;
@@ -384,5 +384,18 @@ body.face-viewer-open #nav-bar {
 
   &:active {
     transform: translateY(1px);
+  }
+}
+
+// Phones: five destinations already fill a 390px bar; the status label ("Sincronizando…")
+// was clipped at the screen edge. The spinning icon + coloured dot carry the state alone.
+@include mobile-only {
+  #nav-bar .nav-refresh {
+    flex: 0 0 3rem;
+    min-width: 0;
+
+    .menu-item-text {
+      display: none;
+    }
   }
 }

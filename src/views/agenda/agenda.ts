@@ -100,7 +100,7 @@ class AgendaContentClass extends Component<AgendaState> {
     } catch (e: any) {
       if (!this.mounted || seq !== this.loadSeq) return;
       this.items = [];
-      this.bind.error = "Couldn't reach the hub's agenda.";
+      this.bind.error = "No se pudo cargar la agenda.";
     }
     this.bind.loaded = true;
     this.render();
@@ -199,7 +199,7 @@ class AgendaContentClass extends Component<AgendaState> {
       if (live.id) await updateAgendaItem(live.id, body);
       else await createAgendaItem(body);
       closeOverlay();
-      showToaster({ from: "bottom", message: live.id ? "Saved" : live.kind === "reminder" ? "Reminder set" : "Event added", timer: 2000 });
+      showToaster({ from: "bottom", message: live.id ? "Guardado" : live.kind === "reminder" ? "Recordatorio guardado" : "Evento agregado", timer: 2000 });
       // The hub also mirrors the change over the socket; load now so the grid never lags a tap.
       this.selectedKey = live.kind && body.start ? String(body.start).slice(0, 10) : this.selectedKey;
       const d = new Date(Number(this.selectedKey.slice(0, 4)), Number(this.selectedKey.slice(5, 7)) - 1, 1);
@@ -210,7 +210,7 @@ class AgendaContentClass extends Component<AgendaState> {
       const still: AgendaForm = getOverlayData();
       if (still) {
         still.saving = false;
-        still.error = e?.message || "Couldn't save";
+        still.error = e?.message || "No se pudo guardar";
       }
     }
   }
@@ -219,10 +219,10 @@ class AgendaContentClass extends Component<AgendaState> {
     this.bind.pendingDeleteId = null;
     try {
       await deleteAgendaItem(id);
-      showToaster({ from: "bottom", message: "Deleted", timer: 1800 });
+      showToaster({ from: "bottom", message: "Eliminado", timer: 1800 });
       await this.load();
     } catch (e: any) {
-      showToaster({ from: "bottom", message: e?.message || "Couldn't delete", timer: 2500 });
+      showToaster({ from: "bottom", message: e?.message || "No se pudo eliminar", timer: 2500 });
     }
   }
 }

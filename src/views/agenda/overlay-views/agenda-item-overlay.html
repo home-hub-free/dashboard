@@ -1,89 +1,89 @@
 <div id="agenda-item" class="edit-container">
   <div class="overlay-header">
     <span class="oh-icon"><i :class="this.data.kind === 'reminder' ? 'iconoir-bell' : 'iconoir-calendar'"></i></span>
-    <span class="oh-title">${this.data.id ? 'Edit' : 'New'} ${this.data.kind}</span>
+    <span class="oh-title">${this.data.kind === 'reminder' ? (this.data.id ? 'Editar recordatorio' : 'Nuevo recordatorio') : (this.data.id ? 'Editar evento' : 'Nuevo evento')}</span>
   </div>
 
   <div class="ag-section">
     <div class="form-group">
-      <label>Type</label>
+      <label>Tipo</label>
       <div class="toggle-group">
-        <button class="toggle-button" :class:active="this.data.kind === 'event'" :onclick="this.actions.setKind('event', this.data)">Event</button>
-        <button class="toggle-button" :class:active="this.data.kind === 'reminder'" :onclick="this.actions.setKind('reminder', this.data)">Reminder</button>
+        <button class="toggle-button" :class:active="this.data.kind === 'event'" :onclick="this.actions.setKind('event', this.data)">Evento</button>
+        <button class="toggle-button" :class:active="this.data.kind === 'reminder'" :onclick="this.actions.setKind('reminder', this.data)">Recordatorio</button>
       </div>
     </div>
 
     <div class="form-group">
-      <label for="ag_title">${this.data.kind === 'reminder' ? 'What should the house say?' : 'Title'}</label>
+      <label for="ag_title">${this.data.kind === 'reminder' ? '¿Qué debe decir la casa?' : 'Título'}</label>
       <input
         id="ag_title"
         class="full-width"
         type="text"
         :value="this.data.title"
         :oninput="this.data.title = event.target.value"
-        placeholder="Dentist at 9, take out the trash…"
+        placeholder="Dentista a las 9, sacar la basura…"
       />
     </div>
 
     <div class="ag-when">
       <div class="form-group">
-        <label for="ag_date">Date</label>
+        <label for="ag_date">Fecha</label>
         <input id="ag_date" type="date" :value="this.data.date" :onchange="this.data.date = event.target.value" />
       </div>
       <div class="form-group" :if="!this.data.allDay">
-        <label for="ag_time">${this.data.kind === 'event' ? 'Starts' : 'At'}</label>
+        <label for="ag_time">${this.data.kind === 'event' ? 'Empieza' : 'Hora'}</label>
         <input id="ag_time" type="time" :value="this.data.time" :onchange="this.data.time = event.target.value" />
       </div>
       <div class="form-group" :if="this.data.kind === 'event' && !this.data.allDay">
-        <label for="ag_end">Ends <span class="ag-optional">(optional)</span></label>
+        <label for="ag_end">Termina <span class="ag-optional">(opcional)</span></label>
         <input id="ag_end" type="time" :value="this.data.endTime" :onchange="this.data.endTime = event.target.value" />
       </div>
     </div>
 
     <div class="ag-switch-row" :if="this.data.kind === 'event'">
-      <button class="switch" :class:on="this.data.allDay" aria-label="All day" :onclick="this.actions.toggleAllDay(this.data)"><span class="knob"></span></button>
-      <span>All day</span>
+      <button class="switch" :class:on="this.data.allDay" aria-label="Todo el día" :onclick="this.actions.toggleAllDay(this.data)"><span class="knob"></span></button>
+      <span>Todo el día</span>
     </div>
   </div>
 
   <div class="ag-section">
-    <p class="section-title">Repeat</p>
+    <p class="section-title">Repetir</p>
     <div class="toggle-group ag-wrap">
-      <button class="toggle-button" :class:active="this.data.repeat === 'none'" :onclick="this.actions.setRepeat('none', this.data)">Never</button>
-      <button class="toggle-button" :class:active="this.data.repeat === 'daily'" :onclick="this.actions.setRepeat('daily', this.data)">Daily</button>
-      <button class="toggle-button" :class:active="this.data.repeat === 'weekdays'" :onclick="this.actions.setRepeat('weekdays', this.data)">Weekdays</button>
-      <button class="toggle-button" :class:active="this.data.repeat === 'weekly'" :onclick="this.actions.setRepeat('weekly', this.data)">Weekly</button>
-      <button class="toggle-button" :class:active="this.data.repeat === 'monthly'" :onclick="this.actions.setRepeat('monthly', this.data)">Monthly</button>
-      <button class="toggle-button" :class:active="this.data.repeat === 'yearly'" :onclick="this.actions.setRepeat('yearly', this.data)">Yearly</button>
+      <button class="toggle-button" :class:active="this.data.repeat === 'none'" :onclick="this.actions.setRepeat('none', this.data)">Nunca</button>
+      <button class="toggle-button" :class:active="this.data.repeat === 'daily'" :onclick="this.actions.setRepeat('daily', this.data)">Diario</button>
+      <button class="toggle-button" :class:active="this.data.repeat === 'weekdays'" :onclick="this.actions.setRepeat('weekdays', this.data)">Entre semana</button>
+      <button class="toggle-button" :class:active="this.data.repeat === 'weekly'" :onclick="this.actions.setRepeat('weekly', this.data)">Semanal</button>
+      <button class="toggle-button" :class:active="this.data.repeat === 'monthly'" :onclick="this.actions.setRepeat('monthly', this.data)">Mensual</button>
+      <button class="toggle-button" :class:active="this.data.repeat === 'yearly'" :onclick="this.actions.setRepeat('yearly', this.data)">Anual</button>
     </div>
     <div class="ag-days" :if="this.data.repeat === 'weekly'">
-      <button class="ag-day" :class:active="this.data.weeklyDays.includes(1)" :onclick="this.actions.toggleDay(1, this.data)">M</button>
-      <button class="ag-day" :class:active="this.data.weeklyDays.includes(2)" :onclick="this.actions.toggleDay(2, this.data)">T</button>
-      <button class="ag-day" :class:active="this.data.weeklyDays.includes(3)" :onclick="this.actions.toggleDay(3, this.data)">W</button>
-      <button class="ag-day" :class:active="this.data.weeklyDays.includes(4)" :onclick="this.actions.toggleDay(4, this.data)">T</button>
-      <button class="ag-day" :class:active="this.data.weeklyDays.includes(5)" :onclick="this.actions.toggleDay(5, this.data)">F</button>
+      <button class="ag-day" :class:active="this.data.weeklyDays.includes(1)" :onclick="this.actions.toggleDay(1, this.data)">L</button>
+      <button class="ag-day" :class:active="this.data.weeklyDays.includes(2)" :onclick="this.actions.toggleDay(2, this.data)">M</button>
+      <button class="ag-day" :class:active="this.data.weeklyDays.includes(3)" :onclick="this.actions.toggleDay(3, this.data)">M</button>
+      <button class="ag-day" :class:active="this.data.weeklyDays.includes(4)" :onclick="this.actions.toggleDay(4, this.data)">J</button>
+      <button class="ag-day" :class:active="this.data.weeklyDays.includes(5)" :onclick="this.actions.toggleDay(5, this.data)">V</button>
       <button class="ag-day" :class:active="this.data.weeklyDays.includes(6)" :onclick="this.actions.toggleDay(6, this.data)">S</button>
-      <button class="ag-day" :class:active="this.data.weeklyDays.includes(0)" :onclick="this.actions.toggleDay(0, this.data)">S</button>
+      <button class="ag-day" :class:active="this.data.weeklyDays.includes(0)" :onclick="this.actions.toggleDay(0, this.data)">D</button>
     </div>
   </div>
 
   <div class="ag-section" :if="this.data.kind === 'event'">
-    <p class="section-title">Remind</p>
+    <p class="section-title">Avisar</p>
     <div class="toggle-group ag-wrap">
-      <button class="toggle-button" :class:active="this.data.remind === 'none'" :onclick="this.actions.setRemind('none', this.data)">Silent</button>
-      <button class="toggle-button" :class:active="this.data.remind === '0'" :onclick="this.actions.setRemind('0', this.data)">At start</button>
-      <button class="toggle-button" :class:active="this.data.remind === '15'" :onclick="this.actions.setRemind('15', this.data)">15 min</button>
-      <button class="toggle-button" :class:active="this.data.remind === '30'" :onclick="this.actions.setRemind('30', this.data)">30 min</button>
-      <button class="toggle-button" :class:active="this.data.remind === '60'" :onclick="this.actions.setRemind('60', this.data)">1 h</button>
-      <button class="toggle-button" :class:active="this.data.remind === '1440'" :onclick="this.actions.setRemind('1440', this.data)">1 day</button>
+      <button class="toggle-button" :class:active="this.data.remind === 'none'" :onclick="this.actions.setRemind('none', this.data)">Sin aviso</button>
+      <button class="toggle-button" :class:active="this.data.remind === '0'" :onclick="this.actions.setRemind('0', this.data)">Al empezar</button>
+      <button class="toggle-button" :class:active="this.data.remind === '15'" :onclick="this.actions.setRemind('15', this.data)">15 min antes</button>
+      <button class="toggle-button" :class:active="this.data.remind === '30'" :onclick="this.actions.setRemind('30', this.data)">30 min antes</button>
+      <button class="toggle-button" :class:active="this.data.remind === '60'" :onclick="this.actions.setRemind('60', this.data)">1 h antes</button>
+      <button class="toggle-button" :class:active="this.data.remind === '1440'" :onclick="this.actions.setRemind('1440', this.data)">1 día antes</button>
     </div>
-    <p class="section-hint" :if="this.data.allDay && this.data.remind !== 'none'">All-day events are announced at 8:00.</p>
+    <p class="section-hint" :if="this.data.allDay && this.data.remind !== 'none'">Los eventos de todo el día se anuncian a las 8:00.</p>
   </div>
 
   <div class="ag-section">
-    <p class="section-title">Who</p>
+    <p class="section-title">Para quién</p>
     <div class="toggle-group ag-wrap">
-      <button class="toggle-button" :class:active="this.data.forPerson === ''" :onclick="this.actions.setPerson('', this.data)">Everyone</button>
+      <button class="toggle-button" :class:active="this.data.forPerson === ''" :onclick="this.actions.setPerson('', this.data)">Todos</button>
       <button
         :foreach="p in this.data.people"
         :key="p.id"
@@ -92,20 +92,20 @@
         :onclick="this.actions.setPerson(p.id, this.data)"
       >${p.name}</button>
     </div>
-    <p class="section-hint">A personal reminder is spoken in the room that person is in; a house-wide one goes to the room below.</p>
+    <p class="section-hint">Un recordatorio personal se dice en el cuarto donde esté esa persona; uno para todos, en el cuarto que elijas abajo.</p>
   </div>
 
   <details class="disclosure">
-    <summary><i class="iconoir-settings"></i><span>More</span><i class="iconoir-nav-arrow-down adv-chevron"></i></summary>
+    <summary><i class="iconoir-settings"></i><span>Más</span><i class="iconoir-nav-arrow-down adv-chevron"></i></summary>
     <div class="disclosure-body">
       <div class="form-group">
-        <label for="ag_zone">Room</label>
+        <label for="ag_zone">Cuarto</label>
         <select id="ag_zone" :onchange="this.data.zone = event.target.value">
           <option :foreach="o in this.data.zoneOptions" :key="o.value" :value="o.value">${o.label}</option>
         </select>
       </div>
       <div class="form-group">
-        <label for="ag_notes">Notes</label>
+        <label for="ag_notes">Notas</label>
         <textarea id="ag_notes" class="full-width" rows="3" :oninput="this.data.notes = event.target.value">${this.data.notes}</textarea>
       </div>
     </div>
@@ -115,8 +115,8 @@
     <p class="ag-hint" :if="this.actions.hint(this.data)">${this.actions.hint(this.data)}</p>
     <p class="ag-error" :if="this.data.error">${this.data.error}</p>
     <button class="btn-primary" :class:busy="this.data.saving || !!this.actions.hint(this.data)" :onclick="this.actions.save(this.data)">
-      ${this.data.id ? 'Save changes' : 'Save'}
+      ${this.data.id ? 'Guardar cambios' : 'Guardar'}
     </button>
-    <button class="btn-outline" :onclick="this.actions.cancel()">Cancel</button>
+    <button class="btn-outline" :onclick="this.actions.cancel()">Cancelar</button>
   </div>
 </div>

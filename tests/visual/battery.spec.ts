@@ -19,12 +19,12 @@ test.describe("satellite battery", () => {
     // Tile: no battery readout, no low-battery warning at 72%.
     const sat = page.locator("#tile-dev-sat");
     await expect(sat.locator(".readout")).toHaveCount(0);
-    await expect(sat.locator(".tile-status")).not.toContainText("battery");
+    await expect(sat.locator(".tile-status")).not.toContainText(/bater/i);
 
     // Detail sheet: Controls section carries the real %.
     await sat.locator(".tile-edit.iconoir-more-horiz").click();
     const overlay = page.locator(".edit-container");
-    await expect(overlay.locator(".status-item", { hasText: "Battery" })).toContainText("72%");
+    await expect(overlay.locator(".status-item", { hasText: "Batería" })).toContainText("72%");
 
     // The battery-less satellite hides the row in its sheet too.
     await page.goto("/");
@@ -33,6 +33,6 @@ test.describe("satellite battery", () => {
     await expect(sat2.locator(".readout")).toHaveCount(0);
     await sat2.locator(".tile-edit.iconoir-more-horiz").click();
     await expect(page.locator(".edit-container .oh-title")).toHaveText("Sala Sat");
-    await expect(page.locator(".edit-container .status-item", { hasText: "Battery" })).toHaveCount(0);
+    await expect(page.locator(".edit-container .status-item", { hasText: "Batería" })).toHaveCount(0);
   });
 });

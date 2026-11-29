@@ -1,7 +1,7 @@
 import { Component } from "../../core/component";
 import template from "./settings.html?raw";
 import { SettingsState } from "./settings.model";
-import { HouseholdService, HouseholdServiceClass } from "../assistant/household.service";
+import { HouseholdService, HouseholdServiceClass, timesSeen } from "../assistant/household.service";
 import { GuestsService } from "./guests.service";
 import type { Treatment } from "../../utils/guests";
 import { currentUser } from "../../utils/auth";
@@ -22,9 +22,9 @@ function buildRooms(): RoomRow[] {
     const d = devices.filter((x: any) => (x.zone || "").trim() === name).length;
     const s = sensors.filter((x: any) => (x.zone || "").trim() === name).length;
     const parts: string[] = [];
-    if (d) parts.push(`${d} device${d === 1 ? "" : "s"}`);
-    if (s) parts.push(`${s} sensor${s === 1 ? "" : "s"}`);
-    return { name, summary: parts.join(" · ") || "empty", first: i === 0, last: i === zones.length - 1 };
+    if (d) parts.push(`${d} dispositivo${d === 1 ? "" : "s"}`);
+    if (s) parts.push(`${s} sensor${s === 1 ? "" : "es"}`);
+    return { name, summary: parts.join(" · ") || "vacío", first: i === 0, last: i === zones.length - 1 };
   });
 }
 
@@ -250,8 +250,8 @@ class SettingsContentClass extends Component<SettingsState> {
           this.bind.zoomLabel = person.name || person.label;
           this.bind.zoomSub =
             person.class === "guest"
-              ? `Guest · seen ${person.sightings ?? 0}×`
-              : "Household member";
+              ? `Invitado · ${timesSeen(person.sightings ?? 0)}`
+              : "Integrante de la familia";
           this.bind.zoomFaceBox = null; // roster faces carry no per-face box → no ring
           this.bind.zoomCount = 1; // single image → no nav arrows
           this.bind.zoomHasPrev = false;
@@ -289,7 +289,7 @@ class SettingsContentClass extends Component<SettingsState> {
       const input = document.getElementById("set-room-new") as HTMLInputElement | null;
       if (input) input.value = "";
     } catch {
-      showToaster({ from: "bottom", message: "Couldn't add the room", timer: 2500 });
+      showToaster({ from: "bottom", message: "No se pudo agregar el cuarto", timer: 2500 });
     }
   }
 
@@ -299,7 +299,7 @@ class SettingsContentClass extends Component<SettingsState> {
     try {
       await removeZone(name);
     } catch {
-      showToaster({ from: "bottom", message: "Couldn't remove the room", timer: 2500 });
+      showToaster({ from: "bottom", message: "No se pudo quitar el cuarto", timer: 2500 });
     }
   }
 
@@ -313,7 +313,7 @@ class SettingsContentClass extends Component<SettingsState> {
       const next = await setZones(zones);
       store.set("zones", next);
     } catch {
-      showToaster({ from: "bottom", message: "Couldn't reorder the rooms", timer: 2500 });
+      showToaster({ from: "bottom", message: "No se pudo cambiar el orden de los cuartos", timer: 2500 });
     }
   }
 

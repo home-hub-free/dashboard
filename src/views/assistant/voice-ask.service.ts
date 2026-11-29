@@ -117,13 +117,13 @@ export class VoiceAskServiceClass {
     const ep = this.epoch;
     if (!s || s.voiceState !== "idle") return;
     if (!navigator.mediaDevices?.getUserMedia) {
-      return this.fail("Microphone needs a secure (https) connection");
+      return this.fail("El micrófono necesita una conexión segura (https)");
     }
     this.primeAudio(); // still inside the press gesture — before the getUserMedia await
     try {
       this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      return this.fail("Microphone access denied");
+      return this.fail("No hay permiso para usar el micrófono");
     }
     if (this.dead(ep)) {
       // View unmounted while the permission prompt was up — release the mic.
@@ -212,7 +212,7 @@ export class VoiceAskServiceClass {
       s.voiceState = "idle";
       void this.syncChats();
     } catch (err: any) {
-      const m: string = err?.message || "Request failed";
+      const m: string = err?.message || "No se pudo completar lo que pediste";
       errMsg = m;
       this.fail(m);
     } finally {
@@ -268,7 +268,7 @@ export class VoiceAskServiceClass {
       if (stt.inferSec != null) stages.sttCompute = Math.round(stt.inferSec * 1000);
       if (!stt.text) {
         errMsg = "empty transcript";
-        return this.fail("Didn't catch that — try again");
+        return this.fail("No te escuché. Intenta de nuevo");
       }
       transcript = stt.text;
       s.voiceTranscript = stt.text;
@@ -300,7 +300,7 @@ export class VoiceAskServiceClass {
       s.voiceState = "idle";
       void this.syncChats();
     } catch (err: any) {
-      const msg: string = err?.message || "Voice request failed";
+      const msg: string = err?.message || "No se pudo completar lo que pediste";
       errMsg = msg;
       this.fail(msg);
     } finally {
@@ -379,7 +379,26 @@ function actionLabel(action?: AgentAction): string {
   if (!action) return "";
   if ("error" in action) return "";
   if (!action.tool || action.tool === "reply") return "";
-  return action.tool.replace(/_/g, " ");
+  // The tool id is a key, not copy: the chip shows its Spanish name, or nothing for a
+  // tool this build has no name for (COPY.md).
+  return TOOL_LABELS[action.tool] ?? "";
 }
+
+const TOOL_LABELS: Record<string, string> = {
+  set_device: "Dispositivo",
+  set_device_mode: "Modo",
+  set_privacy: "Privacidad",
+  set_noise: "Sonidos para dormir",
+  music: "Música",
+  what_is_playing: "Música",
+  timer: "Temporizador",
+  timer_cancel: "Temporizador cancelado",
+  calendar: "Agenda",
+  track_list: "Lista",
+  manage_effect: "Rutina",
+  record_fact: "Dato guardado",
+  people: "Familia",
+  notify: "Aviso",
+};
 
 export const VoiceAskService = new VoiceAskServiceClass();

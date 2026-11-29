@@ -46,7 +46,7 @@ for (const vp of VIEWPORTS) {
 
     test("automations", async ({ page }) => {
       await gotoHome(page);
-      await clickMenu(page, "Automations");
+      await clickMenu(page, "Rutinas");
       await page.waitForSelector(".effects-list", { timeout: 20_000 }).catch(() => {});
       await page.waitForTimeout(600);
       await shot(page, "automations", vp.tag);
@@ -54,7 +54,7 @@ for (const vp of VIEWPORTS) {
 
     test("assistant", async ({ page }) => {
       await gotoHome(page);
-      await clickMenu(page, "Assistant");
+      await clickMenu(page, "Catalina");
       await page.waitForSelector(".chat-panel", { timeout: 20_000 }).catch(() => {});
       await page.waitForTimeout(800); // chat list + live transcript load
       await shot(page, "assistant", vp.tag);
@@ -64,7 +64,7 @@ for (const vp of VIEWPORTS) {
       // An OLDER (closed) chat open read-only: list selection, the room chip on the voice row,
       // the "ended" badge, and the resume hint all in one shot. Mobile first shows the list pane.
       await gotoHome(page);
-      await clickMenu(page, "Assistant");
+      await clickMenu(page, "Catalina");
       await page.waitForSelector(".chat-panel", { timeout: 20_000 }).catch(() => {});
       await page.waitForTimeout(400);
       if (vp.tag === "mobile") {
@@ -97,7 +97,7 @@ for (const vp of VIEWPORTS) {
 
     test("settings", async ({ page }) => {
       await gotoHome(page);
-      await clickMenu(page, "Settings");
+      await clickMenu(page, "Ajustes");
       await page.waitForSelector(".settings-view", { timeout: 20_000 }).catch(() => {});
       await page.waitForTimeout(600);
       await shot(page, "settings", vp.tag);

@@ -13,6 +13,7 @@ import { store } from "../../../store/store";
 import { EffectActions } from "../../../store/actions";
 import { Arm, ArmCondition, Effect, Trigger } from "../automations.model";
 import { Candidate, CandidateRow, DiscoveryReviewState } from "./discovery-review.model";
+import { categoryLabel, placeText } from "../automations-list/automations-list.service";
 
 /**
  * Pattern Discovery review surface (docs/DISCOVERY.md §3/§5 — the immediate dashboard surface).
@@ -96,7 +97,7 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
         if (!this.mounted) return;
         this.candidates = [];
         this.busyIds.clear();
-        this.bind.error = "Pattern discovery is unavailable right now.";
+        this.bind.error = "No se pueden buscar hábitos en este momento.";
         this.bind.rows = [];
         this.bind.loading = false;
         console.warn("discovery-review: failed to load candidates", e);
@@ -149,17 +150,17 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
   }
 
   private identityLabel(name: string, category: string, short: string): string {
-    const label = [name, category].filter(Boolean).join(" ").trim();
+    const label = [categoryLabel(category), name].filter(Boolean).join(" ").trim();
     return label ? `${label} · ${short}` : short;
   }
 
   /** Minimal human line if memory-service didn't ship one (it normally does). */
   private fallbackLine(c: Candidate): string {
     const target = c.arms[0]?.set;
-    const where = c.zone ? ` in the ${c.zone}` : "";
+    const where = c.zone ? ` en ${placeText(c.zone)}` : "";
     return target
-      ? `A pattern around ${this.nodeName(target.nodeId) || `#${target.nodeId}`}${where} — want to automate it?`
-      : "A recurring pattern was noticed.";
+      ? `Noté un hábito con ${this.nodeName(target.nodeId) || `#${target.nodeId}`}${where}. ¿Quieres crear una rutina?`
+      : "Noté algo que se repite en la casa.";
   }
 
   /** Busy-state flips rebuild the rows from the raw candidates — spreading the
@@ -186,12 +187,12 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
       .then(() => getEndPointData("get-effects-dynamic"))
       .then((effects: Effect[]) => {
         EffectActions.load(effects || []);
-        showToaster({ from: "bottom", message: "Automation created", timer: 2000 });
+        showToaster({ from: "bottom", message: "Rutina creada", timer: 2000 });
         this.refresh();
       })
       .catch((e) => {
         this.setBusy(id, false);
-        showToaster({ from: "bottom", message: "Couldn't create the automation", timer: 2500 });
+        showToaster({ from: "bottom", message: "No se pudo crear la rutina", timer: 2500 });
         console.warn("discovery-review: accept failed", e);
       });
   }
@@ -202,12 +203,12 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
     this.setBusy(id, true);
     declineCandidate(id)
       .then(() => {
-        showToaster({ from: "bottom", message: "Dismissed", timer: 1500 });
+        showToaster({ from: "bottom", message: "Descartado", timer: 1500 });
         this.refresh();
       })
       .catch((e) => {
         this.setBusy(id, false);
-        showToaster({ from: "bottom", message: "Couldn't dismiss", timer: 2500 });
+        showToaster({ from: "bottom", message: "No se pudo descartar", timer: 2500 });
         console.warn("discovery-review: decline failed", e);
       });
   }

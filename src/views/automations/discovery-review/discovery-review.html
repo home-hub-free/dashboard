@@ -1,5 +1,5 @@
 <div class="discovery-review">
-  <div class="discovery-loading" :if="this.loading">Looking for patterns…</div>
+  <div class="discovery-loading" :if="this.loading">Buscando hábitos…</div>
   <div class="discovery-error" :if="this.error">${this.error}</div>
 
   <!-- Collapsed by default: a one-row count banner so suggestions never push the rule list + CTA
@@ -11,11 +11,11 @@
   >
     <span class="discovery-spark"><i class="iconoir-flare"></i></span>
     <span class="discovery-banner-text">
-      <strong>${this.rows.length} pattern${this.rows.length === 1 ? '' : 's'} noticed</strong>
-      <span class="discovery-sub">Habits the system spotted — review to automate, or dismiss.</span>
+      <strong>${this.rows.length === 1 ? '1 hábito que noté' : this.rows.length + ' hábitos que noté'}</strong>
+      <span class="discovery-sub">Cosas que se repiten en la casa. Revísalas para crear una rutina o descartarlas.</span>
     </span>
     <span class="discovery-banner-toggle">
-      ${this.collapsed ? 'Review' : 'Hide'}
+      ${this.collapsed ? 'Revisar' : 'Ocultar'}
       <i :class="this.collapsed ? 'iconoir-nav-arrow-down' : 'iconoir-nav-arrow-up'"></i>
     </span>
   </button>
@@ -38,22 +38,22 @@
 
       <div class="discovery-conf">
         <div class="conf-track"><div class="conf-fill" :style="{ width: row.confidencePct + '%' }"></div></div>
-        <span class="conf-label"><strong>${row.confidencePct}%</strong> of the time</span>
+        <span class="conf-label"><strong>${row.confidencePct}%</strong> de las veces</span>
       </div>
 
       <div class="discovery-meta">
         <span class="discovery-badge" :if="row.zone"><i class="iconoir-position"></i> ${row.zone}</span>
-        <span class="discovery-badge"><i class="iconoir-eye-alt"></i> seen ${row.support}×</span>
-        <span class="discovery-badge"><i class="iconoir-calendar"></i> ${row.days} day(s)</span>
-        <span class="discovery-badge discovery-mature" :if="row.matured">established</span>
+        <span class="discovery-badge"><i class="iconoir-eye-alt"></i> visto ${row.support} ${row.support === 1 ? 'vez' : 'veces'}</span>
+        <span class="discovery-badge"><i class="iconoir-calendar"></i> ${row.days} ${row.days === 1 ? 'día' : 'días'}</span>
+        <span class="discovery-badge discovery-mature" :if="row.matured">ya es costumbre</span>
       </div>
 
       <div class="discovery-actions">
         <!-- :class:busy (not :disabled): bindrjs emits a bare boolean attribute even
              for a falsy value (see DESIGN.md §7), which left these buttons permanently
              disabled. The accept()/dismiss() handlers already guard on row.busy. -->
-        <button class="discovery-accept" :class:busy="row.busy" :onclick="this.accept(row)"><i class="iconoir-check"></i> Automate</button>
-        <button class="discovery-dismiss" :class:busy="row.busy" :onclick="this.dismiss(row)">Dismiss</button>
+        <button class="discovery-accept" :class:busy="row.busy" :onclick="this.accept(row)"><i class="iconoir-check"></i> Crear rutina</button>
+        <button class="discovery-dismiss" :class:busy="row.busy" :onclick="this.dismiss(row)">Descartar</button>
       </div>
     </div>
   </div>

@@ -24,7 +24,7 @@ test.describe("sleep sounds", () => {
 
     await sat.locator(".tile-edit.iconoir-more-horiz").click();
     const overlay = page.locator(".edit-container");
-    const section = overlay.locator(".device-setting", { hasText: "Sleep sounds" });
+    const section = overlay.locator(".device-setting", { has: page.locator(".section-title", { hasText: "Sonidos para dormir" }) });
     await expect(section).toBeVisible();
 
     // 6 layer rows, each with a real label — never the string "undefined" (M4:
@@ -32,13 +32,13 @@ test.describe("sleep sounds", () => {
     const rows = section.locator(".noise-row");
     await expect(rows).toHaveCount(6);
     const names = await rows.locator(".noise-name").allTextContents();
-    expect(names).toEqual(["White", "Pink", "Brown", "Rain", "Fan", "Ocean"]);
+    expect(names).toEqual(["Ruido blanco", "Ruido rosa", "Ruido café", "Lluvia", "Ventilador", "Mar"]);
     expect(names.join(",")).not.toContain("undefined");
 
     // Master toggle rides the channel bus: POST /device-update, {channel:"noise"}.
     const [masterReq] = await Promise.all([
       page.waitForRequest((r) => r.url().includes("/api/device-update") && r.method() === "POST"),
-      section.locator(".toggle-button", { hasText: /^On$/ }).click(),
+      section.locator(".toggle-button", { hasText: /^Encendidos$/ }).click(),
     ]);
     expect(masterReq.postDataJSON()).toMatchObject({ id: "dev-sat", channel: "noise", value: true });
 
@@ -48,7 +48,7 @@ test.describe("sleep sounds", () => {
     // `!l.on` in the handler call silently sends the wrong/stale value and the
     // toggle never visibly changes anything). Every other layer's on/level must
     // survive untouched — the mix write replaces `noiseLayers` wholesale (R4).
-    const rainRow = section.locator(".noise-row", { hasText: "Rain" });
+    const rainRow = section.locator(".noise-row", { hasText: "Lluvia" });
     const [rainReq] = await Promise.all([
       page.waitForRequest((r) => r.url().includes("/api/device-noise-mix") && r.method() === "POST"),
       rainRow.locator(".switch").click(),
@@ -61,7 +61,7 @@ test.describe("sleep sounds", () => {
 
     // Dragging a layer's level slider commits the full array with the new
     // integer level, forcing that layer on.
-    const pinkRow = section.locator(".noise-row", { hasText: "Pink" });
+    const pinkRow = section.locator(".noise-row", { hasText: "Ruido rosa" });
     const [levelReq] = await Promise.all([
       page.waitForRequest((r) => r.url().includes("/api/device-noise-mix") && r.method() === "POST"),
       pinkRow.locator("input[type=range]").evaluate((el: HTMLInputElement) => {
@@ -79,6 +79,6 @@ test.describe("sleep sounds", () => {
     const sat2 = page.locator("#tile-dev-sat2");
     await sat2.locator(".tile-edit.iconoir-more-horiz").click();
     await expect(page.locator(".edit-container .oh-title")).toHaveText("Sala Sat");
-    await expect(page.locator(".edit-container .device-setting", { hasText: "Sleep sounds" })).toHaveCount(0);
+    await expect(page.locator(".edit-container .device-setting", { has: page.locator(".section-title", { hasText: "Sonidos para dormir" }) })).toHaveCount(0);
   });
 });

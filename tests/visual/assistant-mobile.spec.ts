@@ -25,7 +25,7 @@ for (const vp of [
       await seedSession(context, true);
       await stubBackend(page);
       await page.goto("/");
-      await page.locator(".menu-item", { hasText: "Assistant" }).first().click();
+      await page.locator(".menu-item", { hasText: "Catalina" }).first().click();
       await page.waitForSelector(".chat-panel", { timeout: 20000 });
       await page.waitForTimeout(600);
     });
