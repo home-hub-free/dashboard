@@ -634,7 +634,23 @@ export type ReviewCard = {
   /** The detector looked at this thumb and found NO face (blurry/cut-off
    * crop) — the card says so; the thumb self-replaces on the next sighting. */
   no_face?: boolean;
+  /** A camera photo of a member, offered as one more photo of their face profile
+   * (vision `kind: "profile_photo"`). Yes adds it; anything else means it is never
+   * offered again. `guest_id` is then "capture:<id>", not a cluster. */
+  kind?: "profile_photo";
+  capture_id?: number;
 };
+/** Answer a profile-photo card: with the member it was offered for, the photo joins
+ * their face profile; with null it is never offered again. */
+export async function answerProfilePhoto(captureId: number, userId: string | null): Promise<boolean> {
+  const res = await fetch(visionServer + `faces/captures/${captureId}/anchor`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({ user_id: userId }),
+  });
+  if (!res.ok) throw new Error(`No se pudo guardar la respuesta (${res.status})`);
+  return !!(await res.json())?.added;
+}
 export async function listFaceReview(): Promise<{ cards: ReviewCard[]; healed: number }> {
   try {
     const res = await fetch(visionServer + "people/review");
@@ -642,7 +658,9 @@ export async function listFaceReview(): Promise<{ cards: ReviewCard[]; healed: n
     const data = await res.json();
     const cards = (data?.queue || []).map((c: any) => ({
       ...c,
-      thumbUrl: c.has_thumb ? faceThumbUrl(c.guest_id) : null,
+      thumbUrl: c.capture_id
+        ? visionServer + `faces/captures/${c.capture_id}/image`
+        : c.has_thumb ? faceThumbUrl(c.guest_id) : null,
     }));
     return { cards, healed: (data?.healed || []).length };
   } catch {

@@ -21,6 +21,7 @@ import {
   listPeople,
   nameGuest,
   promoteGuest,
+  answerProfilePhoto,
   listFaceReview,
   triageFaceReview,
   rejectFaceSuggestion,
@@ -484,6 +485,7 @@ export class HouseholdServiceClass {
       card?.face_box && card.face_box.length === 4 ? card.face_box : null;
     this.state.reviewHasFaceBox = !!this.reviewFaceBox;
     this.state.reviewNoFace = !!card?.no_face;
+    this.state.reviewIsPhoto = !!card?.capture_id;
     // The ring needs the RENDERED image's geometry — position it after this
     // state write has re-rendered the card (and again once the image loads).
     requestAnimationFrame(() => this.positionFaceRing());
@@ -708,7 +710,18 @@ export class HouseholdServiceClass {
     if (!card || this.state.reviewBusy) return;
     this.state.reviewBusy = true;
     try {
-      if (action === "me") {
+      if (card.capture_id) {
+        // A camera photo offered for one member's face profile. Saying it is that
+        // member adds it; any other answer (no, someone else, a guest, discard)
+        // means it is never offered again. Skip leaves it for later.
+        const who =
+          action === "me" ? this.state.meId
+          : action === "yes" ? card.suggested?.id || ""
+          : action === "assign" ? value || ""
+          : "";
+        if (action !== "skip")
+          await answerProfilePhoto(card.capture_id, who === card.suggested?.id ? who : null);
+      } else if (action === "me") {
         const me = this.state.households.find((u) => u.id === this.state.meId);
         await promoteGuest(card.guest_id, this.state.meId, me?.displayName);
       } else if (action === "yes") {
@@ -795,6 +808,16 @@ export class HouseholdServiceClass {
       target = `no es ${card.suggested?.name || memberName(card.suggested?.id || this.state.meId)}`;
     } else if (action === "discard") {
       target = "descartada";
+    }
+    if (card.capture_id) {
+      // A profile-photo answer is not a cluster promote: no undo here (a photo is
+      // taken back out of the profile from the service, not by detaching a cluster).
+      this.lastAssign = null;
+      this.state.reviewLast = assignedTo === card.suggested?.id
+        ? `Foto de cámara → perfil de ${target}`
+        : "Foto de cámara → no se usa";
+      this.state.reviewLastUndoable = false;
+      return;
     }
     this.lastAssign = assignedTo ? card : null;
     this.state.reviewLast = `${personLabel(card.label)} → ${target}`;

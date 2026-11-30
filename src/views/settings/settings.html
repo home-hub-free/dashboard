@@ -581,7 +581,8 @@
                 </div>
                 <div class="review-card-meta">
                     <span class="review-card-label">${this.reviewLabel}</span>
-                    <span class="review-card-sub">${this.reviewSightings === 1 ? "1 vez" : this.reviewSightings + " veces"} en cámara</span>
+                    <span class="review-card-sub" :if="!this.reviewIsPhoto">${this.reviewSightings === 1 ? "1 vez" : this.reviewSightings + " veces"} en cámara</span>
+                    <span class="review-card-sub" :if="this.reviewIsPhoto">Para el perfil de cara</span>
                 </div>
                 <!-- Stamps mirror the (tier-independent) gestures: right = the
                      highlighted answer, left = defer. -->
@@ -602,6 +603,10 @@
             </p>
             <p class="review-question" :if="this.reviewTier === 'unknown'">¿Quién es?</p>
             <p class="review-ring-hint" :if="this.reviewHasFaceBox">La pregunta es por la cara resaltada</p>
+            <p class="review-ring-hint" :if="this.reviewIsPhoto">
+                Las cámaras ya creen que sí. Si confirmas, esta foto se suma al perfil
+                para reconocer mejor desde ese ángulo. Si no, no se vuelve a preguntar.
+            </p>
             <p class="review-noface-hint" :if="this.reviewNoFace">
                 En esta foto no se ve bien la cara. Sáltala (la foto se actualiza la próxima
                 vez que las cámaras vean a esta persona) o descártala.

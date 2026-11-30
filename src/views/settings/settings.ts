@@ -168,6 +168,7 @@ class SettingsContentClass extends Component<SettingsState> {
         reviewScore: 0,
         reviewHasFaceBox: false,
         reviewNoFace: false,
+        reviewIsPhoto: false,
         reviewTier: "",
         reviewSuggestKind: "",
         reviewSuggestName: "",

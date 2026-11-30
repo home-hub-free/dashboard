@@ -171,6 +171,7 @@ export type SettingsState = {
   reviewScore: number // suggest tier: similarity as 0–100 (0 = hidden)
   reviewHasFaceBox: boolean // the face's position in the photo is known → ring + caption
   reviewNoFace: boolean // detector found NO face in this capture → honest hint, skip/discard
+  reviewIsPhoto: boolean // a camera photo offered for a member's face profile, not an unknown face
   reviewTier: "" | "suggest" | "unknown"
   reviewSuggestKind: "" | "member" | "guest" // what the suggested identity is
   reviewSuggestName: string // the suggested identity's name ("Is this Ana/Abuela?")
