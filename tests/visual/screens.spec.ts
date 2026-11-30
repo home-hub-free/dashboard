@@ -1,4 +1,4 @@
-import { test, Page } from "@playwright/test";
+import { test, expect, Page } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
 import { seedSession, stubBackend } from "./stub";
@@ -77,6 +77,17 @@ for (const vp of VIEWPORTS) {
       await page.waitForSelector(".more-view .more-row", { timeout: 20_000 }).catch(() => {});
       await page.waitForTimeout(400);
       await shot(page, "more", vp.tag);
+    });
+
+    test("lists", async ({ page }) => {
+      await gotoHome(page);
+      await clickMenu(page, "Más");
+      await page.locator(".more-view .more-row", { hasText: "Listas" }).click();
+      await page.waitForSelector("#lists .list-item", { timeout: 20_000 });
+      expect(await page.locator("#lists .list-card").count()).toBe(3);
+      expect(await page.locator("#lists .list-item").count()).toBe(4);
+      await page.waitForTimeout(400);
+      await shot(page, "lists", vp.tag);
     });
 
     test("automations", async ({ page }) => {

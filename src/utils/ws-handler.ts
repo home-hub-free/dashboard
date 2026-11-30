@@ -135,6 +135,11 @@ export function initWebSockets() {
     bus.emit('agenda:changed', change || {});
   });
 
+  // The hub mirrors every list change, so a thing noted by voice appears in an open Listas screen.
+  socket.on('lists-update', (change: { list?: string }) => {
+    bus.emit('lists:changed', change || {});
+  });
+
   socket.on('sensor-declare', (sensor) => {
     const isNew = !store.get('sensors').some((s) => s.id === sensor.id);
     SensorActions.declare(sensor);

@@ -7,13 +7,14 @@ import { HomeContent } from "../../views/home/home";
 import { SettingsContent } from "../../views/settings/settings";
 import { AgendaContent } from "../../views/agenda/agenda";
 import { MoreContent } from "../../views/more/more";
+import { ListsContent } from "../../views/lists/lists";
 import { MenuContentState } from "./menu-content.model";
 
 
 class TabContentClass {
 
   bind!: MenuContentState;
-  private activeView?: typeof HomeContent | typeof AutomationsContent | typeof AssistantContent | typeof SettingsContent | typeof AgendaContent | typeof MoreContent;
+  private activeView?: typeof HomeContent | typeof AutomationsContent | typeof AssistantContent | typeof SettingsContent | typeof AgendaContent | typeof MoreContent | typeof ListsContent;
   private initQueued = false;
 
   constructor() {}
@@ -74,6 +75,8 @@ class TabContentClass {
         return SettingsContent;
       case 'more':
         return MoreContent;
+      case 'lists':
+        return ListsContent;
     }
 
     return null;

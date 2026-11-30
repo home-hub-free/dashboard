@@ -1,0 +1,56 @@
+<div class="page-col lists-view">
+  <header class="page-head">
+    <div class="ph-kicker">Listas</div>
+    <h1 class="ph-title">Lo que <em>falta</em></h1>
+    <p class="ph-lede">Las listas de la casa. Catalina apunta aquí lo que le dices; toca una cosa para quitarla.</p>
+  </header>
+
+  <p class="lists-error" :if="this.error">${this.error}</p>
+
+  <div class="lists-grid" :class:busy="this.busy">
+    <section class="panel list-card" :foreach="list in this.lists" :key="list.id">
+      <div class="list-head">
+        <h2 class="list-title">${list.title}</h2>
+        <span class="pill pill-outline">${list.countLabel}</span>
+      </div>
+
+      <div class="list-items">
+        <button class="list-item" :foreach="item in list.items" :key="item.id" :onclick="this.done(item.id)" aria-label="Quitar de la lista">
+          <span class="list-check"><i class="iconoir-check"></i></span>
+          <span class="list-text">${item.text}</span>
+        </button>
+        <p class="list-empty" :if="list.empty">No hay nada apuntado.</p>
+      </div>
+
+      <div class="list-add">
+        <input :id="'list-add-' + list.id" type="text" placeholder="Apuntar algo" autocomplete="off" :onkeydown="this.addKey(event, list.id)" />
+        <button class="btn-icon btn-primary" aria-label="Apuntar" :onclick="this.add(list.id)"><i class="iconoir-plus"></i></button>
+      </div>
+
+      <div class="list-foot" :if="!list.confirming">
+        <button class="btn-quiet btn-inline" :onclick="this.askRemove(list.id)"><i class="iconoir-trash"></i> Borrar lista</button>
+      </div>
+      <div class="list-foot confirm" :if="list.confirming">
+        <span>¿Borrar la lista con todo lo que tiene?</span>
+        <button class="btn-danger btn-inline" :onclick="this.remove(list.id)">Sí, borrar</button>
+        <button class="btn-outline btn-inline" :onclick="this.cancelRemove()">No</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="empty-state" :if="this.loaded && this.none">
+    <i class="iconoir-list"></i>
+    <p>Todavía no hay listas. Haz una aquí abajo, o dile a Catalina: «crea una lista de mandado».</p>
+  </div>
+
+  <section class="panel list-new" :if="this.loaded">
+    <p class="section-title">Lista nueva</p>
+    <div class="list-new-row">
+      <div class="form-group">
+        <label for="list-new-name">Nombre</label>
+        <input id="list-new-name" type="text" placeholder="Ferretería" autocomplete="off" :onkeydown="this.createKey(event)" />
+      </div>
+      <button class="btn-primary btn-inline" :onclick="this.create()"><i class="iconoir-plus"></i> Hacer lista</button>
+    </div>
+  </section>
+</div>

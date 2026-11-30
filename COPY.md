@@ -37,7 +37,8 @@ One idea, one word. Use exactly these.
 | Automations (nav + noun) | Rutinas · una rutina | Automatizaciones, efectos, reglas |
 | Agenda | Agenda | Calendario |
 | Settings | Ajustes | Configuración |
-| The set-up tab (Rutinas + Ajustes) | Más | Menú |
+| The set-up tab (Listas + Rutinas + Ajustes) | Más | Menú |
+| A household list · an item on it | Listas · una lista · una cosa · apuntar / quitar | Notas, ítems, elementos, agregar |
 | Room / zone | cuarto | zona, habitación |
 | No room | Sin cuarto | Sin asignar |
 | Device | dispositivo | equipo, nodo |

@@ -87,6 +87,14 @@ export async function stubBackend(page: Page) {
     r.request().method() === "GET"
       ? r.fulfill(json({ ok: true, items: fx.agendaItems }))
       : r.fulfill(json({ ok: true, item: { id: "new", kind: "event" } })));
+  // Hub lists: reads answer two lists; writes echo ok.
+  await page.route("**/api/lists**", (r) =>
+    r.request().method() === "GET"
+      ? r.fulfill(json({ ok: true, lists: [
+          { id: "super", name: "súper", items: [{ id: 1, text: "leche" }, { id: 2, text: "huevo" }, { id: 3, text: "tortillas de harina" }] },
+          { id: "mandado", name: "mandado", items: [{ id: 4, text: "una báscula" }] },
+          { id: "ferreteria", name: "ferretería", items: [] }] }))
+      : r.fulfill(json({ ok: true })));
   await page.route("**/speaker/health", (r) => r.fulfill(json({ ok: true })));
   await page.route("**/speaker/profiles", (r) => r.fulfill(json(fx.profiles)));
   await page.route("**/memory/candidates", (r) => r.fulfill(json(fx.candidates)));

@@ -1,0 +1,90 @@
+// «Listas» — the household's lists. Layout only: surfaces, buttons, pills and inputs come from ui/.
+#lists {
+  .lists-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-4);
+    align-items: start;
+
+    &.busy { opacity: .6; pointer-events: none; }
+  }
+
+  .list-card { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+
+  .list-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+
+  .list-title {
+    margin: 0;
+    font-family: var(--font-family-display);
+    font-stretch: var(--font-stretch-display);
+    font-weight: var(--font-weight-semibold);
+    font-size: 1.2rem;
+    overflow-wrap: anywhere;
+  }
+
+  .list-items { display: flex; flex-direction: column; gap: var(--space-2); }
+
+  .list-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 48px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-tertiary);
+    color: var(--color-text-primary);
+    text-align: left;
+    white-space: normal;
+  }
+
+  .list-check {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid var(--color-border);
+    border-radius: 50%;
+    color: transparent;
+    font-size: .9rem;
+  }
+
+  .list-item:hover .list-check,
+  .list-item:active .list-check { border-color: var(--color-text-secondary); color: var(--color-text-secondary); }
+
+  .list-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+  .list-empty { margin: 0; color: var(--color-text-secondary); }
+
+  .list-add {
+    display: flex;
+    gap: var(--space-2);
+
+    input { flex: 1; min-width: 0; max-width: none; }
+  }
+
+  .list-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    color: var(--color-text-secondary);
+
+    &.confirm span { flex: 1 1 100%; }
+  }
+
+  .list-new { margin-top: var(--space-4); }
+
+  .list-new-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+
+    .form-group { flex: 1 1 200px; min-width: 0; margin: 0; }
+  }
+
+  .lists-error { margin: 0 0 var(--space-3); color: var(--color-danger, var(--color-text-primary)); }
+}

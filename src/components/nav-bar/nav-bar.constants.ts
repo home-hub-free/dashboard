@@ -17,7 +17,7 @@ export interface IMenuItem {
   tabs?: Tab[];
   expanded: boolean;
   activeTabIndex: number;
-  /** Not a tab of its own: reached from this tab's screen (Rutinas and Ajustes live under «Más»). */
+  /** Not a tab of its own: reached from this tab's screen (Listas, Rutinas and Ajustes live under «Más»). */
   under?: string;
 }
 
@@ -48,6 +48,16 @@ export const NavBarItems: IMenuItem[] = [
     id: "agenda",
     icon: "calendar",
     name: "Agenda",
+    expanded: false,
+    activeTabIndex: -1,
+    tabs: [],
+  },
+  {
+    // The household's lists (súper, mandado, pendientes): the same ones Catalina writes by voice or chat.
+    id: "lists",
+    under: "more",
+    icon: "list",
+    name: "Listas",
     expanded: false,
     activeTabIndex: -1,
     tabs: [],

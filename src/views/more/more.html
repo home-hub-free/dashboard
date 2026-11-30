@@ -1,5 +1,13 @@
-<!-- «Más»: the set-up screens, one row each. Daily screens are in the bar. -->
+<!-- «Más»: the lists and the set-up screens, one row each. -->
 <div class="more-view">
+    <button class="more-row" :onclick="this.go('lists')">
+        <span class="more-icon"><i class="iconoir-list"></i></span>
+        <span class="more-main">
+            <span class="more-name">Listas</span>
+            <span class="more-say">El súper, el mandado y los pendientes: lo que Catalina lleva apuntado.</span>
+        </span>
+        <i class="iconoir-nav-arrow-right more-chev"></i>
+    </button>
     <button class="more-row" :onclick="this.go('automations')">
         <span class="more-icon"><i class="iconoir-timer"></i></span>
         <span class="more-main">

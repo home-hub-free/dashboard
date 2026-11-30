@@ -23,6 +23,9 @@ export type BusEvents = {
   // The hub's agenda changed (an entry was created/edited/removed, or the scheduler fired one) —
   // the socket mirror of `agenda-update`; the Agenda view refetches (LOCAL_AGENDA).
   'agenda:changed': { reason?: string; id?: string };
+  // A household list changed on the hub (the dashboard, voice or the Catalina chat wrote it) — the socket
+  // mirror of `lists-update`; the Listas view refetches.
+  'lists:changed': { list?: string };
 };
 
 type Handler<K extends keyof BusEvents> = (data: BusEvents[K]) => void;
