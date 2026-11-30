@@ -1,11 +1,10 @@
-// Unified automation-creation controller (EFFECT_CREATION_REPAIR Phase 5 / D1).
-// Replaces the old parallel "Add automation" (new-automation-overlay.html) / "Advanced
-// rule" (multi-arm-overlay.html) forms with ONE progressive-disclosure flow: When (trigger)
+// The automation-creation controller.
+// ONE progressive-disclosure flow: When (trigger)
 // -> Do (action) -> Only when (optional per-arm guard) -> staged arms -> Save. A simple
 // one-arm rule never needs to touch the "staged arms" concept at all (arms.length stays 0
-// and Save posts a single-arm rule directly, exactly like the old simple flow); tapping
+// and Save posts a single-arm rule directly); tapping
 // "Add another action" stages the current Do/guard as arm N and clears the editor for the
-// next one, growing a multi-arm rule (exactly like the old "Advanced rule" flow) — same
+// next one, growing a multi-arm rule — same
 // underlying `trigger + arms` contract (D7), same builder semantics, one authoring surface.
 //
 // automations-list.ts keeps ownership of opening/closing the overlay and the actual
@@ -715,9 +714,7 @@ export function cancelArmEdit(state: CreateAutomationState): void {
 
 // ---------------------------------------------------------------------------
 // Effect builder (D7: byte-identical POST contract). Single-arm vs multi-arm is decided
-// purely by `arms.length` at the moment Save is pressed — matches the pre-existing
-// buildDynamicEffect/buildMultiArmEffect split this replaces (see the real-world audit
-// fixture verified in the plan's Phase 5.2).
+// purely by `arms.length` at the moment Save is pressed.
 // ---------------------------------------------------------------------------
 
 /** Coerce a form value (often a string) to the typed boolean | number. Duplicated (not
@@ -807,7 +804,7 @@ export function buildCreateEffect(state: CreateAutomationState): Effect {
       return { trigger, arms: [{ when: dowOnly, set }], enabled: true };
     }
     // Single-arm sensor rule: fold the trigger's own predicate into the one arm's guard
-    // (mirrors the retired buildDynamicEffect) — the rule only fires on the matching edge —
+    // — the rule only fires on the matching edge —
     // AHEAD of any additional time/dow guard the user configured.
     const sensor = state.sensor!;
     const channel = sensorChannel(sensor);

@@ -9,7 +9,7 @@
 
 @import "../ui/tokens";
 
-// Undo the legacy shell centering so the column fills the page (same as #automations).
+// Undo the shell centering so the column fills the page (same as #automations).
 #main-content #tab-content > #agenda {
   display: block;
   height: auto;

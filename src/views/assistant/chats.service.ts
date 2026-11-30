@@ -72,8 +72,8 @@ export class ChatsServiceClass {
   }
 
   /** Load the list; keep the current selection when it still exists, else select the live chat.
-   *  Diff-before-assign throughout: the 30s tick used to reassign every row and every turn
-   *  (all-new objects + keyless :foreach = full DOM teardown of the transcript, audit D5/D6). */
+   *  Diff-before-assign throughout: reassigning every row and every turn on the 30s tick
+   *  (all-new objects + keyless :foreach) would tear down the transcript's whole DOM. */
   async refresh(selectDefault = true) {
     const s = this.state;
     if (!s) return;
@@ -192,7 +192,7 @@ export class ChatsServiceClass {
   }
 
   /** A composer turn just completed — reflect it. The turn was appended to the LIVE thread by the
-   *  gateway; if the user was viewing an old chat we jump focus to where their words actually went. */
+   *  hub; if the user was viewing an old chat we jump focus to where their words actually went. */
   async onTurnComplete() {
     const s = this.state;
     if (!s) return;

@@ -66,7 +66,7 @@ export default defineConfig({
       '/memory':  proxy('/memory', 8120, false, true), // pattern-discovery queue (keep /memory prefix)
       '/gateway': proxy('/gateway', 8090),      // llm-gateway (agent /route)
       '/voice':   proxy('/voice', 8110),        // voice-pipeline (Whisper transcribe)
-      '/tts':     proxy('/tts', 8100),          // tts-service (Fish)
+      '/tts':     proxy('/tts', 8100),          // tts-service
       '/speaker': proxy('/speaker', 8112),      // voiceprint enroll/verify
     }
   },

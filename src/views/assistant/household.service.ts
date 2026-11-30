@@ -37,16 +37,6 @@ import {
   type ReviewCard,
   type MemberCluster,
   type FaceCapture,
-  calendarStatus,
-  calendarEnrollStart,
-  calendarRevoke,
-  calendarCalendars,
-  calendarAddCalendar,
-  calendarRecheck,
-  calendarRemove,
-  calendarSetFamily,
-  calendarAssign,
-  type CalendarsView,
 } from "../../utils/server-handler";
 import { blobToWav16k } from "../../utils/audio-wav";
 import {
@@ -54,7 +44,7 @@ import {
   FaceSession,
   VOICE_SCRIPT,
   FACE_POSES,
-  speakAura,
+  speakHouse,
 } from "../../utils/media-enroll";
 import type { SettingsState } from "../settings/settings.model";
 
@@ -116,24 +106,18 @@ function captureWhen(ts: string): string {
 
 /**
  * Household roster management for the assistant settings view: list members,
- * add a new one, tweak a member's display name (the prefs the agent
+ * add a new one, tweak a member's display name (the prefs the house
  * reads), remove a member, and sign out. State lives on the assistant bind so
  * bindrjs re-renders; arrays are reassigned (not mutated) so the proxy notices.
  */
 export class HouseholdServiceClass {
   private state!: SettingsState;
-  /** Bumped on attach/detach — long async flows (the calendar-link poll) compare
-   *  their captured epoch and stop instead of running against a dead view. */
-  private epoch = 0;
-
   attach(state: SettingsState) {
-    this.epoch++;
     this.state = state;
     this.state.meId = currentUser()?.id || "";
     this.refresh();
     this.refreshVoiceSamples();
     this.refreshFaceSamples();
-    this.refreshCalendar();
   }
 
   /** Release everything that lives OUTSIDE the bind when the Settings view
@@ -145,7 +129,6 @@ export class HouseholdServiceClass {
    * class and any live mic/camera enrollment session are the same class of
    * escapee. No network refreshes here — the next attach() refetches anyway. */
   detach() {
-    this.epoch++;
     this.reviewGesturesOff?.();
     this.reviewGesturesOff = null;
     this.lastAssign = null;
@@ -156,205 +139,6 @@ export class HouseholdServiceClass {
     setViewerNavHidden(false);
     this.cancelVoiceEnroll();
     this.cancelFaceEnroll();
-  }
-
-  // ── Google Calendar (per-member + family link) ────────────────────────────
-  // calendar-service owns the credentials; this reflects connected state + drives linking. Two
-  // real auth modes (CALENDAR_PLAN §2/§6): "service_account" (members share a calendar with the SA
-  // email, then link it by id) and "oauth" (per-account consent). The control only appears once a
-  // real backend is live; the null simulation backend has nothing to connect.
-  async refreshCalendar() {
-    // `calendarChecking` covers the WHOLE first pass — status AND the Google
-    // discovery round-trip (the slow part) — so the section shows a loading row
-    // instead of flashing "not connected" + the add-your-emails hint.
-    this.state.calendarChecking = true;
-    try {
-      const st = await calendarStatus();
-      this.state.calendarEnabled = st.ok && !!st.auth;
-      this.state.calendarAuth = st.auth;
-      this.state.calendarSaEmail = st.saEmail;
-      this.state.calendarHouseLinked = st.houseLinked;
-      if (st.auth === "service_account") {
-        await this.refreshCalendarDiscovery();
-      } else {
-        this.state.calendarMineLinked = !!this.state.meId && st.enrolled.includes(this.state.meId);
-      }
-    } finally {
-      this.state.calendarChecking = false;
-    }
-  }
-
-  // ── Service-account mode: auto-discovery (share in Google, pick here — no calendar ids) ──
-  /** Pull every calendar shared with the SA + the current family/member assignment, and project it
-   *  onto the picker state (which is mine, which is read-only). */
-  private async refreshCalendarDiscovery() {
-    this.projectCalendars(await calendarCalendars());
-  }
-
-  /** Project a /calendars view onto the picker state (which is mine, read-only, pending). */
-  private projectCalendars(v: CalendarsView) {
-    this.state.calendarSaEmail = v.saEmail || this.state.calendarSaEmail;
-    this.state.calendarFamilyId = v.family;
-    const mine = v.members[this.state.meId]?.calendars || [];
-    this.state.calDiscovered = v.calendars.map((c) => ({
-      id: c.id,
-      summary: c.summary || c.id,
-      writable: c.writable,
-      reachable: c.reachable,
-      mine: mine.includes(c.id),
-    }));
-    this.state.calendarMineLinked = mine.length > 0;
-    this.state.calendarMsg = v.error ? `No se pudo conectar con Google: ${v.error}` : "";
-  }
-
-  /** Re-probe added calendars — pending ones flip to connected once you've shared them with the SA. */
-  async recheckCalendars() {
-    if (this.state.calendarBusy) return;
-    this.state.calendarBusy = true;
-    this.state.calendarMsg = "";
-    try {
-      this.projectCalendars(await calendarRecheck());
-    } catch (err: any) {
-      this.state.calendarMsg = err?.message || "No se pudo volver a revisar";
-    } finally {
-      this.state.calendarBusy = false;
-    }
-  }
-
-  /** Forget a calendar (wrong address / no longer wanted). */
-  async removeCalendar(id: string) {
-    if (!id || this.state.calendarBusy) return;
-    this.state.calendarBusy = true;
-    this.state.calendarMsg = "";
-    try {
-      await calendarRemove(id);
-      await this.refreshCalendar();
-    } catch (err: any) {
-      this.state.calendarMsg = err?.message || "No se pudo quitar ese calendario";
-    } finally {
-      this.state.calendarBusy = false;
-    }
-  }
-
-  /** Add a calendar the SA can't auto-see (shared with it but not in its list) by its address —
-   *  for a primary calendar, the account's email. Verifies + registers it, then it appears below. */
-  async addCalendarById() {
-    const id = (this.state.calAddId || "").trim();
-    if (!id || this.state.calendarBusy) {
-      if (!id) this.state.calendarMsg = "Escribe el correo o el identificador del calendario.";
-      return;
-    }
-    this.state.calendarBusy = true;
-    this.state.calendarMsg = "";
-    try {
-      await calendarAddCalendar(id);
-      this.state.calAddId = "";
-      await this.refreshCalendar();
-      showToaster({ from: "bottom", message: "Calendario agregado", timer: 1600 });
-    } catch (err: any) {
-      this.state.calendarMsg = err?.message || "No se pudo agregar ese calendario";
-    } finally {
-      this.state.calendarBusy = false;
-    }
-  }
-
-  /** Pick which shared calendar is the household's family calendar. */
-  async setFamilyCal(id: string) {
-    if (!id || id === this.state.calendarFamilyId) return;
-    this.state.calendarBusy = true;
-    this.state.calendarMsg = "";
-    try {
-      await calendarSetFamily(id);
-      await this.refreshCalendar();
-      showToaster({ from: "bottom", message: "Calendario de la familia guardado", timer: 1600 });
-    } catch (err: any) {
-      this.state.calendarMsg = err?.message || "No se pudo guardar el calendario de la familia";
-    } finally {
-      this.state.calendarBusy = false;
-    }
-  }
-
-  /** Add/remove a shared calendar from the signed-in member's set (writes go to the writable one). */
-  async toggleMine(id: string) {
-    if (!this.state.meId || this.state.calendarBusy) return;
-    const cur = this.state.calDiscovered.find((c) => c.id === id);
-    const want = !cur?.mine;
-    const ids = this.state.calDiscovered.filter((c) => (c.id === id ? want : c.mine)).map((c) => c.id);
-    this.state.calendarBusy = true;
-    this.state.calendarMsg = "";
-    try {
-      await calendarAssign(this.state.meId, ids);
-      await this.refreshCalendar();
-    } catch (err: any) {
-      this.state.calendarMsg = err?.message || "No se pudieron guardar tus calendarios";
-    } finally {
-      this.state.calendarBusy = false;
-    }
-  }
-
-  /** Link the signed-in member's personal Google calendar. */
-  async connectMyCalendar() {
-    await this.connectCalendar(this.state.meId, () => this.state.calendarMineLinked);
-  }
-
-  /** Link the shared family (house) Google calendar — the always-available default target. */
-  async connectHouseCalendar() {
-    await this.connectCalendar("house", () => this.state.calendarHouseLinked);
-  }
-
-  /** Start a Google OAuth link for `userId`, open the consent tab, then poll until it lands. */
-  private async connectCalendar(userId: string, linked: () => boolean) {
-    if (!userId || this.state.calendarBusy) return;
-    this.state.calendarMsg = "";
-    let authUrl: string;
-    try {
-      authUrl = await calendarEnrollStart(userId);
-    } catch (err: any) {
-      this.state.calendarMsg = err?.message || "No se pudo empezar a conectar";
-      return;
-    }
-    if (authUrl.startsWith("null://")) {
-      // Simulated link (null backend already enrolled the user on /enroll/start).
-      await this.refreshCalendar();
-      showToaster({ from: "bottom", message: "Calendario conectado (simulado)", timer: 1800 });
-      return;
-    }
-    // Real Google: consent happens in a new tab; calendar-service stores the token on the
-    // redirect. We can't see that tab, so poll /status until the link shows up.
-    window.open(authUrl, "_blank", "noopener");
-    const ep = this.epoch; // stop polling if Settings unmounts mid-link (audit D10)
-    this.state.calendarBusy = true;
-    this.state.calendarMsg = "Termina de iniciar sesión con Google en la pestaña nueva…";
-    let ok = false;
-    for (let i = 0; i < 16 && !ok && this.epoch === ep; i++) {
-      await new Promise((r) => setTimeout(r, 2500));
-      if (this.epoch !== ep) return;
-      await this.refreshCalendar();
-      ok = linked();
-    }
-    if (this.epoch !== ep) return;
-    this.state.calendarBusy = false;
-    this.state.calendarMsg = ok ? "" : "Todavía no se conecta. Termina de iniciar sesión con Google y vuelve a abrir Ajustes.";
-    if (ok) showToaster({ from: "bottom", message: "Calendario conectado", timer: 1800 });
-  }
-
-  async disconnectMyCalendar() {
-    await this.revokeCalendar(this.state.meId);
-  }
-
-  async disconnectHouseCalendar() {
-    await this.revokeCalendar("house");
-  }
-
-  private async revokeCalendar(userId: string) {
-    if (!userId) return;
-    try {
-      await calendarRevoke(userId);
-      await this.refreshCalendar();
-      showToaster({ from: "bottom", message: "Calendario desconectado", timer: 1600 });
-    } catch (err: any) {
-      this.state.calendarMsg = err?.message || "No se pudo desconectar el calendario";
-    }
   }
 
   private async refreshVoiceSamples() {
@@ -562,8 +346,7 @@ export class HouseholdServiceClass {
   }
 
   // ── "Clean up" — discard the cards nobody could identify ────────────────────
-  // A queue ignored for months is mostly crops with no clear face (measured
-  // 2026-10-17: ~2/3 of 797). The service re-judges every thumbnail against the
+  // A long-ignored queue is mostly crops with no clear face. The service re-judges every thumbnail against the
   // same gate it holds live faces to, a time-budgeted slice per call; we loop
   // until it reports complete, show the count, and apply ONLY on an explicit
   // second tap. Recurring people are never listed (service-side rule).
@@ -1189,9 +972,9 @@ export class HouseholdServiceClass {
   }
 
   // ── Voice ID (guided conversational enrollment) ───────────────────────────
-  // Instead of a single blind recording, enrollment is a short chat: the member reads
-  // a request to Aura, a live waveform shows the mic is hearing them, the sample is
-  // enrolled, and Aura answers back in her real voice. Each line adds one sample to
+  // Enrollment is a short chat: the member reads
+  // a request to Catalina, a live waveform shows the mic is hearing them, the sample is
+  // enrolled, and Catalina answers back in her real voice. Each line adds one sample to
   // the running-mean profile; the script is phonetically varied for a richer print.
   private voice?: VoiceSession;
 
@@ -1225,7 +1008,7 @@ export class HouseholdServiceClass {
     });
   }
 
-  /** Record + enroll the current line, then let Aura reply and advance the script. */
+  /** Record + enroll the current line, then let Catalina reply and advance the script. */
   async recordVoiceLine() {
     const session = this.voice;
     if (!session || this.state.enrollPhase !== "ready") return;
@@ -1262,11 +1045,11 @@ export class HouseholdServiceClass {
       return;
     }
 
-    // Aura answers the request out loud — the payoff that makes this feel like talking
+    // Catalina answers the request out loud — the payoff that makes this feel like talking
     // to the house, not filling a form.
-    this.state.enrollPhase = "aura";
+    this.state.enrollPhase = "reply";
     this.state.enrollReply = line.reply;
-    await speakAura(line.reply);
+    await speakHouse(line.reply);
 
     if (this.state.enrollStep >= this.state.enrollTotal) {
       this.state.enrollPhase = "done";
@@ -1302,7 +1085,7 @@ export class HouseholdServiceClass {
 
   // ── Face ID (guided multi-angle enrollment) ───────────────────────────────
   // A live preview the member can actually see themselves in (centred in an oval
-  // guide) replaces the old blind one-frame grab. We walk through a few poses, give
+  // guide). We walk through a few poses, give
   // live coaching (lighting / face-in-frame), and capture one sample per pose. Where
   // the browser can detect faces we auto-capture once framed + steady; otherwise the
   // member taps Capture. The vision-service keeps the embeddings keyed to their id.

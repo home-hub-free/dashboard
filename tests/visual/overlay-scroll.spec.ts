@@ -35,8 +35,6 @@ async function stubVision(page: Page) {
     r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(reviewQueue) }));
   await page.route("**/vision/faces/thumb/**", (r) =>
     r.fulfill({ status: 200, contentType: "image/svg+xml", body: svg }));
-  await page.route("**/calendar/**", (r) =>
-    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false }) }));
 }
 
 // no-preference: the entrance animations actually run (fill-mode retention is the bug).

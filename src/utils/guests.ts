@@ -4,7 +4,7 @@ import { authHeaders } from "./auth";
 /**
  * Hub guest registry (`/guests`): people who are not household members but whom the
  * house may need to address, with a free-text relationship to each member and a
- * treatment (tú / usted). The same routes reflex writes by voice, so Settings and the
+ * treatment (tú / usted). The same routes the reader writes by voice, so Settings and the
  * assistant stay mirrored. (Not the vision-service face "guests" — those are unnamed
  * face clusters; see `listGuests` in server-handler.ts.)
  */

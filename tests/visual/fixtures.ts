@@ -20,29 +20,7 @@ export const households = [
   { id: "u4", username: "leo", displayName: "Leo", prefs: { tone: "playful" } },
 ];
 
-// calendar-service (Settings → Google Calendar card), SA mode. Long calendar
-// ids/emails on purpose — the rows must survive them without breaking spacing.
-export const calendarStatus = {
-  ok: true,
-  backend: "google-sa",
-  auth: "service_account",
-  house_linked: true,
-  enrolled: ["u1"],
-  family_calendar: "family@group.calendar.google.com",
-  sa_email: "home-hub-calendar@home-hub-project-458812.iam.gserviceaccount.com",
-};
 
-export const calendarsView = {
-  ok: true,
-  sa_email: "home-hub-calendar@home-hub-project-458812.iam.gserviceaccount.com",
-  family: "family@group.calendar.google.com",
-  calendars: [
-    { id: "family@group.calendar.google.com", summary: "Family", writable: true, reachable: true },
-    { id: "damuz9502@gmail.com", summary: "damuz9502@gmail.com", writable: true, reachable: true },
-    { id: "samantha.dominguez.workspace@longcompanyname.com", summary: "samantha.dominguez.workspace@longcompanyname.com", writable: false, reachable: false },
-  ],
-  members: { u1: { calendars: ["damuz9502@gmail.com"] } },
-};
 
 export const devices = [
   { id: "dev-ceiling", deviceCategory: "light", name: "Ceiling", zone: "Living Room", value: true, type: "boolean", manual: false, operationalRanges: [] },
@@ -113,7 +91,7 @@ export const candidates = {
   ],
 };
 
-// ── Assistant chat history (hub /assistant/chats → gateway chat store) ────────
+// ── Assistant chat history (hub /assistant/chats) ────────────────────────────
 // A live dashboard thread, an older closed one, and a satellite (voice) thread
 // with its room — so the panel renders every row/badge/bubble variant.
 export const chatMetas = [

@@ -2,8 +2,8 @@
 // UI LIBRARY · PANELS, ROWS, PILLS
 // The resting-surface content card ("panel"), the recessed row that lives
 // inside one, and the small generic bits (pill badge, round icon bubble,
-// status dot). `.assistant-section` / `.household-row` are the legacy aliases
-// already in the markup; new screens use the generic names.
+// status dot). `.assistant-section` / `.household-row` are aliases
+// in the markup; new screens use the generic names.
 // ============================================================================
 
 // ---- Panel: a resting content card ------------------------------------------
@@ -135,7 +135,7 @@
 // ---- Disclosure -----------------------------------------------------------------
 // Collapsible group for secondary/infrequent controls (overlay "Advanced",
 // Settings "Add a member"): keeps a form's open inputs out of the way until
-// asked for. `.overlay-advanced` is the legacy alias used by overlay markup.
+// asked for. `.overlay-advanced` is the alias used by overlay markup.
 //
 //   <details class="disclosure">
 //     <summary><i class="iconoir-add-user"></i><span>Add a member</span>

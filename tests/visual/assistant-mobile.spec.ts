@@ -50,7 +50,7 @@ for (const vp of [
       await page.locator("#prompt").fill("enciende la luz de la sala");
       await page.locator(".chat-send").click();
       await page.waitForTimeout(700);
-      // /gateway/route is stubbed → reply bubble text "Sure — done."
+      // /api/assistant/ask is stubbed → reply bubble text "Sure — done."
       await expect(page.locator(".chat-bubble.pending").last()).toBeVisible();
       const pinned = await page.locator("#chat-transcript").evaluate(
         (el) => el.scrollHeight - el.scrollTop - el.clientHeight < 40,

@@ -10,8 +10,8 @@ export type BusEvents = {
   'device:declare': Device;
   'sensor:update': Sensor;
   'sensor:declare': Sensor;
-  // Per-zone occupancy/identity from the vision-service (replaces the old per-frame
-  // camera blob feed) — drives the camera tile's "who is here" headline (§6).
+  // Per-zone occupancy/identity from the vision-service
+  // — drives the camera tile's "who is here" headline (§6).
   'vision:occupancy': Record<string, ZoneOccupant[]>;
   // Per-camera worker health from the same poll — drives the tile's stream/detection
   // status badge (frames flowing? backend detecting, or null stub?).

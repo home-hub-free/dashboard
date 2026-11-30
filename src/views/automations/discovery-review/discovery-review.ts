@@ -237,12 +237,12 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
 
   /**
    * Defensive channel normalization. The hub publishes each sensor event twice: on its real
-   * per-channel key (e.g. `presence`) AND on the legacy whole-value blob topic literally named
+   * per-channel key (e.g. `presence`) AND on the whole-value blob topic literally named
    * `sensor`. The Pattern Discovery miner keys some candidates off that blob topic, so a crystallized
    * rule would trigger on channel `sensor` — which the hub's evaluator (`Node.automations`) never
    * fires, making the rule inert (a presence "turn off" rule that never turns off). We remap the
-   * legacy `sensor` channel to the node's real sensor channel here so the accepted rule fires. A
-   * non-legacy channel, or a node we can't resolve, passes through unchanged (no regression).
+   * `sensor` blob channel to the node's real sensor channel here so the accepted rule fires. A
+   * per-channel key, or a node we can't resolve, passes through unchanged.
    */
   private realChannel(nodeId: string, channel: string): string {
     if (channel !== "sensor") return channel;

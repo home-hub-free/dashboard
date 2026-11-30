@@ -1,9 +1,9 @@
-// Client-side channel projection (Stage 4c, see ../../../../docs/DATA_CONTRACTS.md
+// Client-side channel projection (see ../../../../docs/DATA_CONTRACTS.md
 // in the server repo). Mirrors the server's channelSchema/deviceToChannels so the
 // dashboard can render every device generically from its channels — boolean
 // actuator → toggle, number actuator → slider, number setting → stepper, sensor →
-// readout — instead of hard-coding a layout per category. The legacy fleet doesn't
-// self-describe channels, so we derive them here from category + value (the same
+// readout — instead of hard-coding a layout per category. A device that does not
+// self-describe channels gets them derived them here from category + value (the same
 // way the server's projection does).
 
 import { Device } from "./devices.model";
@@ -63,8 +63,7 @@ export function channelSchema(category: string | undefined): ChannelSpec[] | nul
       return [{ key: "position", role: "actuator", kind: "number", unit: "%", range: PCT, writable: true, precision: true }];
     case "camera":
       return [];
-    // PIR + relay combo board (server channels.ts has had this since Stage 4; the
-    // dashboard never did, so the tile rendered dead — scale scan 2026-10-17).
+    // PIR + relay combo board (mirrors server channels.ts).
     case "presence-relay":
       return [
         { key: "presence", role: "sensor", kind: "boolean", writable: false },
@@ -78,7 +77,7 @@ export function channelSchema(category: string | undefined): ChannelSpec[] | nul
         { key: "room-temp", role: "sensor", kind: "number", unit: "C", writable: false },
         { key: "unit-temp", role: "sensor", kind: "number", unit: "C", writable: false },
       ];
-    // Aura's room speaker/mic — both `setting`s (never latch the manual lock), the
+    // Catalina's room speaker/mic — both `setting`s (never latch the manual lock), the
     // device owns the values (NVS-persisted; keep in lockstep with server channels.ts).
     case "voice-satellite":
       return [
@@ -293,7 +292,7 @@ export function isKnownCategory(category: string | undefined): boolean {
   return channelSchema(category) !== null;
 }
 
-/** Read one channel's live value out of a device's legacy value blob. */
+/** Read one channel's live value out of a device's value blob. */
 function readChannelValue(category: string | undefined, spec: ChannelSpec, value: any): boolean | number {
   let raw: any;
   if (isObjectBlob(category, value)) {
@@ -335,7 +334,7 @@ export function deviceChannels(device: Device): Channel[] {
   });
 }
 
-/** Write a channel value back into the device's legacy value blob, returning the
+/** Write a channel value back into the device's value blob, returning the
  * new blob (mirrors the server's withChannelValue). Used for optimistic UI. */
 export function withChannelValue(
   category: string | undefined,

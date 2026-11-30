@@ -1,6 +1,6 @@
 import { Bind, DataChanges } from "bindrjs";
 import template from "./menu-content.html?raw";
-import { VAssistantContent } from "../../views/assistant/assistant";
+import { AssistantContent } from "../../views/assistant/assistant";
 import { NavBar } from "../nav-bar/nav-bar";
 import { AutomationsContent } from "../../views/automations/automations";
 import { HomeContent } from "../../views/home/home";
@@ -13,14 +13,13 @@ import { MenuContentState } from "./menu-content.model";
 class TabContentClass {
 
   bind!: MenuContentState;
-  private activeView?: typeof HomeContent | typeof AutomationsContent | typeof VAssistantContent | typeof SettingsContent | typeof AgendaContent | typeof MoreContent;
+  private activeView?: typeof HomeContent | typeof AutomationsContent | typeof AssistantContent | typeof SettingsContent | typeof AgendaContent | typeof MoreContent;
   private initQueued = false;
 
   constructor() {}
 
   /** Coalesce the synchronous burst of init requests one navigation produces
-   * (menu:change → tabs assignment → activeTabId assignment each used to build a
-   * fresh Bind and remount the view — up to 3× per menu switch, audit D12) into
+   * (menu:change → tabs assignment → activeTabId assignment) into
    * ONE re-init per microtask. */
   initView() {
     if (this.initQueued) return;
@@ -70,7 +69,7 @@ class TabContentClass {
       case 'agenda':
         return AgendaContent;
       case 'assistant':
-        return VAssistantContent;
+        return AssistantContent;
       case 'settings':
         return SettingsContent;
       case 'more':

@@ -4,8 +4,7 @@ import { gotoHome, navTab, openMenu, openRoom, roomPage, roomRow, waitHome } fro
 import * as fx from "./fixtures";
 import { expectOverlayScrollSane } from "./scroll-checks";
 
-// Functional smoke: the redesign is CSS/markup-only, so every interaction must
-// still work. These guard the highest-value paths after the restyle.
+// Functional smoke: these guard the highest-value interaction paths.
 test.describe("functionality intact", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -316,7 +315,7 @@ for (const vp of [
       // «Nadie a la vista» when the room has only a camera and nobody is in view.
       await expect(roomRow(page, "entrance").locator(".rr-say")).toContainText("David");
       await expect(roomRow(page, "Garage").locator(".rr-say")).toHaveText("Nadie a la vista");
-      // Never the retired word.
+      // Never «Vacío».
       await expect(page.locator("#devices .room-list")).not.toContainText("Vacío");
 
       // The switch is there only where the room has a light.
@@ -325,7 +324,7 @@ for (const vp of [
       await expect(roomRow(page, "Living Room").locator(".rr-switch")).toHaveClass(/\bon\b/);
       await expect(roomRow(page, "Kitchen").locator(".rr-switch")).not.toHaveClass(/\bon\b/);
 
-      // The retired furniture is gone.
+      // No rail, filter or zone-head furniture.
       await expect(page.locator(".room-rail, .rail-chip, .device-filter, .zone-head, .zone-caret, .zsec-cameras")).toHaveCount(0);
       // The screen is called «Casa».
       await expect(page.locator("#header .header-title")).toHaveText("Casa");

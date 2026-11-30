@@ -9,7 +9,7 @@
 
 @import "../ui/tokens";
 
-// Undo the legacy shell centering so cards fill the column. #discovery-review
+// Undo the shell centering so cards fill the column. #discovery-review
 // must be listed too: as a `#tab-content > div > div` it inherits the phone
 // shell's centered flex column and shrinks to max-content — wider than the
 // viewport once a suggestion card renders → horizontal scroll on mobile.
@@ -680,7 +680,7 @@
   }
 }
 
-// ---- Unified automation-creation overlay (EFFECT_CREATION_REPAIR Phase 5) --------------
+// ---- Unified automation-creation overlay --------------
 // Progressive disclosure: When -> Do -> Only when (optional) -> staged actions -> Save.
 // Built from ui/overlay.scss's `.edit-container` (column + header) plus the shared
 // .form-group / .toggle-group / .device-setting / .section-title primitives already

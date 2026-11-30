@@ -6,8 +6,7 @@ import { HomeStatus } from "./status/status";
 import { HomeMenuState } from "./home.model";
 
 /**
- * Home is the primary glanceable dashboard. Unlike the old design it does not
- * switch between a "Devices" and a "Sensors" tab — both are mounted at once so
+ * Home is the primary glanceable dashboard. Devices and sensors are both mounted at once so
  * the user sees everything and can act in a single tap.
  */
 class HomeContentClass extends Component<HomeMenuState> {

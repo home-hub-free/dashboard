@@ -132,9 +132,9 @@ export function openOverlay(context: ModalContext) {
   };
 
   if (OverlayModal.bind.visible) {
-    // Safety net (EFFECT_CREATION_REPAIR B3): a stuck-visible overlay (e.g. a save path that
-    // never reached closeOverlay) used to make every subsequent openOverlay() silently no-op
-    // forever — the reported "app freeze". Instead of refusing, tear the stale one down and
+    // Safety net: a stuck-visible overlay (e.g. a save path that
+    // never reached closeOverlay) must not make every subsequent openOverlay() a silent no-op.
+    // Instead of refusing, tear the stale one down and
     // open the new one the moment that teardown actually finishes — NOT on a guessed delay:
     // under normal motion closeOverlay()'s own exit animation keeps `visible` true for ~300ms,
     // and racing doOpen() against that stomped fresh data/template onto a still-mounted stale

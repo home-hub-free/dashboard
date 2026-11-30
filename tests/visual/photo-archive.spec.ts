@@ -76,8 +76,6 @@ async function stubVision(page: Page, posted: string[], live: { captures: typeof
 }
 
 async function gotoSettings(page: Page) {
-  await page.route("**/calendar/**", (r) =>
-    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false }) }));
   await page.goto("/");
   await openMenu(page, "Ajustes");
   await page.waitForSelector(".settings-view", { timeout: 20_000 });

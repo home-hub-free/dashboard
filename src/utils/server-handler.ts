@@ -1,6 +1,6 @@
 import { AutoEffect } from "../views/automations/automations.model";
 import { Candidate } from "../views/automations/discovery-review/discovery-review.model";
-import { authHeaders, currentUser, getToken, handleUnauthorized } from "./auth";
+import { authHeaders, getToken, handleUnauthorized } from "./auth";
 
 // Hub (Express) base URL. SAME-ORIGIN relative path behind nginx (`/api/` → :8088)
 // so dashboard↔hub fetches AND the Socket.IO stream ride the page's (https) secure
@@ -19,12 +19,9 @@ export const server =
 export const memoryServer =
   (import.meta as any).env?.VITE_MEMORY_URL || "/memory/";
 
-// Voice-request path. These three services sit behind the same nginx as the
-// dashboard, so the defaults are SAME-ORIGIN relative paths (/gateway/, /voice/,
-// /tts/) — which also means the browser mic + fetches need no CORS and ride the
+// Voice-request path. These services sit behind the same nginx as the dashboard, so the defaults are
+// SAME-ORIGIN relative paths (/voice/, /tts/): the browser mic + fetches need no CORS and ride the
 // page's (https) secure context. Overridable per-service for local dev.
-export const gatewayServer =
-  (import.meta as any).env?.VITE_GATEWAY_URL || "/gateway/";
 export const voiceServer =
   (import.meta as any).env?.VITE_VOICE_URL || "/voice/";
 export const ttsServer =
@@ -39,13 +36,7 @@ export const speakerServer =
 // Same-origin behind nginx (`/vision/` → :8130); overridable for dev.
 export const visionServer =
   (import.meta as any).env?.VITE_VISION_URL || "/vision/";
-// calendar-service (Google Calendar) — the Settings → Household "Connect Google Calendar"
-// enrollment opens this service's OAuth flow in the browser. Same-origin behind nginx
-// (`/calendar/` → :8150); overridable for dev (CALENDAR_PLAN §6).
-export const calendarServer =
-  (import.meta as any).env?.VITE_CALENDAR_URL || "/calendar/";
-
-/** What the agent decided this turn (mirrors llm-gateway /route `x_action`). */
+/** What the house did this turn, as the key the chip is labelled by. */
 export type AgentAction = { tool: string; args?: any } | { error: string };
 export type AgentReply = { speech: string; action?: AgentAction };
 
@@ -56,22 +47,10 @@ export type AgentReply = { speech: string; action?: AgentAction };
  *  - `voiceprint`— a satellite speaker-ID match (voice-pipeline, separate repo).
  *  - `declared`  — the speaker said who they are / a per-member name.
  *  - `presence`  — inferred from who is in the satellite's zone (a weak prior).
- *  - `unknown`   — unresolved; the agent should stay generic / confirm.
+ *  - `unknown`   — unresolved; the house should stay generic / confirm.
  */
 export type IdentityVia = "login" | "voiceprint" | "declared" | "presence" | "unknown";
 
-/**
- * The identity envelope sent as `data.user` on the agent request (llm-gateway
- * `/route`). `confidence` (0..1) lets the agent gate behaviour: high → personalise
- * silently; low/unknown → respond generically and skip preference/permission-
- * sensitive actions (or ask "who's this?"). The voice path fills the same shape.
- */
-export type AgentUserContext = {
-  id: string;
-  name: string;
-  via: IdentityVia;
-  confidence: number;
-};
 
 /**
  * Send recorded audio to the voice-pipeline STT head (Whisper) and return the
@@ -95,50 +74,7 @@ export async function transcribeAudio(
   };
 }
 
-/** Per-stage timings (ms) the dashboard measures for one push-to-talk round-trip. */
-export interface VoiceTurnStages {
-  capture?: number;
-  stt?: number;
-  sttCompute?: number;
-  agent?: number;
-  tts?: number;
-  playback?: number;
-}
 
-/**
- * Fire-and-forget E2E voice-turn beacon → llm-gateway (`/gateway/voice/turn`, same https origin so
- * no mixed-content). The gateway rings + SSEs it for the ops-dashboard's voice-turn waterfall. Never
- * throws into the voice flow — observability must not break the feature. Identity is attached the
- * same way as askAgent so a turn shows *who* spoke.
- */
-export function reportVoiceTurn(rec: {
-  id: string;
-  path?: string;
-  transcript?: string;
-  reply?: string;
-  tool?: string;
-  ok: boolean;
-  error?: string;
-  stages: VoiceTurnStages;
-  totalMs: number;
-}): void {
-  try {
-    const user = currentUser();
-    const body = {
-      ...rec,
-      path: rec.path ?? "dashboard",
-      user: user ? { id: user.id, name: user.displayName } : undefined,
-    };
-    void fetch(gatewayServer + "voice/turn", {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-      keepalive: true, // let it complete even if the page/tab is navigating away
-    }).catch(() => {});
-  } catch {
-    /* never let telemetry break the voice path */
-  }
-}
 
 /**
  * Enroll a voice sample for the signed-in member. The speaker-id service validates
@@ -250,9 +186,8 @@ export type VisionCameraStatus = {
 };
 
 /** One pull of the vision world-model: zone occupancy + per-camera worker health.
- * Returns null on a transient failure — an empty result here used to read as "no
- * cameras", tearing down every vision-only tile for one blip and rebuilding them
- * on the next poll (audit D19); the poller keeps its last state instead. */
+ * Returns null on a transient failure — never an empty result, which would read as "no
+ * cameras" and tear down every vision-only tile for one blip; the poller keeps its last state. */
 export async function fetchVisionState(): Promise<{
   zones: Record<string, ZoneOccupant[]>;
   cameras: VisionCameraStatus[];
@@ -468,194 +403,6 @@ export async function getFaceSamples(userId: string): Promise<number> {
   }
 }
 
-// ── Google Calendar enrollment (CALENDAR_PLAN §6) ───────────────────────────────────────────
-// calendar-service owns the OAuth tokens; the dashboard only kicks off the consent flow and
-// reflects connected state. The family (house) grant + per-member personal grants both link here.
-
-/** calendar-service status. `auth` is the real-backend auth mode: "service_account" (the SA shares
- * calendars, links by id) or "oauth" (per-account consent). `familyId`/`saEmail` drive the SA UI
- * (which calendar is the family one; which address members must share with). `enrolled` is the set
- * of member ids with a linked personal calendar. */
-export type CalendarStatus = {
-  ok: boolean;
-  backend: string;
-  auth: "" | "oauth" | "service_account";
-  houseLinked: boolean;
-  enrolled: string[];
-  familyId: string;
-  saEmail: string;
-};
-
-export async function calendarStatus(): Promise<CalendarStatus> {
-  const off: CalendarStatus = { ok: false, backend: "", auth: "", houseLinked: false, enrolled: [], familyId: "", saEmail: "" };
-  if ((import.meta as any).env?.VITE_CALENDAR_ENABLED === "false") return off;
-  try {
-    const res = await fetch(calendarServer + "status");
-    if (!res.ok) return off;
-    const d = await res.json().catch(() => ({}));
-    return {
-      ok: !!d?.ok,
-      backend: String(d?.backend || ""),
-      auth: d?.auth === "service_account" || d?.auth === "oauth" ? d.auth : "",
-      houseLinked: !!d?.house_linked,
-      enrolled: Array.isArray(d?.enrolled) ? d.enrolled.map(String) : [],
-      familyId: String(d?.family_calendar || ""),
-      saEmail: String(d?.sa_email || ""),
-    };
-  } catch {
-    return off;
-  }
-}
-
-/** Service-account mode: link a calendar id (the member has shared it with the SA email) to a
- * member. The service verifies the SA can reach it first. Throws with a helpful message otherwise. */
-export async function calendarLink(userId: string, calendarId: string): Promise<void> {
-  const res = await fetch(calendarServer + "enroll/link", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ user_id: userId, calendar_id: calendarId }),
-  });
-  const d = await res.json().catch(() => ({}));
-  if (!res.ok || !d?.ok) throw new Error(d?.error || `No se pudo vincular ese calendario (${res.status})`);
-}
-
-/** A calendar the service account knows about. `reachable` false = added but not shared with the SA
- * yet (pending). `writable` false = shared read-only. */
-export type DiscoveredCalendar = { id: string; summary: string; accessRole: string; writable: boolean; reachable: boolean; primary: boolean };
-
-/** Service-account auto-discovery: every calendar shared with the SA, plus the current family
- * designation and per-member assignments. `error` is set (non-fatal) if Google couldn't be reached. */
-export type CalendarsView = {
-  ok: boolean;
-  saEmail: string;
-  family: string;
-  calendars: DiscoveredCalendar[];
-  members: Record<string, { calendars: string[]; write?: string }>;
-  error?: string;
-};
-
-export async function calendarCalendars(): Promise<CalendarsView> {
-  const off: CalendarsView = { ok: false, saEmail: "", family: "", calendars: [], members: {} };
-  try {
-    const res = await fetch(calendarServer + "calendars");
-    if (!res.ok) return off;
-    const d = await res.json().catch(() => ({}));
-    return {
-      ok: !!d?.ok,
-      saEmail: String(d?.sa_email || ""),
-      family: String(d?.family || ""),
-      calendars: Array.isArray(d?.calendars) ? d.calendars : [],
-      members: d?.members && typeof d.members === "object" ? d.members : {},
-      error: d?.error ? String(d.error) : undefined,
-    };
-  } catch {
-    return off;
-  }
-}
-
-/** Register a calendar by its address (for a primary calendar, the account email) so the SA can use
- * it. Doesn't require the share to exist yet — an un-shared calendar is stored "pending" until you
- * share it with the SA and Recheck. */
-export async function calendarAddCalendar(calendarId: string): Promise<void> {
-  const res = await fetch(calendarServer + "calendars/add", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ calendar_id: calendarId }),
-  });
-  const d = await res.json().catch(() => ({}));
-  if (!res.ok || !d?.ok) throw new Error(d?.error || `No se pudo agregar ese calendario (${res.status})`);
-}
-
-/** Re-probe every added calendar — pending ones flip to reachable once they're shared with the SA.
- * Returns the refreshed view (same shape as calendarCalendars). */
-export async function calendarRecheck(): Promise<CalendarsView> {
-  const off: CalendarsView = { ok: false, saEmail: "", family: "", calendars: [], members: {} };
-  try {
-    const res = await fetch(calendarServer + "calendars/recheck", { method: "POST" });
-    if (!res.ok) return off;
-    const d = await res.json().catch(() => ({}));
-    return {
-      ok: !!d?.ok,
-      saEmail: String(d?.sa_email || ""),
-      family: String(d?.family || ""),
-      calendars: Array.isArray(d?.calendars) ? d.calendars : [],
-      members: d?.members && typeof d.members === "object" ? d.members : {},
-      error: d?.error ? String(d.error) : undefined,
-    };
-  } catch {
-    return off;
-  }
-}
-
-/** Forget a calendar added by id (typo / no longer wanted). */
-export async function calendarRemove(calendarId: string): Promise<void> {
-  const res = await fetch(calendarServer + "calendars/remove", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ calendar_id: calendarId }),
-  });
-  const d = await res.json().catch(() => ({}));
-  if (!res.ok || !d?.ok) throw new Error(d?.error || `No se pudo quitar ese calendario (${res.status})`);
-}
-
-/** Designate which discovered calendar is the shared family one. */
-export async function calendarSetFamily(calendarId: string): Promise<void> {
-  const res = await fetch(calendarServer + "calendars/family", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ calendar_id: calendarId }),
-  });
-  const d = await res.json().catch(() => ({}));
-  if (!res.ok || !d?.ok) throw new Error(d?.error || `No se pudo definir el calendario de la familia (${res.status})`);
-}
-
-/** Assign the set of calendars a member can use (empty list unlinks them). */
-export async function calendarAssign(userId: string, calendarIds: string[]): Promise<void> {
-  const res = await fetch(calendarServer + "calendars/assign", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ user_id: userId, calendar_ids: calendarIds }),
-  });
-  const d = await res.json().catch(() => ({}));
-  if (!res.ok || !d?.ok) throw new Error(d?.error || `No se pudieron actualizar los calendarios (${res.status})`);
-}
-
-/** Service-account mode: check whether the SA can reach a calendar id yet (used to test the family
- * calendar / confirm a share). Returns {reachable, reason?}. */
-export async function calendarVerify(calendarId: string): Promise<{ reachable: boolean; reason?: string }> {
-  try {
-    const res = await fetch(calendarServer + "enroll/verify", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ calendar_id: calendarId }),
-    });
-    const d = await res.json().catch(() => ({}));
-    return { reachable: !!d?.reachable, reason: d?.reason };
-  } catch {
-    return { reachable: false, reason: "No se pudo conectar con el servicio de calendario" };
-  }
-}
-
-/** Begin linking a Google account for `userId` ("house" for the family calendar). Returns the
- * consent URL to open in a new tab. On the null backend this is a simulated link that already
- * marked the user enrolled, signalled by a "null://" URL. */
-export async function calendarEnrollStart(userId: string): Promise<string> {
-  const res = await fetch(calendarServer + "enroll/start?user_id=" + encodeURIComponent(userId));
-  const d = await res.json().catch(() => ({}));
-  if (!res.ok || !d?.ok) throw new Error(d?.error || `No se pudo iniciar la vinculación del calendario (${res.status})`);
-  return String(d.authUrl || "");
-}
-
-/** Disconnect a linked Google account ("house" or a member id). */
-export async function calendarRevoke(userId: string): Promise<void> {
-  const res = await fetch(calendarServer + "enroll/revoke", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ user_id: userId }),
-  });
-  if (!res.ok) throw new Error(`No se pudo desconectar el calendario (${res.status})`);
-}
-
 /** Recurring unknown guests surfaced for review/naming (§4.3 / §6). */
 export type Guest = { guest_id: string; name: string | null; sightings: number; last_seen: string; recurring: boolean; promoted_user_id: string | null };
 export async function listGuests(recurringOnly = true): Promise<Guest[]> {
@@ -713,8 +460,8 @@ export type MemberCluster = {
   score: number | null;
   has_thumb: boolean;
   thumbUrl: string | null;
-  /** Normalized [x,y,w,h] of THE face this cluster is about within its thumb (legacy
-   * crops can hold several faces) — the full-image viewer rings it. null = unknown. */
+  /** Normalized [x,y,w,h] of THE face this cluster is about within its thumb (a
+   * crop can hold several faces) — the full-image viewer rings it. null = unknown. */
   face_box: number[] | null;
   /** The detector looked and found no clear face in this capture. */
   no_face?: boolean;
@@ -881,10 +628,10 @@ export type ReviewCard = {
   rejected_user_ids: string[];
   has_thumb: boolean;
   thumbUrl: string | null;
-  /** Normalized [x,y,w,h] of THE face within the thumb (legacy crops can hold more
+  /** Normalized [x,y,w,h] of THE face within the thumb (a crop can hold more
    * than one person) — the card rings it so there's no doubt who's being asked about. */
   face_box: number[] | null;
-  /** The detector looked at this thumb and found NO face (blurry/cut-off legacy
+  /** The detector looked at this thumb and found NO face (blurry/cut-off
    * crop) — the card says so; the thumb self-replaces on the next sighting. */
   no_face?: boolean;
 };
@@ -962,10 +709,10 @@ export async function forgetGuest(guestId: string): Promise<void> {
 }
 
 /**
- * Ask the interactive agent via llm-gateway `/route` (buffered JSON path). Returns
- * the spoken reply text plus the action the agent took, if any.
+ * Ask the house (hub `/assistant/ask` → the reader). Returns the spoken reply text plus the action
+ * the house took, if any.
  */
-// ── Assistant chat history (hub /assistant/chats → gateway chat store) ────────────────────────────
+// ── Assistant chat history (hub /assistant/chats, the hub's own tables) ────────────────────────────
 // The hub is the auth boundary: it verifies the bearer token and scopes every call to the signed-in
 // member, so the dashboard never names an owner. Voice/satellite chats the member started (identity-
 // resolved by voiceprint) appear here too.
@@ -1024,52 +771,21 @@ export async function deleteAssistantChat(id: string): Promise<void> {
   if (!res.ok) throw new Error(`delete failed (${res.status})`);
 }
 
-/** REFLEX_V6: which interpretation engine the assistant page talks to (`v4` = the deployed pipeline; `nets` / `cascade` /
- *  `llm` = the three architectures under test). Per browser, remembered across reloads. */
-export const ASSISTANT_ENGINES = ["v4", "nets", "cascade", "llm"] as const;
-export type AssistantEngine = (typeof ASSISTANT_ENGINES)[number];
-export function currentEngine(): AssistantEngine {
-  try { const e = localStorage.getItem("assistant.engine"); if (e && (ASSISTANT_ENGINES as readonly string[]).includes(e)) return e as AssistantEngine; } catch { /* storage unavailable */ }
-  return "v4";
-}
-export function setEngine(e: AssistantEngine): void { try { localStorage.setItem("assistant.engine", e); } catch { /* ignore */ } }
-
-export async function askAgent(text: string, zone?: string, engine: AssistantEngine = currentEngine()): Promise<AgentReply> {
-  // Carry the signed-in member's identity so the agent knows *who* is asking
-  // and can personalise (greet by name). The llm-gateway consumes `data.user`
-  // (separate repo); absent when no one is logged in. A dashboard session is
-  // authoritative, so `via:"login"` at full confidence — the satellite/voice
-  // path fills the SAME envelope from a speaker-ID match.
-  const user = currentUser();
-  const payload: Record<string, any> = {};
-  if (zone) payload.zone = zone;
-  if (engine && engine !== "v4") payload.engine = engine;
-  if (user) {
-    const userCtx: AgentUserContext = {
-      id: user.id,
-      name: user.displayName,
-      via: "login",
-      confidence: 1,
-    };
-    payload.user = userCtx;
-  }
-  const res = await fetch(gatewayServer + "route", {
+export async function askAgent(text: string, zone?: string): Promise<AgentReply> {
+  // The hub knows who is asking (the login session) and sends the turn to the house's reader with the
+  // chat so far; the reply and what the house did come back, and both turns land in the chat history.
+  const res = await fetch(server + "assistant/ask", {
     method: "POST",
-    headers,
-    body: JSON.stringify({
-      messages: [{ role: "user", content: text }],
-      data: Object.keys(payload).length ? payload : undefined,
-    }),
+    headers: { ...authHeaders(), "Content-Type": "application/json" },
+    body: JSON.stringify({ text, zone }),
   });
+  if (res.status === 401) { handleUnauthorized(); throw new Error("Tu sesión terminó. Vuelve a entrar."); }
   if (!res.ok) throw new Error(`Catalina no respondió (${res.status})`);
   const data = await res.json();
-  return {
-    speech: String(data?.choices?.[0]?.message?.content ?? "").trim(),
-    action: data?.x_action,
-  };
+  return { speech: String(data?.speech ?? "").trim(), action: data?.action };
 }
 
-/** Synthesize speech (Fish TTS) and return an audio blob for in-browser playback. */
+/** Synthesize speech (tts-service) and return an audio blob for in-browser playback. */
 export async function synthesizeSpeech(text: string): Promise<Blob> {
   const res = await fetch(ttsServer + "tts", {
     method: "POST",
@@ -1149,8 +865,7 @@ export function getEndPointData(endpoint: string) {
   return fetch(server + endpoint, {
     method: "GET",
   }).then((res) => {
-    // A 4xx/5xx used to resolve straight into .json() (or silently succeed on a body
-    // shaped like an error) — reject so callers' .catch actually fires (EFFECT_CREATION_REPAIR B11).
+    // Reject on a 4xx/5xx so callers' .catch fires (never parse an error body as data).
     if (!res.ok) throw new Error(`No se pudo cargar ${endpoint} (${res.status})`);
     return res.json();
   });
@@ -1179,7 +894,7 @@ export function toggleServerDevice(device: any): Promise<ServerResponse> {
   });
 }
 
-/** Channel-addressed device write (Stage 4c). Posts {id, channel, value} to
+/** Channel-addressed device write. Posts {id, channel, value} to
  * /device-update; the hub routes it to that one channel via node.setChannel. */
 export function setServerChannel(
   id: string,
@@ -1243,11 +958,10 @@ export function getDeviceProgrammableActions(id: string) {
 
 /**
  * Thrown by `saveEffect` when the hub rejects a create as a structural duplicate of an
- * existing rule — 409 `{ok:false, duplicate:true, existingId}` (D2, EFFECT_CREATION_REPAIR
- * Phase 2). Callers distinguish this from any other save failure so they can show "That
- * automation already exists" instead of a generic error toast (Phase 3 step 3.1);
+ * existing rule — 409 `{ok:false, duplicate:true, existingId}` (D2). Callers distinguish this from any other save failure so they can show "That
+ * automation already exists" instead of a generic error toast;
  * `existingId` is the row id of the rule it collides with, or null if the response body
- * didn't carry one (defensive — the hub always sends it today).
+ * didn't carry one (defensive — the hub always sends it).
  */
 export class DuplicateEffectError extends Error {
   existingId: number | null;
@@ -1352,12 +1066,6 @@ export function setZones(zones: string[]): Promise<string[]> {
   }).then((res) => res.json());
 }
 
-export function requestCalendarData() {
-  return fetch(server + "emma-calendar", {
-    method: "GET",
-    headers,
-  }).then((res) => res.json());
-}
 
 export function requestWeatherData() {
   return fetch(server + "emma-weather", {

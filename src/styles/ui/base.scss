@@ -20,7 +20,7 @@ body {
   user-select: none;
 
   // The wall is a wall: flat ink black. Depth comes from plate surfaces and
-  // lamp fills, not ambient gradient washes ("Tablero", see _tokens.scss §1).
+  // lamp fills, not ambient gradient washes (see _tokens.scss §1).
   background: var(--color-background);
 }
 

@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-// Visual harness for the dashboard redesign. Boots the Vite dev server on
+// Visual harness for the dashboard. Boots the Vite dev server on
 // loopback (no --host, so it is NOT exposed to the LAN) and drives it headless.
 // All backend calls are stubbed per-test (see tests/visual/stub.ts), so the hub
 // / memory / voice services do NOT need to be running.
@@ -15,7 +15,7 @@ export default defineConfig({
     baseURL: "http://localhost:8081",
     actionTimeout: 15_000,
     navigationTimeout: 30_000,
-    // Capture settled final states (the redesign's entrance animations honour
+    // Capture settled final states (the entrance animations honour
     // reduced-motion), so screenshots are deterministic.
     reducedMotion: "reduce",
   },

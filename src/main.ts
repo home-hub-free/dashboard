@@ -40,7 +40,7 @@ async function init() {
   initVersionGuard();
 
   // Gate the dashboard behind a household login: the hub is the single front
-  // door and identity feeds the agent (askAgent → data.user). A cached token is
+  // door and identity feeds the house (the hub attributes each /assistant/ask turn to the signed-in member). A cached token is
   // validated against the hub; if it's missing/expired we show the login form
   // and only boot the app once the user signs in.
   const user = await fetchMe();

@@ -66,7 +66,7 @@
                      flash while history is still on its way. -->
                 <div class="chat-skeleton" :if="!this.chatsLoaded && !this.chatsError">
                     <div class="chat-bubble you sk-bubble"><span class="sk-line w60"></span></div>
-                    <div class="chat-bubble aura sk-bubble"><span class="sk-line w75"></span><span class="sk-line w35"></span></div>
+                    <div class="chat-bubble house sk-bubble"><span class="sk-line w75"></span><span class="sk-line w35"></span></div>
                 </div>
 
                 <div class="chat-hello" :if="(this.chatsLoaded || this.chatsError) && !this.activeTurns.length && !this.voiceTranscript">
@@ -77,7 +77,7 @@
                      :key="turn.role + turn.time + turn.content"
                      class="chat-bubble"
                      :class:you="turn.role === 'user'"
-                     :class:aura="turn.role === 'assistant'">
+                     :class:house="turn.role === 'assistant'">
                     <span class="bubble-who" :if="turn.role === 'assistant'">Catalina</span>
                     <span class="bubble-who" :if="turn.role === 'user'">${turn.speakerName || 'Tú'}</span>
                     <span class="bubble-text">${turn.content}</span>
@@ -89,14 +89,14 @@
                     <span class="bubble-who">Tú</span>
                     <span class="bubble-text">${this.voiceTranscript}</span>
                 </div>
-                <!-- Aura is thinking: typing-style dots in the thread itself, so the
-                     ~seconds-long agent turn has feedback where the eye already is
+                <!-- Catalina is thinking: typing-style dots in the thread itself, so the
+                     ~seconds-long turn has feedback where the eye already is
                      (the talk-button label alone is easy to miss while typing). -->
-                <div class="chat-bubble aura pending thinking" :if="this.voiceState === 'thinking' && !this.voiceReply">
+                <div class="chat-bubble house pending thinking" :if="this.voiceState === 'thinking' && !this.voiceReply">
                     <span class="bubble-who">Catalina</span>
                     <span class="loading-dots"><i></i><i></i><i></i></span>
                 </div>
-                <div class="chat-bubble aura pending" :if="this.voiceReply">
+                <div class="chat-bubble house pending" :if="this.voiceReply">
                     <span class="bubble-who">Catalina</span>
                     <span class="bubble-text">${this.voiceReply}</span>
                     <span class="voice-chip" :if="this.voiceAction"><i class="iconoir-flash"></i> ${this.voiceAction}</span>
@@ -135,16 +135,6 @@
                     :onkeydown="this.promptKey(event)"
                     :oninput="this.promptText = event.target.value; this.promptGrow(event.target)"
                 >${this.promptText}</textarea>
-                <select
-                    class="engine-pick"
-                    title="Interpretation engine (REFLEX_V6 test)"
-                    :onchange="this.engineSet(event.target.value)"
-                >
-                    <option value="v4" ${this.engine === 'v4' ? 'selected' : ''}>v4 · actual</option>
-                    <option value="nets" ${this.engine === 'nets' ? 'selected' : ''}>nets · redes</option>
-                    <option value="cascade" ${this.engine === 'cascade' ? 'selected' : ''}>cascade · redes→1.7B→14B</option>
-                    <option value="llm" ${this.engine === 'llm' ? 'selected' : ''}>llm · 14B</option>
-                </select>
                 <button
                     class="chat-send"
                     :class:busy="this.voiceState !== 'idle'"

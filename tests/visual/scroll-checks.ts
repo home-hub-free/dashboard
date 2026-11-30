@@ -2,9 +2,8 @@ import { Page, expect } from "@playwright/test";
 
 // Standing scroll-sanity assertions for the open overlay-modal sheet
 // (`.overlay-modal-content .content` — components/overlay-modal/overlay-modal.ts).
-// EFFECT_CREATION_FOLLOWUPS.md Phase 1 / 1.1: "most of the times we update modal
-// UI, odd scroll behaviors appear" — this makes that a standing check any spec
-// can call after opening an overlay, rather than a per-incident regression spec.
+// A standing check any spec can call after opening an overlay
+// (EFFECT_CREATION_FOLLOWUPS.md 1.1).
 // The viewport-pinning technique (assert the container's bounding box sits at
 // the origin regardless of how far the PAGE has scrolled) is the same one
 // overlay-scroll.spec.ts uses for the historical rd-rise/fixed-position

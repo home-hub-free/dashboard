@@ -3,7 +3,7 @@ import { seedSession, stubBackend } from "./stub";
 import { gotoRoom } from "./nav";
 
 // Sleep sounds — the on-device white-noise mixer section on the voice-satellite
-// detail sheet (docs/plans/SATELLITE_SLEEP_SOUNDS.md, Phase 6). The tile itself
+// detail sheet (docs/plans/SATELLITE_SLEEP_SOUNDS.md). The tile itself
 // stays glance-only (mic chip only, per the satellite's existing tile contract —
 // nothing here should add a second tile control); the master toggle rides the
 // ordinary `noise` channel (POST /device-update), while the per-layer mix rides

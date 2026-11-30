@@ -1,9 +1,7 @@
 // ============================================================================
 // UI LIBRARY · BUTTONS
 // A NEUTRAL element base + explicit, opt-in variants. A button gets its look
-// from a class — never from being a bare <button>. (The old global reset that
-// auto-painted every classless button primary + width:100% is gone; that was
-// the #1 specificity trap in this codebase.)
+// from a class — never from being a bare <button>.
 //
 // Variants (see UI-LIBRARY.md §4):
 //   .btn-primary  — THE filled call-to-action (iris). One per group.
@@ -14,8 +12,7 @@
 //   .btn-inline   — modifier: size to content instead of full width.
 //   .toggle-button (+ .toggle-group) — segmented binary choice.
 //
-// Legacy aliases kept as co-selectors so existing markup is already on the
-// system: .add-range-btn == .btn-primary, .remove-btn == .btn-quiet.
+// Aliases (co-selectors): .add-range-btn == .btn-primary, .remove-btn == .btn-quiet.
 // ============================================================================
 
 button {

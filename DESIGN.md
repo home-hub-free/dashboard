@@ -139,8 +139,7 @@ right edge. The full viewport width below it belongs to content (the shell offse
 by `$topbar-height`). Phones keep the fixed **bottom bar** (thumb reach).
 
 ### Casa: room rows + the open room (`views/home.scss`, `views/home/devices/`)
-The board's shape since 2026-11-29 (David: "the habits are breakable, now is the time to get
-the UI right"; direction C of https://claude.ai/artifact/DFz9yGwLvk9eTGvxmtbNxL). **The whole
+**The whole
 house is one list**: a row per room (`.casa-row`) with the room's name, **one sentence that says
 what is true there** (`roomSentence`: who or whether someone is there · temperature · what is on —
 «Hay alguien · 18° · luz al 60%») and, where the room has a light, **the room's switch**
@@ -172,7 +171,7 @@ the hub has answered once. While the socket is down, the shell shows the slim
 a toast that names what failed.
 
 ### Device tile (`ui/tiles.scss`, `views/home/devices/`)
-**One tap rule (2026-11-29): tapping a tile OPENS it** — a camera its live view, everything
+**One tap rule: tapping a tile OPENS it** — a camera its live view, everything
 else its sheet. Whatever acts at a tap is a visible control on the tile: the **power switch**
 (`.tile-switch`, on tiles with one on/off-able actuator — `hasPower`), the cooler's chips, the
 mic chip, a lit dimmable's slider. The tile body never toggles. A tile is **titled by its kind**
@@ -221,8 +220,7 @@ temp/humidity show two metrics; any other sensor kind (a custom probe) shows one
 reading with the unit the hub forwarded (`decorateSensor` in `devices.ts`). Tap = the sensor detail sheet (rename, zone,
 calibration, radar debug) — the sensors component (`views/home/sensors/`) stays
 mounted **headless** to own that sheet and mirror live calibration progress into
-it; the chips render from the store via the devices template. (The old bottom
-`#sensors.env-band` is retired.)
+it; the chips render from the store via the devices template.
 
 ### Detail overlay (`ui/overlay.scss`, `overlay-modal.ts`)
 **Control first, setup behind one fold.** A device sheet opens on what you do with the device (its controls); name, room, Automático/Manual, mounting options and routine hours live in the «Ajustes del dispositivo» fold, a sensor's installer tools in «Calibración y diagnóstico». Rooms are only picked here — they are added, ordered and removed in Ajustes → Cuartos, which asks before removing. Every sheet has the same close button (`.sheet-close`, top-right) and closes on Escape. In a sheet a **filled** key means "this option is selected"; an action (the ± stepper) is **outlined**.
@@ -248,9 +246,8 @@ screens show one pane at a time (`.chat-panel.pane-chat`) with a back button, an
 editorial page-head so the composer stays above the fixed bottom nav. History is per-member
 (hub `/assistant/chats` scopes to the login) and includes satellite threads the member started —
 voice rows carry a **room chip** (`.chat-zone`), the composer's live thread a success dot. Bubbles:
-user = recessed + iris right edge; Aura = background tier, left-aligned. Old chats open read-only
-(`ended` badge + resume hint). The stale hero `.voice-talk` styles were removed from the old
-redesign layer — `#assistant` owns the compact composer now. Gotcha: iconoir's `send-diagonal`
+user = recessed + iris right edge; Catalina = background tier, left-aligned. Ended chats open read-only
+(`ended` badge + resume hint). `#assistant` owns the compact composer. Gotcha: iconoir's `send-diagonal`
 mask-icon is broken upstream (zero-size clipPath rect → invisible); use `iconoir-send`.
 
 ### Automations list (`views/automations/`)
@@ -283,12 +280,11 @@ If a rule could serve two screens it belongs in `ui/`; single-screen rules go in
 the view file. Never add a top-level SCSS file without registering it in the
 `style.scss` manifest.
 
-The old global button reset (auto-primary paint + mobile `width:100%`) is gone —
-a bare `<button>` is now **neutral** and every visible button opts into a
-`.btn-*` variant. Two caveats survive:
+A bare `<button>` is **neutral** and every visible button opts into a
+`.btn-*` variant. Two caveats:
 
-- The **app shell** (`ui/layout.scss`) still lays out `#tab-content` with legacy
-  id-scoped rules; the modern surfaces out-rank them with
+- The **app shell** (`ui/layout.scss`) lays out `#tab-content` with
+  id-scoped rules; the view surfaces out-rank them with
   `#main-content #tab-content …` selectors — match that scoping if you override
   (e.g. the Home grid rules in `views/home.scss`).
 - Scope view-specific styles under the view's container id (`#assistant .chat-row`)
@@ -332,9 +328,8 @@ strings with `{{ }}`/`${ }` interpolation and `:`-prefixed directives). Watch fo
   exactly the field it skipped reading on an earlier pass. Fix: read every field the
   function could ever touch into a local *before* any `if`, so the Proxy `get` (and the
   dependency it records) always happens, regardless of which branch runs. See
-  `create-automation.ts`'s `computeHint`/`computePreview`/`isSetToValid` — caught live via
-  a screenshot of the staged-arms flow (EFFECT_CREATION_REPAIR Phase 5), not a failing
-  assertion.
+  `create-automation.ts`'s `computeHint`/`computePreview`/`isSetToValid` — a screenshot shows this,
+  a typecheck does not.
 - **`:innerHTML="expr"` computes exactly ONCE and never reacts again** — unlike `:if`,
   `:class`, `:attr`, and `${}` text interpolation (which all run through the same
   tracked recompute path), bindrjs's innerHTML handler is invoked directly from its

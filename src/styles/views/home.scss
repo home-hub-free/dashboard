@@ -1,8 +1,8 @@
 // ============================================================================
-// VIEW · HOME — "Tablero"
+// VIEW · HOME
 // Composition of the Home board: the house bar (date · lights answer · weather),
-// the ROOM RAIL (switch-plate room tabs with live lamps = the jump nav), and the
-// room CARDS (header instruments · device plates · sensor chips at the foot).
+// the room list (CASA) and the room CARDS (header instruments · device plates ·
+// sensor chips at the foot).
 // Tile/chip COMPONENTS live in ui/tiles.scss.
 //
 // Spacing rhythm (all from the token scale — see DESIGN.md §1):
@@ -56,7 +56,7 @@
   }
 }
 
-// Home must fill width and flow naturally (the legacy shell centers + clips).
+// Home must fill width and flow naturally (the shell centers + clips).
 #main-content #tab-content > #home {
   height: auto;
 }
@@ -272,7 +272,7 @@
 }
 
 // ---- Device board: collapsible room sections ------------------------------------------
-// 3-id selectors keep these layout rules above the legacy shell rules.
+// 3-id selectors keep these layout rules above the shell rules.
 #main-content #tab-content #devices.device-board {
   display: flex;
   flex-direction: column;
@@ -577,8 +577,8 @@
 // read as a strip, cameras need the room).
 @include wide-up {
   // Rooms become a two-column flow of bounded cards. CSS multi-column (not a
-  // grid) so cards pack by height: a folded room beside a tall one no longer
-  // leaves a row-sized void — the 14-room board stays dense. Pinned and
+  // grid) so cards pack by height: a folded room beside a tall one
+  // leaves no row-sized void — the 14-room board stays dense. Pinned and
   // Cameras span both columns (shortcuts read as a strip, cameras need room).
   .zone-flow {
     display: block;
@@ -713,7 +713,7 @@
 
 
 // ============================================================================
-// CASA (2026-11-29) — one row per room + the open room's page.
+// CASA — one row per room + the open room's page.
 // Phone: the list OR the room (the room takes the screen, back arrow returns).
 // ≥900px: the list on the left, the open room beside it.
 // ============================================================================

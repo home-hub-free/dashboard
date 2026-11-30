@@ -21,8 +21,7 @@ export interface IMenuItem {
   under?: string;
 }
 
-// Top-level destinations. Each is a single glanceable view — no sub-tabs (the
-// old per-item `tabs`/`endpoint` config was vestigial and is dropped). Order is
+// Top-level destinations. Each is a single glanceable view — no sub-tabs. Order is
 // the daily-use priority: control → automate → converse → administer.
 export const NavBarItems: IMenuItem[] = [
   {

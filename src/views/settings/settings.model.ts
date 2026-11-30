@@ -68,16 +68,16 @@ export type SettingsState = {
   changeOwnPassword: () => void
 
   // Voice ID (voiceprint enrollment) for the signed-in member. Enrollment is a guided
-  // mini-conversation: the user reads a request to Aura, a live waveform shows the mic
-  // is hearing them, the sample is enrolled, and Aura answers back in her real voice.
+  // mini-conversation: the user reads a request to Catalina, a live waveform shows the mic
+  // is hearing them, the sample is enrolled, and Catalina answers back in her real voice.
   voiceIdEnabled: boolean
   voiceSamples: number // -1 = still checking (don't claim "not enrolled" yet)
   enrollActive: boolean // a guided session is open (gates the waveform/conversation card)
-  enrollPhase: "ready" | "recording" | "saving" | "aura" | "done"
+  enrollPhase: "ready" | "recording" | "saving" | "reply" | "done"
   enrollStep: number // 1-based index of the current line
   enrollTotal: number // number of lines in the script
-  enrollAsk: string // the sentence to say to Aura right now
-  enrollReply: string // Aura's spoken reply to the last line (shown after recording)
+  enrollAsk: string // the sentence to say to Catalina right now
+  enrollReply: string // Catalina's spoken reply to the last line (shown after recording)
   enrollHint: string // live coaching ("Te escucho…", "Habla un poco más fuerte")
   enrollMsg: string // status / errors
   startVoiceEnroll: () => void
@@ -106,34 +106,6 @@ export type SettingsState = {
   captureFacePose: () => void
   cancelFaceEnroll: () => void
   forgetFace: () => void
-
-  // Google Calendar linking (CALENDAR_PLAN §2/§6). Only shown once calendar-service runs a REAL
-  // backend. Two auth modes: "service_account" (members share a calendar with the SA email, then
-  // link it by id) and "oauth" (per-account consent). The null simulation backend has nothing to
-  // connect.
-  calendarEnabled: boolean
-  calendarChecking: boolean // status+discovery fetch in flight → loading row, not "not connected"
-  calendarAuth: "" | "oauth" | "service_account"
-  calendarSaEmail: string // the service-account address members share their calendars with (SA mode)
-  calendarFamilyId: string // the currently-designated family calendar id (SA mode)
-  // Calendars added to the SA. `reachable` false = added but not shared with the SA yet (pending —
-  // share it in Google, then Recheck). `mine` = assigned to the signed-in member; `writable` false =
-  // shared read-only (read but never written).
-  calDiscovered: { id: string; summary: string; writable: boolean; reachable: boolean; mine: boolean }[]
-  calAddId: string // input: a calendar address to register (add first, share in Google, then recheck)
-  calendarHouseLinked: boolean // OAuth mode: the shared family/house account is linked
-  calendarMineLinked: boolean // the signed-in member has at least one calendar linked
-  calendarBusy: boolean // a link/consent/assignment action is in flight
-  calendarMsg: string // status / errors
-  connectHouseCalendar: () => void // OAuth mode
-  connectMyCalendar: () => void // OAuth mode
-  disconnectHouseCalendar: () => void
-  disconnectMyCalendar: () => void
-  setFamilyCal: (id: string) => void // SA mode: designate the family calendar
-  toggleMine: (id: string) => void // SA mode: add/remove a calendar from my set
-  addCalendarById: () => void // SA mode: register a calendar by its address (add first)
-  recheckCalendars: () => void // SA mode: re-probe pending calendars after sharing them
-  removeCalendar: (id: string) => void // SA mode: forget a calendar
 
   // People the cameras have seen — every person gets a default label + a captured
   // face (CAMERA_VISION_PLAN §6). Labeling/linking lives in the REVIEW flow now;

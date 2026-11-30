@@ -314,8 +314,8 @@
       border-radius: var(--radius-control) var(--radius-control) 4px var(--radius-control);
     }
 
-    // Aura: background tier, left-aligned.
-    &.aura {
+    // Catalina: background tier, left-aligned.
+    &.house {
       align-self: flex-start;
       background: var(--color-background);
       border: 1px solid var(--color-border);
@@ -326,7 +326,7 @@
       opacity: 0.85;
     }
 
-    // Aura's typing indicator — dots pulse while the agent turn is in flight.
+    // Catalina's typing indicator — dots pulse while the turn is in flight.
     &.thinking .loading-dots {
       padding: 4px 0 2px;
       color: var(--color-text-tertiary);
@@ -566,22 +566,7 @@
   }
 }
 
-/* REFLEX_V6: the engine selector in the composer (test surface for the three architectures). */
-.chat-composer .engine-pick {
-  flex: 0 0 auto;
-  max-width: 11rem;
-  font: inherit;
-  font-size: 0.8rem;
-  color: var(--text-2, inherit);
-  background: var(--surface-2, transparent);
-  border: 1px solid var(--border, rgba(127, 127, 127, 0.35));
-  border-radius: 0.6rem;
-  padding: 0.35rem 0.5rem;
-}
-
-/* Phones: the developer engine picker must never squeeze the message box (it wrapped
-   the placeholder to two words at 390px). Keep it as a narrow chip; the input takes the row. */
+/* Phones: the message box takes the row. */
 @media (max-width: 600px) {
   .chat-composer .chat-input { min-width: 0; }
-  .chat-composer .engine-pick { max-width: 3.4rem; padding: 0.35rem 0.25rem; }
 }

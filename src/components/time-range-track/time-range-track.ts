@@ -158,7 +158,7 @@ export class TimeRangeTrack {
     if (this.mode === "range") {
       const v = options.value as TimeRangeTrackRangeValue;
       // clampPair (1.3): a caller could in principle hand in an already-degenerate
-      // {from,to} (e.g. a legacy stored effect saved before this guard existed) —
+      // {from,to} (e.g. a stored effect with from===to) —
       // the widget must never DISPLAY a from===to window, not just refuse to
       // produce a new one, so the initial value is enforced the same as every
       // other entry point.
@@ -250,7 +250,7 @@ export class TimeRangeTrack {
    * one endpoint moving against a fixed partner. `from` is treated as the
    * anchor (it's the mode's primary handle — `primaryKind`) and `to` is pulled
    * forward to close the gap if the incoming pair itself violates it, e.g. a
-   * legacy stored effect that predates this guard. */
+   * stored effect with from===to. */
   private clampPair(a: number, b: number): { a: number; b: number } {
     return { a, b: this.clampB(a, b) };
   }

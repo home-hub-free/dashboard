@@ -3,7 +3,7 @@
 // The settings view only orchestrates *what* to capture and *when*; the low-level
 // mechanics — holding a single mic/camera stream open for a whole session, drawing
 // a live waveform, voice-activity auto-stop, brightness/face checks, snapshotting a
-// frame, and giving Aura a real voice — all live here so the service stays readable.
+// frame, and giving Catalina her voice — all live here so the service stays readable.
 //
 // bindrjs renders fine-grained: a <canvas>/<video> inside a stable `:if` region is
 // NOT recreated when sibling `${}` text or `:class` toggles change. So we open ONE
@@ -13,11 +13,11 @@
 import { synthesizeSpeech } from "./server-handler";
 
 // ── Spanish enrollment script ────────────────────────────────────────────────
-// Each line is framed as a natural request to Aura, so enrollment feels like a short
+// Each line is framed as a natural request to Catalina, so enrollment feels like a short
 // chat instead of reading a card aloud. The set is chosen for phonetic spread — every
 // vowel, the tap/trill r ("regar"/"recuérdame"), ñ ("mañana"), ll ("pasillo"/"llover"),
 // ch ("chimenea"), soft/hard g, and b/v — which is what gives a speaker-embedding the
-// most to work with. `reply` is what Aura actually says back (real TTS), so the user
+// most to work with. `reply` is what Catalina says back (real TTS), so the user
 // hears the house respond to each request.
 export type VoiceLine = { ask: string; reply: string };
 export const VOICE_SCRIPT: VoiceLine[] = [
@@ -64,16 +64,15 @@ function token(name: string, fallback: string): string {
   return v || fallback;
 }
 
-/** Play Aura's reply in her real (Fish TTS) voice; fall back to the browser's own
+/** Play Catalina's reply in her real voice (tts-service); fall back to the browser's own
  *  speech synth if the box TTS is down so the conversation never goes silent. Resolves
  *  when playback finishes (or immediately if nothing can speak).
  *
  *  HARD TIMEOUT: speech here is the payoff, never the contract — the enrollment flow
- *  awaits this between script lines, and it once hung FOREVER on sentence 1 (Ana,
- *  2026-07-07: box TTS was 503 → browser speechSynthesis fallback never fired
- *  onend/onerror on her phone, and this await had no ceiling). Race against a
+ *  awaits this between script lines, and a phone's speechSynthesis fallback can fail to fire
+ *  onend/onerror when the box TTS is down. Race against a
  *  text-scaled timer so a mute/hung voice can only ever cost seconds, not the flow. */
-export async function speakAura(text: string): Promise<void> {
+export async function speakHouse(text: string): Promise<void> {
   const ceilingMs = Math.min(12_000, 1500 + text.length * 90);
   await Promise.race([
     (async () => {

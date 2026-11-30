@@ -3,21 +3,11 @@ import { blobToWav16k } from "../../utils/audio-wav";
 import {
   AgentAction,
   askAgent,
-  reportVoiceTurn,
   synthesizeSpeech,
   transcribeAudio,
-  VoiceTurnStages,
 } from "../../utils/server-handler";
 import { AssistantMenuState } from "./assistant.model";
 import { scrollTranscriptToBottom } from "./chats.service";
-
-/** Monotonic clock for stage timings (immune to wall-clock jumps); ms. */
-const now = () =>
-  typeof performance !== "undefined" ? performance.now() : Date.now();
-const newTurnId = () =>
-  typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : String(Date.now()) + Math.random().toString(16).slice(2);
 
 export type VoiceState =
   | "idle"
@@ -28,7 +18,7 @@ export type VoiceState =
 
 /**
  * Hold-to-talk voice request: capture mic audio, transcribe it (Whisper),
- * ask the agent (llm-gateway /route), then show + speak the reply (Fish TTS,
+ * ask the house (hub /assistant/ask → the reader), then show + speak the reply (tts-service,
  * played in the browser).
  *
  * Capture state (recorder / stream / chunks) lives here, not on the reactive
@@ -48,10 +38,6 @@ export class VoiceAskServiceClass {
   /** Fired after a turn completes OK — the assistant tab re-syncs its persisted chat panel, then the
    *  in-flight bubbles are cleared (the stored transcript now carries the exchange). */
   onTurnComplete?: () => void | Promise<void>;
-  // Per-turn E2E timing: id minted at record start; capture stamps bracket the recording.
-  private turnId = "";
-  private tRecStart = 0;
-  private tRecStop = 0;
   /** Bumped on detach — in-flight turns compare their captured epoch after every
    *  await and bail instead of writing into a dead bind (audit D8). */
   private epoch = 0;
@@ -85,10 +71,9 @@ export class VoiceAskServiceClass {
   }
 
   /**
-   * Unlock the shared Audio element while we still hold the user's gesture. The agent round-trip
+   * Unlock the shared Audio element while we still hold the user's gesture. The round-trip
    * can take ~20s — longer than the browser's transient-activation window — after which a cold
-   * `audio.play()` is rejected as autoplay and the reply is silently dropped (voice-turn beacons
-   * showed playback=14ms for a 3s clip). Playing a real (silent) clip NOW, inside the gesture,
+   * `audio.play()` is rejected as autoplay and the reply is silently dropped. Playing a real (silent) clip NOW, inside the gesture,
    * keeps this element allowed to play later. Must be called synchronously from the gesture
    * handler's stack (before any await).
    */
@@ -132,14 +117,12 @@ export class VoiceAskServiceClass {
       return;
     }
     this.chunks = [];
-    this.turnId = newTurnId();
     this.recorder = new MediaRecorder(this.stream);
     this.recorder.ondataavailable = (e) => {
       if (e.data.size) this.chunks.push(e.data);
     };
     this.recorder.onstop = () => this.process();
     this.recorder.start();
-    this.tRecStart = now();
     s.voiceTranscript = "";
     s.voiceReply = "";
     s.voiceAction = "";
@@ -149,7 +132,6 @@ export class VoiceAskServiceClass {
   /** pointer-up / leave on the talk button. */
   stop() {
     if (this.recorder?.state === "recording") {
-      this.tRecStop = now();
       this.recorder.stop();
     }
     this.stream?.getTracks().forEach((t) => t.stop());
@@ -157,9 +139,9 @@ export class VoiceAskServiceClass {
   }
 
   /**
-   * Typed-request path: send text straight to the agent — no mic, no STT — for
+   * Typed-request path: send text straight to the house — no mic, no STT — for
    * when the user can't (or doesn't want to) speak. Mirrors the tail of
-   * `process()`: same conversation bubbles, same spoken reply, same turn beacon.
+   * `process()`: same conversation bubbles, same spoken reply.
    * Identity rides `askAgent`, so it acts as the signed-in member, exactly like
    * the dashboard's manual controls.
    */
@@ -171,14 +153,6 @@ export class VoiceAskServiceClass {
     if (s.voiceState !== "idle") return; // a turn is already in flight
     this.primeAudio(); // still inside the submit gesture — before any await
 
-    const turnId = newTurnId();
-    const stages: VoiceTurnStages = {};
-    const turnStart = now();
-    let ok = false;
-    let errMsg: string | undefined;
-    let reply = "";
-    let tool: string | undefined;
-
     // Echo the typed request into the shared conversation surface.
     s.voiceTranscript = msg;
     s.voiceReply = "";
@@ -187,46 +161,24 @@ export class VoiceAskServiceClass {
 
     try {
       s.voiceState = "thinking";
-      let t = now();
       const r = await askAgent(msg);
-      stages.agent = Math.round(now() - t);
       if (this.dead(ep)) return; // view unmounted mid-turn — stop touching the dead bind
-      reply = r.speech;
-      tool = r.action && "tool" in r.action ? r.action.tool : undefined;
       s.voiceReply = r.speech;
       s.voiceAction = actionLabel(r.action);
       scrollTranscriptToBottom();
 
       if (r.speech) {
         s.voiceState = "speaking";
-        t = now();
         const audioBlob = await synthesizeSpeech(r.speech);
-        stages.tts = Math.round(now() - t);
         if (this.dead(ep)) return;
-        t = now();
         await this.play(audioBlob);
-        stages.playback = Math.round(now() - t);
         if (this.dead(ep)) return;
       }
-      ok = true;
       s.voiceState = "idle";
       void this.syncChats();
     } catch (err: any) {
       const m: string = err?.message || "No se pudo completar lo que pediste";
-      errMsg = m;
       this.fail(m);
-    } finally {
-      reportVoiceTurn({
-        id: turnId,
-        path: "dashboard-text",
-        transcript: msg,
-        reply,
-        tool,
-        ok,
-        error: ok ? undefined : errMsg,
-        stages,
-        totalMs: Math.round(now() - turnStart),
-      });
     }
   }
 
@@ -242,84 +194,44 @@ export class VoiceAskServiceClass {
       return;
     }
 
-    // E2E latency stitch: time each stage (capture → STT → agent → TTS → playback) and beacon the
-    // assembled turn to ops (via the gateway) in `finally`, so even a failed turn reports how far it
-    // got and where the time went. See OBSERVABILITY_PLAN.md P0-3.
-    const stages: VoiceTurnStages = {};
-    if (this.tRecStop > this.tRecStart) {
-      stages.capture = Math.round(this.tRecStop - this.tRecStart);
-    }
-    const turnStart = now();
-    let ok = false;
-    let errMsg: string | undefined;
-    let transcript = "";
-    let reply = "";
-    let tool: string | undefined;
-
     try {
       s.voiceState = "transcribing";
       // Worker reads via libsndfile (no webm) — re-encode to 16 kHz mono WAV first.
       const wav = await blobToWav16k(blob);
       if (this.dead(ep)) return;
-      let t = now();
       const stt = await transcribeAudio(wav);
-      stages.stt = Math.round(now() - t);
       if (this.dead(ep)) return;
-      if (stt.inferSec != null) stages.sttCompute = Math.round(stt.inferSec * 1000);
       if (!stt.text) {
-        errMsg = "empty transcript";
         return this.fail("No te escuché. Intenta de nuevo");
       }
-      transcript = stt.text;
       s.voiceTranscript = stt.text;
       scrollTranscriptToBottom();
 
       s.voiceState = "thinking";
-      t = now();
       const r = await askAgent(stt.text);
-      stages.agent = Math.round(now() - t);
       if (this.dead(ep)) return;
-      reply = r.speech;
-      tool = r.action && "tool" in r.action ? r.action.tool : undefined;
       s.voiceReply = r.speech;
       s.voiceAction = actionLabel(r.action);
       scrollTranscriptToBottom();
 
       if (r.speech) {
         s.voiceState = "speaking";
-        t = now();
         const audioBlob = await synthesizeSpeech(r.speech);
-        stages.tts = Math.round(now() - t);
         if (this.dead(ep)) return;
-        t = now();
         await this.play(audioBlob);
-        stages.playback = Math.round(now() - t);
         if (this.dead(ep)) return;
       }
-      ok = true;
       s.voiceState = "idle";
       void this.syncChats();
     } catch (err: any) {
       const msg: string = err?.message || "No se pudo completar lo que pediste";
-      errMsg = msg;
       this.fail(msg);
-    } finally {
-      reportVoiceTurn({
-        id: this.turnId,
-        transcript,
-        reply,
-        tool,
-        ok,
-        error: ok ? undefined : errMsg,
-        stages,
-        totalMs: Math.round(now() - turnStart) + (stages.capture ?? 0),
-      });
     }
   }
 
   /** Post-turn sync: let the chat panel pull the persisted turns, THEN drop the in-flight bubbles
    *  so the exchange isn't shown twice — but ONLY once the refreshed transcript actually contains
-   *  this turn. If the store hasn't caught up (a persist/fetch race, a gateway hiccup), clearing
+   *  this turn. If the store hasn't caught up (a persist/fetch race, a hub hiccup), clearing
    *  would make the user's words visibly vanish; the pending bubbles are the safe fallback view. */
   private async syncChats() {
     const s = this.state;
@@ -353,7 +265,7 @@ export class VoiceAskServiceClass {
         URL.revokeObjectURL(url);
         resolve();
       };
-      // A blocked/failed play used to resolve silently (playback=14ms in the beacons) — the reply
+      // A blocked/failed play: the reply
       // text is on screen, so keep resolving, but TELL the user the audio didn't come out.
       const failed = () => {
         if (!settled) {
@@ -374,7 +286,7 @@ export class VoiceAskServiceClass {
   }
 }
 
-/** Short human label for what the agent did, or "" when it just replied. */
+/** Short human label for what the house did, or "" when it just replied. */
 function actionLabel(action?: AgentAction): string {
   if (!action) return "";
   if ("error" in action) return "";

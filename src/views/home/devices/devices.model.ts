@@ -43,7 +43,7 @@ export type Device = {
     fps?: number;
   } | null;
 
-  // Stage 4c: display-time decoration computed from the channel projection
+  // Display-time decoration computed from the channel projection
   // (see decorateDevice in devices.ts). Optional so raw server payloads still type.
   channels?: Channel[];
   /** Tile chrome icon (iconoir class). */
@@ -171,7 +171,7 @@ export type DevicesTabState = {
   onThingPower: (event: Event, id: string) => void;
   /** Sensor chip tap (room-card sensor row) → the sensor detail overlay. */
   onSensorClick: (event: Event, sensorId: string) => void;
-  // One channel-addressed write path (Stage 4c). Handlers take primitives
+  // One channel-addressed write path. Handlers take primitives
   // (deviceId, channelKey) rather than the loop's `device`/`channel` objects,
   // because bindrjs only substitutes a loop var when it's followed by `.`/`)` —
   // passing `channel.deviceId`/`channel.key` keeps every ref a safe property access.

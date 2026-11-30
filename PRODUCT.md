@@ -19,15 +19,15 @@ web
 
 ## Users
 
-The whole household, on their phones (the app is installed to the home screen) and on a laptop. There is **no wall panel** (David, 2026-11-29); the earlier "wall-first" premise is retired. Primary: family members opening it mid-task — leaving the house, settling in for the evening — and Olivia, who reads Spanish, not English. Guests occasionally get handed a phone. The builder (David) also maintains the system, but the dashboard is designed for the non-builders: nobody should need to understand the stack to use it.
+The whole household, on their phones (the app is installed to the home screen) and on a laptop. There is **no wall panel** (David's ruling). Primary: family members opening it mid-task — leaving the house, settling in for the evening — and Olivia, who reads Spanish, not English. Guests occasionally get handed a phone. The builder (David) also maintains the system, but the dashboard is designed for the non-builders: nobody should need to understand the stack to use it.
 
 ## Product Purpose
 
-The single front door to a self-hosted home automation stack: live device control (lights, blinds, doors, evaporative cooler, cameras), sensor state, automation rules, and the household's AI assistant — all running on hardware in the house. Success is the dashboard **disappearing into the house**: lights, climate, and the agent just work; the app is glanced at, not operated, and nobody thinks about the software behind it.
+The single front door to a self-hosted home automation stack: live device control (lights, blinds, doors, evaporative cooler, cameras), sensor state, automation rules, and the household's AI assistant — all running on hardware in the house. Success is the dashboard **disappearing into the house**: lights, climate, and Catalina just work; the app is glanced at, not operated, and nobody thinks about the software behind it.
 
 ## Positioning
 
-Fully local, private, AI-native. The whole stack — devices, hub, LLM agent, voice, vision — runs on the household's own hardware with no cloud dependency, and the AI is a first-class resident of the house rather than a bolted-on service. Every screen reinforces that the house answers for itself.
+Fully local, private, AI-native. The whole stack — devices, hub, the local LLM, voice, vision — runs on the household's own hardware with no cloud dependency, and the AI is a first-class resident of the house rather than a bolted-on service. Every screen reinforces that the house answers for itself.
 
 ## Brand Personality
 
@@ -39,7 +39,7 @@ Home Assistant density: config-dense entity grids, everything-exposed dashboards
 
 ## Design Principles
 
-1. **Disappear into the house.** The best session is a one-second glance. Anything that demands attention must be earning it (a failure, a question from the agent).
+1. **Disappear into the house.** The best session is a one-second glance. Anything that demands attention must be earning it (a failure, a question from the house).
 2. **Glance, then one tap.** House state reads in under a second from across the room; the most common action (toggle a light) is a single tap. Depth exists but is always behind the surface, never on it.
 3. **Instrument, not appliance app.** The board tells you whether the house is settled — no greetings, no mascot energy, no decorative motion. Live values are visibly data (mono), state is shown as indicator lamps.
 4. **Curated over configurable.** Screens are designed for this house, not generated from an entity list. Every room reads in the same scan order; every tile shows its one glanceable hierarchy and demotes the rest to the detail sheet.

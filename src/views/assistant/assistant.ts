@@ -1,12 +1,10 @@
-import { currentEngine, setEngine } from "../../utils/server-handler";
-import type { AssistantEngine } from "../../utils/server-handler";
 import { Component } from "../../core/component";
 import template from './assistant.html?raw';
 import { AssistantMenuState } from "./assistant.model";
 import { VoiceAskService, VoiceAskServiceClass } from "./voice-ask.service";
 import { ChatsService, ChatsServiceClass } from "./chats.service";
 
-class VAssistantContentClass extends Component<AssistantMenuState> {
+class AssistantContentClass extends Component<AssistantMenuState> {
   voiceAskService: VoiceAskServiceClass;
   chatsService: ChatsServiceClass;
 
@@ -40,8 +38,6 @@ class VAssistantContentClass extends Component<AssistantMenuState> {
 
         // ── Composer: typed requests (same agent path as voice) ─────────
         promptText: '',
-        engine: currentEngine(),
-        engineSet: (e: string) => { setEngine(e as AssistantEngine); this.bind.engine = e; },
         promptSend: () => {
           if (this.bind.voiceState !== 'idle') return; // a turn is already in flight
           const text = (this.bind.promptText || '').trim();
@@ -82,7 +78,7 @@ class VAssistantContentClass extends Component<AssistantMenuState> {
     // Push voice state onto the (now reactive) bind so capture progress re-renders.
     this.voiceAskService.attach(this.bind);
     this.chatsService.attach(this.bind);
-    // A finished composer turn was appended to the LIVE thread by the gateway — sync the panel
+    // A finished composer turn was appended to the LIVE thread by the hub — sync the panel
     // (list order, the transcript, and focus if the user was reading an old chat). Must return
     // the promise: syncChats() awaits it before deciding whether the stored transcript already
     // carries the turn — discarding it (`void`) made that check run early, so the pending
@@ -104,4 +100,4 @@ class VAssistantContentClass extends Component<AssistantMenuState> {
   }
 }
 
-export const VAssistantContent = new VAssistantContentClass(VoiceAskService, ChatsService);
+export const AssistantContent = new AssistantContentClass(VoiceAskService, ChatsService);

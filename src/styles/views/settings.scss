@@ -562,7 +562,7 @@
   }
 }
 
-// Chat-style bubbles: the line the user reads, and Aura's spoken reply.
+// Chat-style bubbles: the line the user reads, and Catalina's spoken reply.
 .enroll-bubble {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
@@ -601,7 +601,7 @@
     background: var(--color-surface-tertiary);
   }
 
-  &.aura {
+  &.house {
     background: var(--color-primary-rgba-10);
     border: 1px solid var(--color-primary-rgba-20);
 
@@ -1189,8 +1189,8 @@
     display: block;
     width: 100%;
     height: 100%;
-    // contain, not cover: legacy crops are tall full-person rectangles — cover
-    // was cutting the face out of the preview entirely.
+    // contain, not cover: some crops are tall full-person rectangles — cover
+    // would cut the face out of the preview.
     object-fit: contain;
 
     &.review-card-noimg {
@@ -1291,9 +1291,8 @@
   gap: var(--space-3);
 
   // Up to five slots share a 390px row, so they wrap (two per line at phone width)
-  // instead of squeezing: a long name used to spill out of its button and cover the
-  // next one, and a tap on «Es Sam» assigned the face to the neighbour. A label
-  // never leaves its own button now — it wraps inside it and anything longer is cut.
+  // instead of squeezing. A label
+  // never leaves its own button — it wraps inside it and anything longer is cut.
   flex-wrap: wrap;
 
   .review-btn {

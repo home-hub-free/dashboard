@@ -14,10 +14,8 @@ class MainContentClass extends Component<MainContentState> {
       template,
       bind: {
         header: 'Inicio',
-        // The Home glance line ("N lights on · 25.7° indoors") was removed: it
-        // duplicated state the device wall shows directly, and on mobile it stacked
-        // right above the weather hero. Kept on the model as an empty string so the
-        // :if-gated subtitle span simply never renders.
+        // Home has no subtitle: an empty string, so the :if-gated subtitle span
+        // never renders.
         subtitle: '',
         // Slim top banner while the hub socket is down — the app keeps rendering
         // last-known state, but the resident should know it may be stale.

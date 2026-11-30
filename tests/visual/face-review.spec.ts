@@ -149,7 +149,6 @@ async function stubVision(page: Page, posted: string[]) {
 }
 
 async function gotoSettings(page: Page) {
-  await page.route("**/calendar/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: false }) }));
   await page.goto("/");
   await openMenu(page, "Ajustes");
   await page.waitForSelector(".settings-view", { timeout: 20_000 });
@@ -306,7 +305,7 @@ for (const vp of [
       ]);
     });
 
-    // PRODUCT EXPECTATION (fails on mobile as of 2026-11-29 — do not "fix" it here):
+    // PRODUCT EXPECTATION (fails on mobile — do not "fix" it here):
     // a tap on the middle of an identity slot must land on THAT slot. The slots are
     // equal-width flex items whose labels neither wrap nor truncate, so at 390px a
     // long display name overflows its ~81px button and covers the centre of the slot

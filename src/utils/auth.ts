@@ -5,8 +5,8 @@ import { storageGet, storageSet } from "./utils.service";
  * Dashboard-side household login. The hub is the single front door: we log in
  * against `/auth/*`, keep an opaque bearer token in localStorage, and attach it
  * to every authed request (see `authHeaders` in server-handler.ts). The current
- * user's identity + prefs also ride along to the agent (askAgent → data.user) so
- * it knows who is asking and can adapt its replies.
+ * user's identity is attached by the hub to each assistant turn so
+ * the house knows who is asking and can adapt its replies.
  */
 
 export interface UserPrefs {

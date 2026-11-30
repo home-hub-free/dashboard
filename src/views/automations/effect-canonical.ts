@@ -1,8 +1,8 @@
 import type { Arm, ArmCondition, Effect, Trigger } from "./automations.model";
 
 /**
- * D2 duplicate-detection canonicalization (docs/plans/EFFECT_CREATION_REPAIR.md Phase 3,
- * step 3.2) — a client-side port of the server's `server/src/automation/effect-canonical.ts`.
+ * D2 duplicate-detection canonicalization (docs/plans/EFFECT_CREATION_REPAIR.md)
+ * — a client-side port of the server's `server/src/automation/effect-canonical.ts`.
  * Same algorithm, verbatim: same field order, same value coercion, same condition sort key.
  * The dashboard has no jest runner, so the two files' agreement is proven behaviorally
  * through the Playwright duplicate-detection specs (`tests/visual/automation-create.spec.ts`)

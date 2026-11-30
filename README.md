@@ -12,7 +12,7 @@ tags: [dashboard, ui, vite]
 The **Home Hub dashboard** — the household's single front door to the self-hosted home
 automation stack. It renders live device control (lights, blinds, doors, evaporative
 cooler, cameras), sensor state, automation rules, and the AI assistant chat. Touch-first,
-dark-mode, wall-mounted; phones are the secondary surface.
+dark-mode, used on phones (installed to the home screen) and laptops.
 
 Vanilla TypeScript bundled with **Vite** — no framework. Reactivity comes from
 [`bindrjs`](https://www.npmjs.com/package/bindrjs), a small Proxy-based data-binding library
@@ -30,8 +30,9 @@ npm run link      # link local bindrjs + dev (use for bindrjs development)
 
 ## Where things are
 
-- **`src/main.ts`** — entry: inits NavBar + MainContent + WebSockets.
-- **`src/main-content/menu-items/`** — the screens (home, automations, assistant).
+- **`src/main.ts`** — entry: login gate, then NavBar + MainContent + WebSockets.
+- **`src/views/`** — the screens (home, agenda, automations, assistant, settings, more).
+- **`src/components/`** — shared pieces (nav bar, overlay modal, toasts, tabs, time-range track).
 - **`src/utils/server-handler.ts`** — every `fetch()` to the hub; the server URL lives here
   (`VITE_SERVER_URL` override, else same-origin `/api/`).
 - **`src/utils/ws-handler.ts`** — Socket.IO client (device/sensor declare + update events).

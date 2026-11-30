@@ -549,8 +549,8 @@ export class DevicesServiceClass {
   }
 
   /** Debounce timers per `${id}:${prop}` — the rename field calls saveProp on
-   * EVERY keystroke (`:oninput`), which used to fire one POST + one toast per
-   * character (audit D21). The reactive echo lands immediately; the network
+   * EVERY keystroke (`:oninput`), so one POST + one toast per
+   * character is avoided. The reactive echo lands immediately; the network
    * commit + confirmation settle once typing pauses. */
   private savePropTimers = new Map<string, ReturnType<typeof setTimeout>>();
 

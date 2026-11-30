@@ -6,20 +6,11 @@ import { openMenu, waitHome } from "./nav";
 import { expectOverlayScrollSane } from "./scroll-checks";
 import * as fx from "./fixtures";
 
-// Permanent regression coverage for the effect-creation E2E repair
-// (docs/plans/EFFECT_CREATION_REPAIR.md). Phases 1-4 fixed the feedback/failure paths of the
-// OLD two-fork flow ("Add automation" / "Advanced rule" — new-automation-overlay.html /
-// multi-arm-overlay.html); Phase 5 REPLACED that flow outright with ONE progressive-disclosure
-// overlay (#create-automation, create-automation.ts) per D1 — this file is rewritten against
-// the new selectors, but every Phase 1/3 behavior it protects (visible feedback, optimistic
-// close, unwedgeable overlays, one-POST-per-save, duplicate pre-check + 409) is preserved
-// verbatim, plus the new Phase-5 capabilities (time-trigger creation, D4 target filtering/
-// disambiguation, D8 staged-arm editing, the wrapped-guard round-trip).
-//   B1 — toasts rendered UNDER the overlay modal (invisible feedback)
-//   B2 — an unprotected save→reload→close chain: any rejection left the modal
-//        open with zero feedback while the rule was already saved
-//   B3 — a stuck-visible overlay made openOverlay() silently no-op app-wide
-//   B5 — the old simple flow had NO Save button for a time trigger at all
+// Regression coverage for automation creation (docs/plans/EFFECT_CREATION_REPAIR.md): the ONE
+// progressive-disclosure overlay (#create-automation, create-automation.ts). Protected behaviour:
+// visible feedback (toasts above the overlay), optimistic close, an overlay that can never wedge
+// openOverlay(), one POST per save, duplicate pre-check + 409, time-trigger creation, target
+// filtering/disambiguation, staged-arm editing, the wrapped-guard round-trip.
 
 const json = (data: any) => ({ status: 200, contentType: "application/json", body: JSON.stringify(data) });
 
@@ -209,7 +200,7 @@ test.describe("automation creation — real hub data shapes (phone)", () => {
     await ov.locator('#ca-guard-time-mount input[data-kind="to"]').fill("06:00");
     await ov.locator('#ca-guard-time-mount input[data-kind="to"]').dispatchEvent("change");
 
-    // The wrap renders as two fill segments (Phase 4 D3) even inside the create flow's mount.
+    // The wrap renders as two fill segments even inside the create flow's mount.
     await expect(ov.locator('#ca-guard-time-mount .tt-fill[data-seg="a"]')).toBeVisible();
     await expect(ov.locator('#ca-guard-time-mount .tt-fill[data-seg="b"]')).toBeVisible();
 
@@ -425,7 +416,7 @@ test.describe("automation creation — feedback & failure paths", () => {
     expect(errors).toEqual([]);
   });
 
-  // ── Duplicate UX (EFFECT_CREATION_REPAIR Phase 3 / D2) ──────────────────────────────────
+  // ── Duplicate UX (D2) ──────────────────────────────────
   // Two cases: the client-side pre-check (findDuplicateEffect against store.get('effects'))
   // catches an exact duplicate before any network call; a stubbed 409 proves the server-side
   // belt still produces the identical user-facing outcome for state the client hasn't caught
@@ -523,7 +514,7 @@ test.describe("automation creation — feedback & failure paths", () => {
   });
 });
 
-// ── The real house, 2026-11-28 (the Rutinas audit) ──────────────────────────────────────────
+// ── The real house's data shapes ──────────────────────────────────────────
 // One dimmable light «Cocina», one bocina «Cocina», the cooler «Aire oficina», three presence
 // sensors, and the two rules that live on the hub: a three-action rule (id 161) and the
 // simple «nobody → lights off» rule whose value is 0 (id 162).

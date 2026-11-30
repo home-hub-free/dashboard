@@ -17,7 +17,7 @@ export type AutoEffect = {
 };
 
 // Normalized effect contract (mirrors server src/db/effects-normalize.ts).
-// As of Stage 4b this is the stored shape end-to-end: served by
+// The stored shape end-to-end: served by
 // GET /get-effects-normalized and posted as-is by the write path
 // (buildNormalizedEffect → /set-effect).
 export type EffectOp = "eq" | "gt" | "lt";
@@ -33,11 +33,11 @@ export type NormalizedEffect = {
   sentence?: string;
 };
 
-// Dynamic effect contract (mirrors server src/automation/effect.model.ts). As of
-// EFFECTS_DYNAMIC Stage 4b this is the shape the dashboard reads (GET /get-effects-dynamic)
+// Dynamic effect contract (mirrors server src/automation/effect.model.ts).
+// This is the shape the dashboard reads (GET /get-effects-dynamic)
 // and posts (POST /set-effect): one master trigger + an ordered list of arms (first arm whose
-// conditions all hold wins). Single-arm rules are today's flat case; multi-arm rules (e.g.
-// authored by the agent/Discovery) were invisible while the dashboard spoke the flat shape.
+// conditions all hold wins). Single-arm rules are the flat case; multi-arm rules come from
+// the creation flow, the house or Discovery.
 export type SetAction = { nodeId: string; channel: string; value: boolean | number };
 
 export type Trigger =

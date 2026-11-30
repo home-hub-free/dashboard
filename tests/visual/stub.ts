@@ -9,7 +9,7 @@ const json = (data: any) => ({
 
 /**
  * Make the SPA boot fully offline: seed a fake session so the login gate passes,
- * then intercept every backend call (hub /api, /memory, /speaker, /gateway, /tts,
+ * then intercept every backend call (hub /api, /memory, /speaker, /tts,
  * /voice) with fixtures, and abort the realtime sockets (the UI renders from the
  * initial REST sync without them). Generic catch-alls are registered first so the
  * specific GET handlers registered after take precedence (last route wins).
@@ -39,13 +39,12 @@ export async function stubBackend(page: Page) {
   // generic service catch-alls (low priority)
   await page.route("**/api/**", (r) => r.fulfill(json({ success: true })));
   await page.route("**/memory/**", (r) => r.fulfill(json({ ok: true, candidates: [] })));
-  await page.route("**/gateway/**", (r) => r.fulfill(json({ choices: [{ message: { content: "Sure — done." } }] })));
   await page.route("**/tts/**", (r) => r.fulfill({ status: 200, contentType: "audio/wav", body: "" }));
   await page.route("**/voice/**", (r) => r.fulfill(json({ text: "" })));
   await page.route("**/speaker/**", (r) => r.fulfill(json({ ok: true })));
-  await page.route("**/calendar/**", (r) => r.fulfill(json({ ok: true })));
 
   // specific GETs (high priority — registered last)
+  await page.route("**/api/assistant/ask", (r) => r.fulfill(json({ speech: "Sure — done.", action: { tool: "set_device" } })));
   await page.route("**/api/auth/me", (r) => r.fulfill(json({ user: fx.user })));
   await page.route("**/api/auth/users", (r) => r.fulfill(json({ users: fx.households })));
   // Guest registry (Settings → Guests): an in-memory store so add / relation / treatment round-trip.
@@ -91,9 +90,6 @@ export async function stubBackend(page: Page) {
   await page.route("**/speaker/health", (r) => r.fulfill(json({ ok: true })));
   await page.route("**/speaker/profiles", (r) => r.fulfill(json(fx.profiles)));
   await page.route("**/memory/candidates", (r) => r.fulfill(json(fx.candidates)));
-  // calendar-service (Settings → Google Calendar card) — SA mode with long emails.
-  await page.route("**/calendar/status", (r) => r.fulfill(json(fx.calendarStatus)));
-  await page.route("**/calendar/calendars", (r) => r.fulfill(json(fx.calendarsView)));
   // vision-service world-model poll + camera controls (hub /camera/:id proxy).
   await page.route("**/vision/occupancy", (r) => r.fulfill(json(fx.visionOccupancy)));
   await page.route("**/vision/health", (r) => r.fulfill(json({ ok: true })));

@@ -1,7 +1,7 @@
 import { VoiceState } from "./voice-ask.service";
 
 /**
- * The Assistant tab — a chat panel for Aura. Left: your conversation history (dashboard AND the
+ * The Assistant tab — a chat panel for Catalina. Left: your conversation history (dashboard AND the
  * satellite threads you started, scoped server-side to the signed-in member). Right: the open
  * transcript + the composer (hold-to-talk / type). Account/household administration lives in
  * Settings (settings.model.ts).
@@ -49,9 +49,6 @@ export type AssistantMenuState = {
 
   // ── Composer: typed requests (same agent path as voice) ────────────────
   promptText: string;
-  /** REFLEX_V6: the interpretation engine this page sends to (`v4` | `nets` | `cascade` | `llm`). */
-  engine: string;
-  engineSet: (e: string) => void;
   promptSend: () => void;
   promptKey: (event: KeyboardEvent) => void;
   promptGrow: (el: HTMLTextAreaElement) => void;

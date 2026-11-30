@@ -234,7 +234,7 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
     });
     // Trigger identity (time vs sensor) is fixed for the life of this overlay (only the
     // predicate/value is editable), so this is the only mount this session ever needs —
-    // no re-mount path like the create-flow's (Phase 5.3).
+    // no re-mount path like the create-flow's.
     if (edit.triggerKind === 'time') {
       whenOverlayReady('#edit-time-track-mount', (live) => live?.id === edit.id, () => mountEditTimeTrack(edit));
     }
@@ -245,8 +245,7 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
     e.saving = true;
     // Optimistic close (D5): the update POST resolving IS the save — close + confirm right
     // away rather than gating on a second round-trip that has nothing to do with whether the
-    // edit itself succeeded (the old chain kept the modal open, and blamed the edit, on a
-    // refresh failure alone).
+    // edit itself succeeded.
     this.replaceEffect(e.id, buildEditedEffect(e), () => { e.saving = false; });
   }
 
@@ -277,9 +276,8 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
       });
   }
 
-  // ── Unified creation flow (EFFECT_CREATION_REPAIR Phase 5 / D1) ──────────────────────
-  // ONE progressive-disclosure overlay replaces the old parallel "Add automation" / "Advanced
-  // rule" forms — see create-automation.ts for the field handlers + `trigger + arms` builder.
+  // ── Creation flow ──────────────────────
+  // ONE progressive-disclosure overlay — see create-automation.ts for the field handlers + `trigger + arms` builder.
   // This class keeps ownership of open/close + the actual save (POST + optimistic-close +
   // duplicate pre-check), exactly like the two flows it replaces did.
 

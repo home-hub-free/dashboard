@@ -70,14 +70,14 @@ file without adding it to the `style.scss` manifest.
 **Scoping over specificity wars.** The global `<button>`/`<input>` bases are
 neutral, so you rarely need to out-specific anything. View-specific rules are
 scoped under the view's container id (`#assistant .chat-row`, not `.chat-row`).
-Some long selectors (`#main-content #tab-content …`) remain to out-rank legacy
+Some long selectors (`#main-content #tab-content …`) out-rank the
 shell rules — match that scoping if you override them, and never reach for
 `!important`.
 
-Legacy alias classes kept as co-selectors (old markup, same styles):
+Alias classes (co-selectors, same styles):
 `.add-range-btn` = `.btn-primary` · `.remove-btn` = `.btn-quiet` ·
 `.assistant-section` = `.panel` · `.household-row` = `.panel-row` ·
-`.assistant-view` = `.page-col`. **Use the new names in new markup.**
+`.assistant-view` = `.page-col`. **Use the right-hand names in new markup.**
 
 ---
 
@@ -172,8 +172,7 @@ Segmented choice (2–4 exclusive options):
 it right after a click — the hover rule is scoped `:hover:not(:disabled):not(.active)` so it
 never outranks `.active` on specificity (a plain `.toggle-button.active` and
 `.toggle-button:hover:not(:disabled)` tie on class count; `:not(.active)` breaks that tie in
-`.active`'s favor). Invisible on touch (no sustained `:hover` there) but a real, previously-
-unnoticed bug on a mouse — caught building the automation-creation flow (§9c), which is the
+`.active`'s favor). Invisible on touch (no sustained `:hover` there) but visible on a mouse; the automation-creation flow (§9c) is the
 heaviest user of this primitive in the app.
 
 On/off switch (success = enabled):
@@ -246,7 +245,7 @@ Every screen mounts into the shell (`#main-content > #header + #tabs +
 - `.state-dot` (+ `.on`) — live-state dot; pair its meaning with green=enabled.
 - `.disclosure` — `<details>` group that folds secondary/infrequent controls away
   (overlay "Advanced", Settings "Add a member"): `summary` (icon + label +
-  `.adv-chevron`) + `.disclosure-body`. `.overlay-advanced` is the legacy alias.
+  `.adv-chevron`) + `.disclosure-body`. `.overlay-advanced` is its alias.
 
 ## 8. Device tiles & sensor chips (`ui/tiles.scss`)
 
@@ -377,9 +376,8 @@ new TimeRangeTrack(mountEl, {
 ## 9c. Progressive creation overlay
 
 The recipe behind the automation-creation overlay (`create-automation-overlay.html` +
-`create-automation.ts`, EFFECT_CREATION_REPAIR Phase 5 / D1) for any "compose one thing out of
-several small choices, then save" flow — merging what used to be two separate CTAs/forks into
-one:
+`create-automation.ts`) for any "compose one thing out of
+several small choices, then save" flow, with one CTA:
 
 ```
 <div id="my-flow" class="edit-container">
@@ -531,7 +529,7 @@ Full list in `DESIGN.md` §7. The three that matter when writing markup:
    manifest. Reach for tokens + ui/ classes first; a new view file should be
    mostly layout.
 5. **Promote, don't fork**: if you're about to copy a rule from another view,
-   move it to `ui/` (generic name + co-selector for the old name) instead.
+   move it to `ui/` (generic name + co-selector for the view's name) instead.
 6. **Validate**: `npx playwright test` (stubbed backends — no services needed).
    Add your screen to `tests/visual/screens.spec.ts` so it's captured
    mobile + desktop, and eyeball: accent semantics (§2), on-surface contrast,
@@ -548,7 +546,7 @@ Full list in `DESIGN.md` §7. The three that matter when writing markup:
 - **Don't** use `!important`; fix the scoping instead.
 - **Don't** re-declare keyframes per component — they're in `ui/base.scss`.
 
-## Added 2026-11-29 (UI follow-up to the audit)
+## Sheets, tiles and small pieces
 
 - **`.sheet-close`** — the round close button every detail sheet gets (rendered by `overlay-modal`, not by the sheet's template); Escape closes too. Hidden on the camera lightbox, which has its own.
 - **`.tile-switch`** (`.switch.tile-switch`) — the power switch on a device tile (`device.hasPower`). The tile body opens the sheet; only visible controls act.
@@ -559,10 +557,9 @@ Full list in `DESIGN.md` §7. The three that matter when writing markup:
 - **Time-range track** — the track reserves room above its rail for the value bubble; two bubbles that would collide merge into one («08:00 – 09:00»).
 - **Folds in sheets** — `details.overlay-advanced > summary` + `.disclosure-body` («Ajustes del dispositivo», «Sonidos para dormir», «Calibración y diagnóstico»).
 
-## Added 2026-11-29 (Casa)
+## Casa
 
 - **`.casa` / `.room-list` / `.casa-row`** — the house as one list: `.rr-name`, `.rr-say` (the room's sentence; `.someone` = sage), `.rr-switch` (the room's lights; `.shown` where the room has one), `.rr-chev`; `.lit` = lamp bar; `.thing-row` = a roomless device. NB `.room-row` is Settings → Cuartos, a different component.
 - **`.room-page` / `.room-head` / `.room-back`** — the open room; back is phone-only.
 - **`.more-view` / `.more-row`** — the «Más» screen's rows.
-- Retired: `.room-rail`, `.rail-chip` on Home, `.device-filter`, `.zone-head`/`.zone-row`, `.pin-row` in sheets.
 

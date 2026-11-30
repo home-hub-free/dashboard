@@ -47,8 +47,7 @@ test.describe("climate calibration ±", () => {
     await expect(acc).toHaveText("±0.3");
 
     // The room says its temperature in its sentence, on the row and on the open room's
-    // head (the old header's own "22.4°±0.3 · 48.6%" readout is gone with the redesign:
-    // the ± now lives on the chip only).
+    // head (the ± lives on the chip only).
     await expect(roomRow(page, "Bedroom").locator(".rr-say")).toContainText("22.4°");
     await expect(bedroom.locator(".room-head .rr-say")).toContainText("22.4°");
 

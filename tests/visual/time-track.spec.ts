@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import * as fs from "fs";
 import * as path from "path";
 
-// TimeRangeTrack (docs/plans/EFFECT_CREATION_REPAIR.md Phase 4 / D3): the
+// TimeRangeTrack (docs/plans/EFFECT_CREATION_REPAIR.md D3): the
 // direct-manipulation 24h time rail. It's a plain-DOM component (not bindrjs),
 // so it's demoed on /ui-kit.html rather than through a stubbed hub screen —
 // no backend routes to stub at all here.

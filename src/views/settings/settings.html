@@ -84,7 +84,7 @@
                 <canvas id="voice-wave" class="wave-canvas" :class:live="this.enrollPhase === 'recording'"></canvas>
                 <p class="enroll-hint" :if="this.enrollHint">${this.enrollHint}</p>
 
-                <div class="enroll-bubble aura" :if="this.enrollReply">
+                <div class="enroll-bubble house" :if="this.enrollReply">
                     <span class="enroll-bubble-who"><i class="iconoir-sound-high"></i> Catalina</span>
                     <p class="enroll-said">“${this.enrollReply}”</p>
                 </div>
@@ -99,7 +99,7 @@
                     <button class="add-range-btn busy" :if="this.enrollPhase === 'saving'">
                         <span>Guardando…</span>
                     </button>
-                    <button class="add-range-btn busy" :if="this.enrollPhase === 'aura'">
+                    <button class="add-range-btn busy" :if="this.enrollPhase === 'reply'">
                         <i class="iconoir-sound-high"></i> <span>Catalina está contestando…</span>
                     </button>
                     <button class="add-range-btn" :if="this.enrollPhase === 'done'" :onmouseup="this.cancelVoiceEnroll()">

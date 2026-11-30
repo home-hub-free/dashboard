@@ -17,8 +17,7 @@ $topbar-height: 54px;
     position: fixed;
     width: 100%;
     // No shell padding on phones: the header and each view own their single
-    // 16px gutter. (Shell 8px + tab-content 10px + view 16px used to nest into
-    // a 34px gutter — 17% of a 390px screen.)
+    // 16px gutter.
     padding: 0;
     box-sizing: border-box;
     // Clear the bottom nav: 84px of content + the iOS home-indicator inset
@@ -152,7 +151,7 @@ $topbar-height: 54px;
   }
 }
 
-// ---- Modern header + content alignment (beats the legacy centering above) -----
+// ---- Header + content alignment (beats the shell centering above) -----
 #header {
   padding-top: env(safe-area-inset-top, 0);
 }
@@ -230,7 +229,6 @@ $topbar-height: 54px;
 // ---- Page header ---------------------------------------------------------------
 // A nameplate, not an editorial spread: one expanded-Archivo title, flush left.
 // No kicker, no accent word, no lede — a control panel doesn't introduce itself.
-// (.ph-kicker / .ph-lede are retired; any straggler markup renders invisible.)
 .page-head {
   text-align: left;
   margin: 0 0 var(--space-5);
@@ -271,7 +269,7 @@ $topbar-height: 54px;
 
 // ---- Page column -------------------------------------------------------------------
 // The single scrolling column Assistant/Settings render in. `.assistant-view`
-// is the legacy alias; new screens use `.page-col`.
+// is its alias; new screens use `.page-col`.
 .page-col,
 .assistant-view {
   display: flex;

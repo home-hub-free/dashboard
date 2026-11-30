@@ -14,7 +14,7 @@ tags: [dashboard, copy, spanish, glossary]
 Everything a person reads or hears in the dashboard is **Mexican Spanish**: labels, buttons,
 hints, placeholders, toasts, error messages, `title` and `aria-label` attributes, empty states.
 Code, comments, console logs, CSS classes, ids, data keys and the dev-only `/ui-kit.html` page
-stay English. Ruling: David, 2026-11-28 — the app must be usable by Olivia, who is not fluent
+stay English. Ruling (David): the app must be usable by Olivia, who is not fluent
 in English.
 
 ## Voice
@@ -32,7 +32,7 @@ One idea, one word. Use exactly these.
 
 | Idea | Spanish | Never |
 |---|---|---|
-| The assistant | **Catalina** | Aura, asistente (as a name) |
+| The assistant | **Catalina** | asistente (as a name) |
 | Home (nav) | Casa | Inicio, Home |
 | Automations (nav + noun) | Rutinas · una rutina | Automatizaciones, efectos, reglas |
 | Agenda | Agenda | Calendario |
