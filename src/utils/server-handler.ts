@@ -49,7 +49,7 @@ export type AgentReply = { speech: string; action?: AgentAction };
  *  - `presence`  — inferred from who is in the satellite's zone (a weak prior).
  *  - `unknown`   — unresolved; the house should stay generic / confirm.
  */
-export type IdentityVia = "login" | "voiceprint" | "declared" | "presence" | "unknown";
+export type IdentityVia = "login" | "voiceprint" | "declared" | "session" | "presence" | "unknown";
 
 
 /**
