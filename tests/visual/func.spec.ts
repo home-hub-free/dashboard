@@ -57,9 +57,9 @@ test.describe("functionality intact", () => {
     await expect(page.locator(".effects-list")).toBeVisible();
     await expect(page.locator(".effect-container").first()).toBeVisible();
 
-    await openMenu(page, "Catalina");
-    await expect(page.locator(".assistant-view")).toBeVisible();
-    await expect(page.locator(".voice-talk")).toBeVisible();
+    await openMenu(page, "Gemma");
+    await expect(page.locator(".harness-view")).toBeVisible();
+    await expect(page.locator(".hx-input")).toBeVisible();
 
     // Settings (household/account) is now its own destination, split out of Assistant.
     await openMenu(page, "Ajustes");
@@ -531,20 +531,20 @@ for (const vp of [
       await expect(room.locator("#tile-dev-cam")).toBeVisible();
     });
 
-    test("«Más» opens Rutinas and Ajustes, and stays the lit tab", async ({ page }) => {
+    test("«Más» opens Listas, Rutinas and Ajustes, and stays the lit tab", async ({ page }) => {
       await gotoHome(page);
       // Four tabs, in this order; the old two are not tabs any more.
       const tabs = page.locator("#nav-bar .menu-item:not(.nav-refresh) .menu-item-text");
-      await expect(tabs).toHaveText(["Casa", "Agenda", "Catalina", "Más"]);
+      await expect(tabs).toHaveText(["Casa", "Agenda", "Gemma", "Más"]); // the signed-in member is the owner (fixtures.ts)
       await expect(navTab(page, "Casa")).toHaveClass(/active/);
 
       await navTab(page, "Más").click();
       const rows = page.locator(".more-view .more-row");
-      await expect(rows).toHaveCount(2);
-      await expect(rows.locator(".more-name")).toHaveText(["Rutinas", "Ajustes"]);
+      await expect(rows).toHaveCount(3);
+      await expect(rows.locator(".more-name")).toHaveText(["Listas", "Rutinas", "Ajustes"]);
       await expect(navTab(page, "Más")).toHaveClass(/active/);
 
-      await rows.nth(0).click();
+      await rows.nth(1).click();
       await expect(page.locator(".effects-list")).toBeVisible();
       await expect(page.locator(".effect-container").first()).toBeVisible();
       await expect(navTab(page, "Más")).toHaveClass(/active/);
@@ -552,8 +552,8 @@ for (const vp of [
 
       // Back through «Más» to the other one.
       await navTab(page, "Más").click();
-      await expect(page.locator(".more-view .more-row")).toHaveCount(2);
-      await page.locator(".more-view .more-row").nth(1).click();
+      await expect(page.locator(".more-view .more-row")).toHaveCount(3);
+      await page.locator(".more-view .more-row").nth(2).click();
       await expect(page.locator(".settings-view")).toBeVisible();
       await expect(page.locator(".settings-view .signed-in-row")).toBeVisible();
       await expect(navTab(page, "Más")).toHaveClass(/active/);

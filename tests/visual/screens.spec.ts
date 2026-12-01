@@ -98,29 +98,41 @@ for (const vp of VIEWPORTS) {
       await shot(page, "automations", vp.tag);
     });
 
-    test("assistant", async ({ page }) => {
+    test("harness", async ({ page }) => {
+      // The open conversation: a thought, tools that ran and failed, prose with a table and code, a call waiting.
       await gotoHome(page);
-      await clickMenu(page, "Catalina");
-      await page.waitForSelector(".chat-panel", { timeout: 20_000 }).catch(() => {});
-      await page.waitForTimeout(800); // chat list + live transcript load
-      await shot(page, "assistant", vp.tag);
+      await clickMenu(page, "Gemma");
+      await page.waitForSelector(".hx-tool.waiting", { timeout: 20_000 });
+      await page.waitForTimeout(400);
+      await shot(page, "harness", vp.tag);
     });
 
-    test("assistant history", async ({ page }) => {
-      // An OLDER (closed) chat open read-only: list selection, the room chip on the voice row,
-      // the "ended" badge, and the resume hint all in one shot. Mobile first shows the list pane.
+    test("harness files", async ({ page }) => {
+      // The harness's own files: the list on the left, an instructions file open in place of the conversation.
       await gotoHome(page);
-      await clickMenu(page, "Catalina");
-      await page.waitForSelector(".chat-panel", { timeout: 20_000 }).catch(() => {});
-      await page.waitForTimeout(400);
+      await clickMenu(page, "Gemma");
+      await page.waitForSelector(".hx-tool.waiting", { timeout: 20_000 });
+      if (vp.tag === "mobile") await page.locator(".hx-back").click();
+      await page.locator(".hx-left .toggle-button", { hasText: "Files" }).click();
+      await page.locator(".hx-file-row").nth(0).click();
+      await page.locator(".hx-file-row", { hasText: "HOUSE.md" }).click();
+      await page.waitForSelector("#hx-fileview .hx-md", { timeout: 10_000 });
+      await shot(page, "harness-files", vp.tag);
+    });
+
+    test("harness conversations", async ({ page }) => {
+      // An older conversation with a summarised start; phones first show the list pane.
+      await gotoHome(page);
+      await clickMenu(page, "Gemma");
+      await page.waitForSelector(".hx-tool.waiting", { timeout: 20_000 });
       if (vp.tag === "mobile") {
-        await page.locator(".chat-back").click().catch(() => {});
+        await page.locator(".hx-back").click();
         await page.waitForTimeout(200);
-        await shot(page, "assistant-chatlist", vp.tag);
+        await shot(page, "harness-list", vp.tag);
       }
-      await page.locator(".chat-row", { hasText: "pon música" }).first().click();
-      await page.waitForTimeout(600);
-      await shot(page, "assistant-history", vp.tag);
+      await page.locator(".hx-row", { hasText: "kitchen light rule" }).first().click();
+      await page.waitForSelector(".hx-compact", { timeout: 10_000 });
+      await shot(page, "harness-old", vp.tag);
     });
 
     test("agenda", async ({ page }) => {

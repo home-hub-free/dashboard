@@ -19,11 +19,8 @@ export const server =
 export const memoryServer =
   (import.meta as any).env?.VITE_MEMORY_URL || "/memory/";
 
-// Voice-request path. These services sit behind the same nginx as the dashboard, so the defaults are
-// SAME-ORIGIN relative paths (/voice/, /tts/): the browser mic + fetches need no CORS and ride the
-// page's (https) secure context. Overridable per-service for local dev.
-export const voiceServer =
-  (import.meta as any).env?.VITE_VOICE_URL || "/voice/";
+// tts-service sits behind the same nginx as the dashboard, so the default is a SAME-ORIGIN relative path (/tts/).
+// Overridable for local dev.
 export const ttsServer =
   (import.meta as any).env?.VITE_TTS_URL || "/tts/";
 // Speaker-ID (voiceprint) service — enrollment for the Household voice-ID control.
@@ -36,46 +33,6 @@ export const speakerServer =
 // Same-origin behind nginx (`/vision/` → :8130); overridable for dev.
 export const visionServer =
   (import.meta as any).env?.VITE_VISION_URL || "/vision/";
-/** What the house did this turn, as the key the chip is labelled by. */
-export type AgentAction = { tool: string; args?: any } | { error: string };
-export type AgentReply = { speech: string; action?: AgentAction };
-
-/**
- * How an agent request learned who is asking. One identity space (the household
- * `users` roster) across every surface — only the *evidence* differs:
- *  - `login`     — an authenticated dashboard session (this file).
- *  - `voiceprint`— a satellite speaker-ID match (voice-pipeline, separate repo).
- *  - `declared`  — the speaker said who they are / a per-member name.
- *  - `presence`  — inferred from who is in the satellite's zone (a weak prior).
- *  - `unknown`   — unresolved; the house should stay generic / confirm.
- */
-export type IdentityVia = "login" | "voiceprint" | "declared" | "session" | "presence" | "unknown";
-
-
-/**
- * Send recorded audio to the voice-pipeline STT head (Whisper) and return the
- * transcript. The multipart field MUST be `audio` (the Go head + worker both read
- * `audio`). Pass a WAV blob — the worker decodes with libsndfile, which rejects
- * webm/opus (see audio-wav.ts; callers convert via blobToWav16k first).
- */
-export async function transcribeAudio(
-  blob: Blob,
-): Promise<{ text: string; inferSec?: number }> {
-  const form = new FormData();
-  form.append("audio", blob, "audio.wav");
-  const res = await fetch(voiceServer + "transcribe", { method: "POST", body: form });
-  if (!res.ok) throw new Error(`No se pudo transcribir el audio (${res.status})`);
-  const data = await res.json();
-  // `infer_sec` is the worker's pure inference time (additive — older voice-pipeline omits it),
-  // letting the voice-turn waterfall split STT compute from upload/VAD/queue overhead.
-  return {
-    text: String(data?.text ?? "").trim(),
-    inferSec: typeof data?.infer_sec === "number" ? data.infer_sec : undefined,
-  };
-}
-
-
-
 /**
  * Enroll a voice sample for the signed-in member. The speaker-id service validates
  * the bearer token against the hub (`/auth/me`) and enrolls for THAT user — you can
@@ -724,83 +681,6 @@ export async function forgetGuest(guestId: string): Promise<void> {
     headers: authHeaders(),
   });
   if (!res.ok) throw new Error(`No se pudo descartar (${res.status})`);
-}
-
-/**
- * Ask the house (hub `/assistant/ask` → the reader). Returns the spoken reply text plus the action
- * the house took, if any.
- */
-// ── Assistant chat history (hub /assistant/chats, the hub's own tables) ────────────────────────────
-// The hub is the auth boundary: it verifies the bearer token and scopes every call to the signed-in
-// member, so the dashboard never names an owner. Voice/satellite chats the member started (identity-
-// resolved by voiceprint) appear here too.
-
-export interface AssistantChatTurn {
-  role: "user" | "assistant";
-  content: string;
-  ts: string;
-  speakerId?: string;
-  speakerName?: string;
-}
-
-export interface AssistantChatMeta {
-  id: string;
-  surface: "dashboard" | "voice";
-  zone?: string;
-  title: string;
-  startedAt: string;
-  updatedAt: string;
-  closedAt?: string;
-  turnCount: number;
-}
-
-export interface AssistantChat extends Omit<AssistantChatMeta, "turnCount"> {
-  turns: AssistantChatTurn[];
-}
-
-export async function listAssistantChats(): Promise<AssistantChatMeta[]> {
-  const res = await fetch(server + "assistant/chats", { headers: authHeaders() });
-  if (res.status === 401) { handleUnauthorized(); return []; }
-  if (!res.ok) throw new Error(`chats failed (${res.status})`);
-  return (await res.json()).chats ?? [];
-}
-
-export async function getAssistantChat(id: string): Promise<AssistantChat | null> {
-  const res = await fetch(server + "assistant/chats/" + encodeURIComponent(id), { headers: authHeaders() });
-  if (res.status === 401) { handleUnauthorized(); return null; }
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`chat failed (${res.status})`);
-  return (await res.json()).chat ?? null;
-}
-
-/** End the live conversation so the next message starts a fresh thread ("New chat"). */
-export async function closeAssistantChat(): Promise<void> {
-  const res = await fetch(server + "assistant/chats/close", { method: "POST", headers: authHeaders() });
-  if (res.status === 401) { handleUnauthorized(); return; }
-  if (!res.ok) throw new Error(`close failed (${res.status})`);
-}
-
-export async function deleteAssistantChat(id: string): Promise<void> {
-  const res = await fetch(server + "assistant/chats/" + encodeURIComponent(id), {
-    method: "DELETE",
-    headers: authHeaders(),
-  });
-  if (res.status === 401) { handleUnauthorized(); return; }
-  if (!res.ok) throw new Error(`delete failed (${res.status})`);
-}
-
-export async function askAgent(text: string, zone?: string): Promise<AgentReply> {
-  // The hub knows who is asking (the login session) and sends the turn to the house's reader with the
-  // chat so far; the reply and what the house did come back, and both turns land in the chat history.
-  const res = await fetch(server + "assistant/ask", {
-    method: "POST",
-    headers: { ...authHeaders(), "Content-Type": "application/json" },
-    body: JSON.stringify({ text, zone }),
-  });
-  if (res.status === 401) { handleUnauthorized(); throw new Error("Tu sesión terminó. Vuelve a entrar."); }
-  if (!res.ok) throw new Error(`Catalina no respondió (${res.status})`);
-  const data = await res.json();
-  return { speech: String(data?.speech ?? "").trim(), action: data?.action };
 }
 
 /** Synthesize speech (tts-service) and return an audio blob for in-browser playback. */

@@ -1,0 +1,147 @@
+<div class="harness-view">
+    <section class="hx-panel" :class:pane-chat="this.mobilePane === 'chat'">
+
+        <!-- ── Conversations (left pane) ───────────────────────────────── -->
+        <aside class="hx-list">
+            <div class="hx-list-head">
+                <div class="toggle-group hx-left">
+                    <button class="toggle-button" :class:active="this.leftPane === 'chats'" :onclick="this.setLeft('chats')">Conversations</button>
+                    <button class="toggle-button" :class:active="this.leftPane === 'files'" :onclick="this.setLeft('files')">Files</button>
+                </div>
+            </div>
+            <div class="hx-new-row" :if="this.leftPane === 'chats'">
+                <button class="hx-new" :onclick="this.startNew()" title="A new conversation with Gemma and every tool. It asks before it changes anything.">
+                    <i class="iconoir-plus"></i> Gemma
+                </button>
+                <button class="hx-new" :onclick="this.startHouse()" title="A new conversation with Gemma in Catalina's place: only the house's tools, and it acts at once on the real house.">
+                    <i class="iconoir-plus"></i> As Catalina
+                </button>
+            </div>
+
+            <div class="hx-list-empty error" :if="this.error">${this.error}</div>
+            <div class="hx-list-empty" :if="this.leftPane === 'chats' && this.loaded && !this.rows.length && !this.error">
+                Nothing yet. Each conversation is kept here with everything Gemma did in it.
+            </div>
+
+            <div class="sk-rows" :if="!this.loaded && !this.error">
+                <div class="sk-row"><span class="sk-line w60"></span><span class="sk-line w35"></span></div>
+                <div class="sk-row"><span class="sk-line w75"></span><span class="sk-line w35"></span></div>
+            </div>
+
+            <div class="hx-rows" :class:hx-off="this.leftPane !== 'chats'">
+                <div :foreach="row in this.rows"
+                     :key="row.id"
+                     class="hx-row"
+                     :class:active="row.active"
+                     :onmouseup="this.select(row.id)">
+                    <span class="hx-row-dot" :if="row.busy" title="Working"></span>
+                    <span class="hx-row-main">
+                        <span class="hx-row-title">${row.title}</span>
+                        <span class="hx-row-when"><span class="hx-row-tag" :if="row.house">as Catalina</span>${row.when}</span>
+                    </span>
+                    <button class="hx-row-delete" title="Delete this conversation"
+                            :onclick="this.remove(row.id, event)">
+                        <i class="iconoir-trash"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- The harness's own files: its code, instructions and config, and what it keeps. Read only. -->
+            <div class="hx-crumbs" :class:hx-off="this.leftPane !== 'files'">
+                <button :foreach="crumb in this.fileCrumbs" :key="crumb.path" class="hx-crumb" :onclick="this.openEntry(crumb.path, true)">${crumb.name}</button>
+            </div>
+            <div class="hx-rows hx-files" :class:hx-off="this.leftPane !== 'files'">
+                <div :foreach="entry in this.fileRows"
+                     :key="entry.path"
+                     class="hx-row hx-file-row"
+                     :class:active="entry.active"
+                     :onmouseup="this.openEntry(entry.path, entry.dir)">
+                    <i class="iconoir-folder" :if="entry.dir"></i>
+                    <i class="iconoir-page" :if="!entry.dir"></i>
+                    <span class="hx-row-main">
+                        <span class="hx-row-title">${entry.name}</span>
+                        <span class="hx-row-when">${entry.meta}</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="hx-list-foot">
+                <span class="hx-lamp" :class:on="this.modelUp"></span>
+                <span class="hx-model">${this.model}</span>
+            </div>
+        </aside>
+
+        <!-- ── The open conversation (right pane) ──────────────────────── -->
+        <section class="hx-main" :class:viewing="this.filePath !== ''">
+            <div class="hx-head">
+                <button class="hx-back" :onmouseup="this.showList()" title="All conversations">
+                    <i class="iconoir-nav-arrow-left"></i>
+                </button>
+                <span class="hx-title" :if="this.filePath === ''">${this.title}</span>
+                <span class="hx-title hx-filepath" :if="this.filePath !== ''">${this.filePath}</span>
+                <span class="hx-offline" :if="this.fileNote">${this.fileNote}</span>
+                <button class="hx-head-btn hx-close-file" :if="this.filePath !== ''" :onclick="this.closeFile()" title="Back to the conversation">
+                    <i class="iconoir-nav-arrow-left"></i>
+                </button>
+                <span class="hx-offline" :if="this.activeId && !this.live">reconnecting…</span>
+                <span class="hx-ctx" :class:warn="this.ctxLevel === 'warn'" :class:full="this.ctxLevel === 'full'"
+                      title="How much room this conversation has used. When it is full the earlier part is summarised and the conversation goes on. (Gemma's place holds 12,288 tokens: 8,192 for the conversation, the rest for its answer and a margin.)">
+                    <span class="hx-ctx-bar"><span class="hx-ctx-fill" :style="'transform:scaleX(' + (this.ctxPercent / 100) + ')'"></span></span>
+                    <span class="hx-ctx-label">${this.ctxLabel}</span>
+                </span>
+                <button class="hx-head-btn" :class:busy="this.busy" :onclick="this.compact()" title="Summarise the earlier conversation now to free context">
+                    <i class="iconoir-compress"></i>
+                </button>
+            </div>
+
+            <!-- Drawn by transcript.ts. Nothing reactive inside: bindrjs must never rebuild this element. -->
+            <div class="hx-transcript" id="hx-transcript"></div>
+            <!-- The open file, drawn by harness.ts the same way. -->
+            <div class="hx-fileview" id="hx-fileview"></div>
+
+            <div class="hx-composer">
+                <div class="hx-controls">
+                    <span class="hx-house-note" :if="this.house">As Catalina: house tools only · acts at once on the real house</span>
+                    <div class="toggle-group hx-mode" :if="!this.house" title="Ask: a call that changes something waits for you. Auto: it runs. A call that touches a secret always asks.">
+                        <button class="toggle-button" :class:active="this.mode === 'ask'" :onclick="this.setMode('ask')">Ask</button>
+                        <button class="toggle-button" :class:active="this.mode === 'auto'" :onclick="this.setMode('auto')">Auto</button>
+                    </div>
+                    <div class="toggle-group hx-mode" title="Write: answers for the screen. Speak: one or two sentences a voice can say, the way the house answers out loud.">
+                        <button class="toggle-button" :class:active="this.answer === 'write'" :onclick="this.setAnswer('write')">Write</button>
+                        <button class="toggle-button" :class:active="this.answer === 'speak'" :onclick="this.setAnswer('speak')">Speak</button>
+                    </div>
+                    <button class="hx-chip" :class:on="this.thinking" :onclick="this.toggleThinking()"
+                            title="Let Gemma reason before it answers when the problem needs it. Slower; better on problems with several steps.">
+                        <i class="iconoir-brain"></i> Thinking
+                    </button>
+                    <button class="hx-chip" :if="this.canImages" :class:on="this.images > 0" :onclick="this.pickImage()" title="Attach an image for Gemma to look at">
+                        <i class="iconoir-media-image"></i>
+                        <span :if="this.images === 0">Image</span>
+                        <span :if="this.images > 0">${this.images} attached</span>
+                    </button>
+                    <button class="hx-chip" :if="this.images > 0" :onclick="this.clearImages()" title="Remove the attached images">
+                        <i class="iconoir-trash"></i>
+                    </button>
+                    <input type="file" id="hx-file" accept="image/*" multiple hidden :onchange="this.imagePicked(event.target)" />
+                </div>
+                <div class="hx-entry">
+                    <textarea
+                        class="hx-input"
+                        name="hx-prompt"
+                        id="hx-prompt"
+                        rows="1"
+                        placeholder="Ask Gemma…"
+                        :onkeydown="this.key(event)"
+                        :oninput="this.promptText = event.target.value; this.grow(event.target)"
+                    >${this.promptText}</textarea>
+                    <button class="hx-stop" :if="this.busy" :onclick="this.stop()" title="Stop">
+                        <i class="iconoir-square"></i>
+                    </button>
+                    <button class="hx-send" :onclick="this.send()" title="Send">
+                        <i class="iconoir-send"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </section>
+</div>

@@ -448,7 +448,7 @@ before the backend has answered once.** Pick the primitive by what's waiting:
 | App boot (bundle → auth → first sync) | Inline splash in `index.html` | `#boot-splash`, removed by `main.ts` when the login form or the app mounts |
 
 Wire the skeleton to a `xxxLoading`/`xxxLoaded` bind flag that settles only when
-the data is actually IN (see `chatsLoaded` in `chats.service.ts`), and gate the
+the data is actually IN (see `loaded` in `views/harness/harness.ts`), and gate the
 empty state on the same flag. Both primitives go static under
 `prefers-reduced-motion`.
 

@@ -1,14 +1,20 @@
 import { Component } from "../../core/component";
 import { bus } from "../../core/bus";
-import { NavBarItems, NavBarState } from "./nav-bar.constants";
+import { allowedItems, NavBarState } from "./nav-bar.constants";
 import type { IMenuItem } from "./nav-bar.constants";
 import template from "./nav-bar.html?raw";
 import { storageGet, storageSet } from "../../utils/utils.service";
 import { NavActions } from "../../store/actions";
 import { refreshNow } from "../../utils/ws-handler";
+import { currentUser } from "../../utils/auth";
 
 class NavBarClass extends Component<NavBarState> {
   private activeMenuItemId: string = '';
+
+  /** The screens the signed-in person may open (the harness is the owner's). */
+  private get items(): IMenuItem[] {
+    return allowedItems(!!currentUser()?.owner);
+  }
 
   mount() {
     this.activeMenuItemId = storageGet('activeMenuItemId') || 'home';
@@ -18,7 +24,7 @@ class NavBarClass extends Component<NavBarState> {
       bind: {
         activeMenuItemId: this.activeMenuItemId,
         activeTabId: this.activeMenuItemId,
-        items: NavBarItems.filter((item) => !item.under),
+        items: this.items.filter((item) => !item.under),
         setActiveNavBarItem: (i) => this.setActiveNavBarItem(i),
         wsState: 'connected',
         refresh: () => refreshNow(),
@@ -32,12 +38,9 @@ class NavBarClass extends Component<NavBarState> {
   }
 
   ready() {
-    const activeMenuItem: IMenuItem | null = NavBarItems.find((menuItem) => menuItem.id === this.activeMenuItemId) || null;
-    if (activeMenuItem) {
-      this.setActiveNavBarItem(activeMenuItem);
-    } else {
-      this.setActiveNavBarItem(NavBarItems[0]);
-    }
+    // A remembered screen that is gone, or is not this person's, opens Casa instead.
+    const activeMenuItem: IMenuItem | null = this.items.find((menuItem) => menuItem.id === this.activeMenuItemId) || null;
+    this.setActiveNavBarItem(activeMenuItem || this.items[0]);
   }
 
   private setActiveNavBarItem(menuItem: IMenuItem) {
@@ -58,12 +61,12 @@ class NavBarClass extends Component<NavBarState> {
 
   /** Open a screen by id from inside the app (the «Más» screen's rows). */
   go(menuId: string) {
-    const item = NavBarItems.find((menuItem) => menuItem.id === menuId);
+    const item = this.items.find((menuItem) => menuItem.id === menuId);
     if (item) this.setActiveNavBarItem(item);
   }
 
   getActiveMenuItem(): IMenuItem | null {
-    return NavBarItems.find((item) => item.id === this.bind.activeMenuItemId) || null;
+    return this.items.find((item) => item.id === this.bind.activeMenuItemId) || null;
   }
 }
 

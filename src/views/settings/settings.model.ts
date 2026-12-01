@@ -1,4 +1,4 @@
-import type { SessionUser } from "../assistant/household.service";
+import type { SessionUser } from "./household.service";
 import type { Person, MemberCluster, FaceCapture, FaceThreshold } from "../../utils/server-handler";
 import type { HouseGuest, Treatment } from "../../utils/guests";
 

@@ -44,7 +44,6 @@ export async function stubBackend(page: Page) {
   await page.route("**/speaker/**", (r) => r.fulfill(json({ ok: true })));
 
   // specific GETs (high priority — registered last)
-  await page.route("**/api/assistant/ask", (r) => r.fulfill(json({ speech: "Sure — done.", action: { tool: "set_device" } })));
   await page.route("**/api/auth/me", (r) => r.fulfill(json({ user: fx.user })));
   await page.route("**/api/auth/users", (r) => r.fulfill(json({ users: fx.households })));
   // Guest registry (Settings → Guests): an in-memory store so add / relation / treatment round-trip.
@@ -109,12 +108,23 @@ export async function stubBackend(page: Page) {
   await page.route("**/api/camera/**/ptz/**", (r) => r.fulfill(json({ ok: true, zone: "entrance", ttl_s: 0.4 })));
   await page.route("**/api/camera/**/imaging", (r) => r.fulfill(json({ ok: true, zone: "entrance", imaging: { brightness: 60, saturation: 50, contrast: 50, sharpness: 50 } })));
 
-  // Assistant chat history: list + per-chat transcript (close/delete fall through to the catch-all).
-  await page.route("**/api/assistant/chats", (r) =>
-    r.request().method() === "GET" ? r.fulfill(json({ ok: true, chats: fx.chatMetas })) : r.fulfill(json({ ok: true })));
-  await page.route("**/api/assistant/chats/*", (r) => {
-    const id = r.request().url().split("/").pop()!.split("?")[0];
-    const chat = fx.chatFull[id];
-    return chat ? r.fulfill(json({ ok: true, chat })) : r.fulfill({ status: 404, contentType: "application/json", body: '{"error":"not found"}' });
+  // The agent harness (owner only): its info, the conversations, and each conversation's event stream, which opens
+  // with a full snapshot. The stream then stays open with nothing more to say, as it does between turns.
+  await page.route("**/api/harness/info", (r) => r.fulfill(json(fx.harnessInfo)));
+  await page.route("**/api/harness/sessions", (r) =>
+    r.request().method() === "GET" ? r.fulfill(json({ sessions: fx.harnessSessions })) : r.fulfill(json({ ...fx.harnessSnapshots["h-old"], id: "h-new", items: [] })));
+  await page.route("**/api/harness/files?*", (r) => {
+    const out = fx.harnessFiles[new URL(r.request().url()).searchParams.get("path") || ""];
+    return out ? r.fulfill(json(out)) : r.fulfill({ status: 404, contentType: "application/json", body: '{"error":"no such folder"}' });
+  });
+  await page.route("**/api/harness/file?*", (r) => {
+    const out = fx.harnessFileText[new URL(r.request().url()).searchParams.get("path") || ""];
+    return out ? r.fulfill(json(out)) : r.fulfill({ status: 404, contentType: "application/json", body: '{"error":"no such file"}' });
+  });
+  await page.route("**/api/harness/sessions/*/events", (r) => {
+    const id = r.request().url().split("/sessions/")[1].split("/")[0];
+    const snap = fx.harnessSnapshots[id];
+    if (!snap) return r.fulfill({ status: 404, contentType: "application/json", body: '{"error":"no such conversation"}' });
+    return r.fulfill({ status: 200, contentType: "text/event-stream", body: `data: ${JSON.stringify(snap)}\n\n` });
   });
 }

@@ -9,6 +9,7 @@ export const user = {
   username: "david",
   displayName: "David",
   prefs: { tone: "casual" },
+  owner: true, // the hub's word: this member administers the house (the Gemma tab is theirs)
 };
 
 // Mixed-length display names on purpose — the roster layout must stay aligned
@@ -91,41 +92,81 @@ export const candidates = {
   ],
 };
 
-// ── Assistant chat history (hub /assistant/chats) ────────────────────────────
-// A live dashboard thread, an older closed one, and a satellite (voice) thread
-// with its room — so the panel renders every row/badge/bubble variant.
-export const chatMetas = [
-  { id: "c-live", surface: "dashboard", title: "apaga la luz de la sala", startedAt: "2026-07-02T09:00:00Z", updatedAt: "2026-07-02T09:04:00Z", turnCount: 4 },
-  { id: "c-voice", surface: "voice", zone: "cocina", title: "pon música para cocinar", startedAt: "2026-07-01T19:20:00Z", updatedAt: "2026-07-01T19:26:00Z", closedAt: "2026-07-01T19:40:00Z", turnCount: 2 },
-  { id: "c-old", surface: "dashboard", title: "¿qué tengo mañana en la agenda?", startedAt: "2026-06-30T08:00:00Z", updatedAt: "2026-06-30T08:03:00Z", closedAt: "2026-06-30T08:20:00Z", turnCount: 2 },
+// ── The agent harness (hub /harness/*, owner only) ──────────────────────────
+// Two conversations. The open one carries every block the transcript draws: a question, a thought, a tool that
+// ran, one that failed, prose with a list, a table and code, and a call that waits for the owner.
+export const harnessInfo = { model: "Gemma 4 26B-A4B", modelId: "gemma", contextWindow: 12288, maxTokens: 2048, slot: 5, images: true, modelServer: true };
+
+export const harnessSessions = [
+  { id: "h-live", profile: "owner", title: "¿Quién está en casa y qué está prendido?", modified: "2026-07-02T09:04:00Z", messages: 9, busy: true },
+  { id: "h-house", profile: "house", title: "prende la luz de la cocina", modified: "2026-07-02T08:30:00Z", messages: 4, busy: false },
+  { id: "h-old", title: "Why did the kitchen light rule not fire last night?", modified: "2026-07-01T21:10:00Z", messages: 14, busy: false },
 ];
 
-export const chatFull: Record<string, any> = {
-  "c-live": {
-    id: "c-live", surface: "dashboard", title: "apaga la luz de la sala",
-    startedAt: "2026-07-02T09:00:00Z", updatedAt: "2026-07-02T09:04:00Z",
-    turns: [
-      { role: "user", content: "apaga la luz de la sala", ts: "2026-07-02T09:00:10Z", speakerName: "David" },
-      { role: "assistant", content: "Ya quedó apagada la luz de la sala.", ts: "2026-07-02T09:00:14Z" },
-      { role: "user", content: "¿y cómo está la temperatura en la recámara?", ts: "2026-07-02T09:03:40Z", speakerName: "David" },
-      { role: "assistant", content: "La recámara está a veinticuatro grados, bastante agradable.", ts: "2026-07-02T09:03:46Z" },
+export const harnessTools = [
+  { name: "read", description: "Read a file", asks: false },
+  { name: "bash", description: "Run a command", asks: true },
+  { name: "edit", description: "Change part of a file", asks: true },
+  { name: "write", description: "Write a file", asks: true },
+  { name: "house_state", description: "Read the live house", asks: false },
+  { name: "house_set", description: "Change one device", asks: true },
+  { name: "hub_api", description: "Call the hub", asks: true },
+  { name: "room_look", description: "Look at a room", asks: false },
+  { name: "say", description: "Say a line in a room", asks: true },
+  { name: "ask_catalina", description: "Give Catalina a sentence", asks: true },
+  { name: "web_fetch", description: "Fetch a page", asks: true },
+];
+
+// The harness's own files, as its read-only browser lists them.
+export const harnessFiles: Record<string, any> = {
+  "": { path: "", entries: [{ name: "harness", path: "harness", dir: true, size: 0, modified: "2026-07-02T09:00:00Z" }, { name: "var/harness", path: "var/harness", dir: true, size: 0, modified: "2026-07-02T09:00:00Z" }] },
+  harness: { path: "harness", entries: [
+    { name: "src", path: "harness/src", dir: true, size: 0, modified: "2026-07-02T09:00:00Z" },
+    { name: "HOUSE.md", path: "harness/HOUSE.md", dir: false, size: 4022, modified: "2026-07-02T09:00:00Z" },
+    { name: "SYSTEM.md", path: "harness/SYSTEM.md", dir: false, size: 2210, modified: "2026-07-01T09:00:00Z" },
+  ] },
+  "harness/src": { path: "harness/src", entries: [{ name: "tools.ts", path: "harness/src/tools.ts", dir: false, size: 15200, modified: "2026-07-02T08:00:00Z" }] },
+};
+export const harnessFileText: Record<string, any> = {
+  "harness/HOUSE.md": { path: "harness/HOUSE.md", size: 4022, binary: false, truncated: false, text: "---\ntitle: x\n---\nYou are **Catalina**, the assistant of this house.\n\n# What to do\n- A request: do it with a tool. <b>not markup</b>\n" },
+  "harness/src/tools.ts": { path: "harness/src/tools.ts", size: 15200, binary: false, truncated: false, text: "export const FREE_TOOLS = new Set([\"read\"]);\n// <script>alert(1)</script>\n" },
+};
+
+const harnessState = { name: null, busy: true, thinking: true, mode: "ask", allowed: [], context: { tokens: 5220, window: 8192, percent: 63.7 }, queued: 0 };
+
+export const harnessSnapshots: Record<string, any> = {
+  "h-live": {
+    t: "snapshot", id: "h-live", ...harnessState, tools: harnessTools,
+    items: [
+      { k: "user", text: "¿Quién está en casa y qué está prendido?" },
+      { k: "think", text: "I need the live state of the house. house_state gives people, devices and sensors in one call." },
+      { k: "tool", id: "t1", name: "house_state", args: {}, done: true, ok: true, text: "now: 2026-07-02T09:03:00 (morning)\nPEOPLE\noficina: David\nsala: empty\n\nDEVICES (id | name | room | kind | value)\n10039254 | Cocina | cocina | dimmable-light | 40", ms: 6 },
+      { k: "text", text: "Estás **tú** en la oficina; la sala está vacía.\n\n| Cuarto | Prendido |\n|---|---|\n| cocina | luz al 40 % |\n| oficina | nada |\n\nPara apagarla:\n\n```bash\ncurl -s localhost:8088/state | head\n```" },
+      { k: "user", text: "Lee nlu/gema.py y apaga la luz de la cocina" },
+      { k: "tool", id: "t2", name: "read", args: { path: "nlu/gema.py" }, done: true, ok: false, text: "ENOENT: no such file or directory, open '/opt/home-hub-free/nlu/gema.py'", ms: 2 },
+      { k: "tool", id: "t3", name: "bash", args: { command: "ls nlu/*.py | head" }, done: true, ok: true, text: "nlu/gemma.py\nnlu/memory.py", ms: 14 },
+      { k: "tool", id: "t4", name: "house_set", args: { device: "10039254", value: "off" }, done: false },
     ],
+    approvals: [{ id: "t4", name: "house_set", args: { device: "10039254", value: "off" }, secret: false }],
   },
-  "c-voice": {
-    id: "c-voice", surface: "voice", zone: "cocina", title: "pon música para cocinar",
-    startedAt: "2026-07-01T19:20:00Z", updatedAt: "2026-07-01T19:26:00Z", closedAt: "2026-07-01T19:40:00Z",
-    turns: [
-      { role: "user", content: "pon música para cocinar", ts: "2026-07-01T19:20:05Z", speakerName: "David" },
-      { role: "assistant", content: "Va sonando tu playlist de cocina.", ts: "2026-07-01T19:20:09Z" },
+  "h-house": {
+    t: "snapshot", id: "h-house", ...harnessState, profile: "house", busy: false, thinking: false, mode: "auto", context: { tokens: 1890, window: 8192, percent: 23 }, tools: harnessTools.slice(4, 9),
+    items: [
+      { k: "user", text: "prende la luz de la cocina" },
+      { k: "tool", id: "c1", name: "house_state", args: { room: "cocina" }, done: true, ok: true, text: "10039254 | Cocina | cocina | dimmable-light | 0", ms: 5 },
+      { k: "tool", id: "c2", name: "house_set", args: { device: "10039254", value: "100" }, done: true, ok: true, text: "Cocina (cocina) is now: 100", ms: 40 },
+      { k: "text", text: "Listo, ya prendí la luz de la cocina." },
     ],
+    approvals: [],
   },
-  "c-old": {
-    id: "c-old", surface: "dashboard", title: "¿qué tengo mañana en la agenda?",
-    startedAt: "2026-06-30T08:00:00Z", updatedAt: "2026-06-30T08:03:00Z", closedAt: "2026-06-30T08:20:00Z",
-    turns: [
-      { role: "user", content: "¿qué tengo mañana en la agenda?", ts: "2026-06-30T08:00:10Z", speakerName: "David" },
-      { role: "assistant", content: "Mañana tienes la cita del dentista a las nueve.", ts: "2026-06-30T08:00:15Z" },
+  "h-old": {
+    t: "snapshot", id: "h-old", ...harnessState, busy: false, thinking: false, mode: "auto", context: { tokens: 2400, window: 8192, percent: 29.3 }, tools: harnessTools,
+    items: [
+      { k: "user", text: "Why did the kitchen light rule not fire last night?" },
+      { k: "compact", text: "The owner asked about rule 162; its trigger is the kitchen presence sensor.", tokensBefore: 9410 },
+      { k: "text", text: "Rule 162 only turns the light **off**; nothing turns it on after 20:00." },
     ],
+    approvals: [],
   },
 };
 

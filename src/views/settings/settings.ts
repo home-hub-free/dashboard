@@ -1,7 +1,7 @@
 import { Component } from "../../core/component";
 import template from "./settings.html?raw";
 import { SettingsState } from "./settings.model";
-import { HouseholdService, HouseholdServiceClass, timesSeen } from "../assistant/household.service";
+import { HouseholdService, HouseholdServiceClass, timesSeen } from "./household.service";
 import { GuestsService } from "./guests.service";
 import type { Treatment } from "../../utils/guests";
 import { currentUser } from "../../utils/auth";

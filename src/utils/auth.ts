@@ -4,9 +4,7 @@ import { storageGet, storageSet } from "./utils.service";
 /**
  * Dashboard-side household login. The hub is the single front door: we log in
  * against `/auth/*`, keep an opaque bearer token in localStorage, and attach it
- * to every authed request (see `authHeaders` in server-handler.ts). The current
- * user's identity is attached by the hub to each assistant turn so
- * the house knows who is asking and can adapt its replies.
+ * to every authed request (`authHeaders` below), so the hub knows who acts.
  */
 
 export interface UserPrefs {
@@ -19,6 +17,8 @@ export interface SessionUser {
   displayName: string;
   prefs: UserPrefs;
   createdAt?: string;
+  /** The hub's word that this member administers the house: the agent harness (the Gemma tab) is theirs alone. */
+  owner?: boolean;
 }
 
 const TOKEN_KEY = "authToken";

@@ -1,0 +1,337 @@
+import type { Approval, Item, Snapshot, StreamEvent, ToolItem } from "./harness.api";
+import { esc, markdown } from "./markdown";
+
+/**
+ * The conversation, drawn by hand. bindrjs re-renders a region when its data changes, and an answer arrives as a
+ * few hundred small pieces a second: this keeps one element per block and appends to it. Everything the model or a
+ * tool wrote goes in as text (or through markdown(), which escapes first), never as markup.
+ */
+
+type Handlers = {
+  approve: (callId: string, allow: boolean, always: boolean) => void;
+  example: (text: string) => void;
+};
+
+// Whole class names, not suffixes: scripts/gen-icon-subset.mjs keeps only the `iconoir-<name>` tokens it can read here.
+const ICON: Record<string, string> = {
+  bash: "iconoir-terminal", read: "iconoir-page", edit: "iconoir-edit-pencil", write: "iconoir-page", house_state: "iconoir-home-simple-door",
+  house_set: "iconoir-light-bulb", hub_api: "iconoir-code", room_look: "iconoir-media-image", say: "iconoir-voice", ask_catalina: "iconoir-mic",
+  web_fetch: "iconoir-globe", house_undo: "iconoir-undo", later: "iconoir-timer", when: "iconoir-clock", music: "iconoir-music-double-note",
+  list: "iconoir-list", calendar: "iconoir-calendar", guest: "iconoir-user", rule: "iconoir-flash", house_setup: "iconoir-settings",
+};
+const ICON_OTHER = "iconoir-tools";
+
+const EXAMPLES = [
+  "¿Quién está en casa y qué está prendido?",
+  "Is the listen service running? Show its last 10 log lines.",
+  "Which hub file defines the /state route, and what builds its rooms value?",
+  "¿Qué hay en la agenda esta semana?",
+];
+
+const el = (tag: string, cls = "", text?: string) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+const short = (s: unknown, n = 140) => {
+  const t = String(s ?? "").replace(/\s+/g, " ").trim();
+  return t.length > n ? `${t.slice(0, n)}…` : t;
+};
+
+/** The one line that says what a call does, per tool. */
+function summary(name: string, a: any): string {
+  a = a || {};
+  switch (name) {
+    case "bash": return short(a.command);
+    case "read": return `${a.path ?? ""}${a.offset ? `  from line ${a.offset}` : ""}${a.limit ? `  ${a.limit} lines` : ""}`;
+    case "edit": return `${a.path ?? ""}  ${Array.isArray(a.edits) ? `${a.edits.length} change${a.edits.length === 1 ? "" : "s"}` : ""}`;
+    case "write": return `${a.path ?? ""}  ${String(a.content ?? "").split("\n").length} lines`;
+    case "house_state": return a.room ? String(a.room) : "whole house";
+    case "house_set": return `${a.devices ?? a.device ?? ""}${a.channel ? ` · ${a.channel}` : ""} → ${a.value ?? ""}${a.duration_seconds ? ` for ${a.duration_seconds} s` : a.duration_minutes ? ` for ${a.duration_minutes} min` : ""}`;
+    case "house_undo": return "put back the last change";
+    case "later": return `${a.delay_seconds ? `in ${a.delay_seconds} s` : a.delay_minutes ? `in ${a.delay_minutes} min` : `${a.date ?? ""} ${a.time ?? ""}`}: ${a.devices ? `${a.devices} → ${a.value ?? ""}` : `«${short(a.message, 80)}»`}`;
+    case "when": return `${a.condition ?? ""} ${a.person ?? ""} ${a.room ?? ""}${a.degrees !== undefined ? ` ${a.degrees}°` : ""}: ${a.devices ?? ""} → ${a.value ?? ""}`.replace(/\s+/g, " ");
+    case "music": return `${a.action ?? ""} ${a.what ?? ""}${a.level !== undefined ? ` ${a.level}` : ""} · ${a.room ?? ""}`.replace(/\s+/g, " ");
+    case "list": return `${a.action ?? ""} ${a.list ? `«${a.list}»` : ""}${Array.isArray(a.items) && a.items.length ? `: ${short(a.items.join(", "), 80)}` : ""}`;
+    case "calendar": return `${a.action ?? ""} ${a.title ? `«${short(a.title, 60)}»` : a.id ?? ""} ${a.date ?? ""} ${a.time ?? ""}`.replace(/\s+/g, " ");
+    case "guest": return `${a.action ?? ""} ${a.name ?? ""}${a.relation ? ` · ${a.relation}` : ""}${a.treatment ? ` · ${a.treatment}` : ""}`;
+    case "rule": return `${a.action ?? ""}${a.id !== undefined ? ` ${a.id}` : ""}${a.part ? ` part ${a.part}` : ""}${a.value !== undefined ? ` → ${a.value}` : ""}`;
+    case "house_setup": return `${a.action ?? ""} ${a.device ?? ""} ${a.name ?? ""}`.replace(/\s+/g, " ");
+    case "hub_api": return `${String(a.method || "GET").toUpperCase()} ${a.path ?? ""}`;
+    case "room_look": return String(a.room ?? "");
+    case "say": return `${a.person ?? a.room ?? ""}: «${short(a.text, 100)}»`;
+    case "ask_catalina": return `«${short(a.text, 110)}»`;
+    case "web_fetch": return String(a.url ?? "");
+    default: return short(JSON.stringify(a));
+  }
+}
+
+/** What the call carries, in full, for the opened card. */
+function detail(name: string, a: any): string {
+  a = a || {};
+  if (name === "bash") return String(a.command ?? "");
+  if (name === "write") return `${a.path}\n\n${a.content ?? ""}`;
+  if (name === "edit" && Array.isArray(a.edits)) return `${a.path}\n\n${a.edits.map((e: any) => `- ${String(e.oldText ?? "").split("\n").join("\n- ")}\n+ ${String(e.newText ?? "").split("\n").join("\n+ ")}`).join("\n\n")}`;
+  if (name === "hub_api" && a.body) return `${String(a.method || "GET").toUpperCase()} ${a.path}\n\n${a.body}`;
+  return JSON.stringify(a, null, 2);
+}
+
+export class Transcript {
+  private text: { node: HTMLElement; raw: string } | null = null;
+  private think: { node: HTMLDetailsElement; body: HTMLElement } | null = null;
+  private tools = new Map<string, HTMLElement>();
+  private working: HTMLElement | null = null;
+  private compacting: HTMLElement | null = null;
+  private frame = 0;
+  private run = { steps: 0, ms: 0, out: 0, started: 0 };
+
+  constructor(private root: HTMLElement, private on: Handlers) {}
+
+  // ── scrolling: follow the answer only while the reader is at the bottom ─────────────────────────────────────
+  private pinned = true;
+  watchScroll() {
+    this.root.addEventListener("scroll", () => {
+      this.pinned = this.root.scrollHeight - this.root.scrollTop - this.root.clientHeight < 80;
+    }, { passive: true });
+  }
+  private follow(force = false) {
+    if (force) this.pinned = true;
+    if (this.pinned) this.root.scrollTop = this.root.scrollHeight;
+  }
+
+  private add(node: HTMLElement) {
+    this.root.querySelector(".hx-hello")?.remove();
+    if (this.working && this.working.parentElement === this.root) this.root.insertBefore(node, this.working);
+    else this.root.appendChild(node);
+    return node;
+  }
+
+  // ── whole conversation ──────────────────────────────────────────────────────────────────────────────────────
+  reset(snap: Snapshot) {
+    cancelAnimationFrame(this.frame);
+    this.root.textContent = "";
+    this.text = null; this.think = null; this.working = null; this.compacting = null;
+    this.tools.clear();
+    this.run = { steps: 0, ms: 0, out: 0, started: 0 };
+    if (!snap.items.length) this.hello(snap);
+    for (const it of snap.items) this.item(it);
+    for (const a of snap.approvals) this.askApproval(a);
+    this.setWorking(snap.busy);
+    this.follow(true);
+  }
+
+  private hello(snap: Snapshot) {
+    const box = el("div", "hx-hello");
+    box.appendChild(el("p", "hx-hello-lede", "Gemma, running on this machine, with tools: it can read the house and change it, read and edit the project, run commands, and look through a camera."));
+    const ex = el("div", "hx-examples");
+    for (const t of EXAMPLES) {
+      const b = el("button", "hx-example", t);
+      b.addEventListener("click", () => this.on.example(t));
+      ex.appendChild(b);
+    }
+    box.appendChild(ex);
+    if (snap.tools?.length) {
+      const tools = el("div", "hx-toolchips");
+      for (const t of snap.tools) {
+        const chip = el("span", `hx-toolchip${t.asks ? " asks" : ""}`, t.name);
+        chip.title = `${t.description}${t.asks ? "\n\nAsks before it runs (in Ask mode)." : "\n\nRuns without asking: it only reads."}`;
+        tools.appendChild(chip);
+      }
+      box.appendChild(tools);
+      box.appendChild(el("p", "hx-hello-note", "Outlined tools ask before they run. A call that touches a secret always asks."));
+    }
+    this.root.appendChild(box);
+  }
+
+  private item(it: Item) {
+    switch (it.k) {
+      case "user": this.user(it.text, it.images || 0); break;
+      case "text": { const t = this.textBlock(); t.raw = it.text; t.node.innerHTML = markdown(it.text); if (!it.live) this.text = null; break; }
+      case "think": { const t = this.thinkBlock(); t.body.textContent = it.text; if (!it.live) this.closeThink(); break; }
+      case "tool": this.tool(it); break;
+      case "note": this.note(it.kind, it.text); break;
+      case "compact": this.compacted(it.text, it.tokensBefore); break;
+    }
+  }
+
+  private user(text: string, images: number) {
+    const row = el("div", "hx-user");
+    const bubble = el("div", "hx-user-bubble");
+    bubble.appendChild(el("span", "hx-user-text", text));
+    if (images) bubble.appendChild(el("span", "hx-user-images", `${images} image${images === 1 ? "" : "s"}`));
+    row.appendChild(bubble);
+    this.add(row);
+  }
+
+  private textBlock() {
+    if (!this.text) this.text = { node: this.add(el("div", "hx-text hx-md")), raw: "" };
+    return this.text;
+  }
+
+  private thinkBlock() {
+    if (!this.think) {
+      const node = document.createElement("details");
+      node.className = "hx-think";
+      node.open = true;
+      node.appendChild(el("summary", "", "Thinking…"));
+      const body = el("div", "hx-think-body");
+      node.appendChild(body);
+      this.add(node);
+      this.think = { node, body };
+    }
+    return this.think;
+  }
+
+  private closeThink() {
+    if (!this.think) return;
+    this.think.node.open = false;
+    (this.think.node.firstElementChild as HTMLElement).textContent = "Thought";
+    this.think = null;
+  }
+
+  private tool(it: ToolItem) {
+    const card = el("div", "hx-tool running");
+    card.dataset.id = it.id;
+    const head = el("button", "hx-tool-head") as HTMLButtonElement;
+    head.type = "button";
+    const icon = el("i", ICON[it.name] || ICON_OTHER);
+    head.append(icon, el("span", "hx-tool-name", it.name), el("span", "hx-tool-arg", summary(it.name, it.args)), el("span", "hx-tool-status"));
+    const body = el("div", "hx-tool-body");
+    body.hidden = true;
+    body.append(el("div", "hx-tool-label", "call"), el("pre", "hx-pre hx-tool-call", detail(it.name, it.args)), el("div", "hx-tool-label hx-result-label", "result"), el("pre", "hx-pre hx-tool-result"));
+    head.addEventListener("click", () => { body.hidden = !body.hidden; card.classList.toggle("open", !body.hidden); });
+    card.append(head, body);
+    this.add(card);
+    this.tools.set(it.id, card);
+    if (it.done) this.toolDone(it.id, !!it.ok, it.text || "", it.ms);
+  }
+
+  private toolDone(id: string, ok: boolean, text: string, ms?: number) {
+    const card = this.tools.get(id);
+    if (!card) return;
+    card.querySelector(".hx-approval")?.remove();
+    card.classList.remove("running", "waiting");
+    card.classList.add(ok ? "ok" : "err");
+    (card.querySelector(".hx-tool-status") as HTMLElement).textContent = ok ? (ms !== undefined ? (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`) : "done") : "failed";
+    (card.querySelector(".hx-tool-result") as HTMLElement).textContent = text || "(nothing)";
+    // A failure is opened: the reason is what the reader needs, and the model reads the same text.
+    if (!ok) { (card.querySelector(".hx-tool-body") as HTMLElement).hidden = false; card.classList.add("open"); }
+  }
+
+  private askApproval(a: Approval) {
+    let card = this.tools.get(a.id);
+    if (!card) { this.tool({ k: "tool", id: a.id, name: a.name, args: a.args, done: false }); card = this.tools.get(a.id)!; }
+    card.classList.remove("running");
+    card.classList.add("waiting", "open");
+    (card.querySelector(".hx-tool-body") as HTMLElement).hidden = false;
+    (card.querySelector(".hx-tool-status") as HTMLElement).textContent = "waiting for you";
+    (card.querySelector(".hx-result-label") as HTMLElement).hidden = true;
+    (card.querySelector(".hx-tool-result") as HTMLElement).hidden = true;
+    card.querySelector(".hx-approval")?.remove();
+    const bar = el("div", "hx-approval");
+    if (a.secret) bar.appendChild(el("p", "hx-approval-warn", "This call names a secret (a token, key or password file). It asks every time, in every mode."));
+    const allow = el("button", "btn-primary btn-inline hx-allow", "Allow");
+    const deny = el("button", "btn-outline hx-deny", "Deny");
+    allow.addEventListener("click", () => this.on.approve(a.id, true, false));
+    deny.addEventListener("click", () => this.on.approve(a.id, false, false));
+    const row = el("div", "hx-approval-row");
+    row.append(allow);
+    if (!a.secret) {
+      const always = el("button", "btn-outline hx-always", `Always allow ${a.name}`);
+      always.title = "For this conversation";
+      always.addEventListener("click", () => this.on.approve(a.id, true, true));
+      row.append(always);
+    }
+    row.append(deny);
+    bar.appendChild(row);
+    card.appendChild(bar);
+    this.follow();
+  }
+
+  private approvalDone(id: string, allow: boolean) {
+    const card = this.tools.get(id);
+    if (!card) return;
+    card.querySelector(".hx-approval")?.remove();
+    card.classList.remove("waiting");
+    (card.querySelector(".hx-result-label") as HTMLElement).hidden = false;
+    (card.querySelector(".hx-tool-result") as HTMLElement).hidden = false;
+    if (allow) { card.classList.add("running"); (card.querySelector(".hx-tool-status") as HTMLElement).textContent = ""; (card.querySelector(".hx-tool-body") as HTMLElement).hidden = true; card.classList.remove("open"); }
+    else (card.querySelector(".hx-tool-status") as HTMLElement).textContent = "denied";
+  }
+
+  private note(kind: string, text: string) {
+    this.add(el("div", `hx-note ${kind === "error" ? "err" : ""}`, kind === "aborted" ? "Stopped." : text));
+  }
+
+  private compacted(text?: string, tokensBefore?: number) {
+    const d = document.createElement("details");
+    d.className = "hx-compact";
+    d.appendChild(el("summary", "", `Earlier conversation summarised${tokensBefore ? ` · it was ${tokensBefore.toLocaleString("en-US")} tokens` : ""}`));
+    const body = el("div", "hx-md hx-compact-body");
+    body.innerHTML = markdown(text || "");
+    d.appendChild(body);
+    this.add(d);
+  }
+
+  setWorking(on: boolean) {
+    if (on && !this.working) {
+      this.working = el("div", "hx-working");
+      this.working.innerHTML = '<span class="loading-dots"><i></i><i></i><i></i></span>';
+      this.root.appendChild(this.working);
+      this.follow();
+    } else if (!on && this.working) {
+      this.working.remove();
+      this.working = null;
+    }
+  }
+
+  // ── one event ───────────────────────────────────────────────────────────────────────────────────────────────
+  event(e: StreamEvent) {
+    switch (e.t) {
+      case "user": this.user(e.text, e.images || 0); this.run = { steps: 0, ms: 0, out: 0, started: Date.now() }; this.setWorking(true); this.follow(true); break;
+      case "assistant_start": this.text = null; this.think = null; this.setWorking(true); break;
+      case "think": { const t = this.thinkBlock(); t.body.textContent += e.d; this.follow(); break; }
+      case "text": {
+        this.closeThink();
+        const t = this.textBlock();
+        t.raw += e.d;
+        // Markdown is redrawn from the whole text once per frame, however many pieces arrived in it.
+        cancelAnimationFrame(this.frame);
+        this.frame = requestAnimationFrame(() => { t.node.innerHTML = markdown(t.raw); this.follow(); });
+        break;
+      }
+      case "assistant_end":
+        this.closeThink();
+        if (this.text) { cancelAnimationFrame(this.frame); this.text.node.innerHTML = markdown(this.text.raw); this.text = null; }
+        this.run.steps++; this.run.ms += e.ms || 0; this.run.out += e.usage?.out || 0;
+        if (e.error && e.stop !== "aborted") this.note("error", String(e.error));
+        if (e.stop === "aborted") this.note("aborted", "");
+        this.follow();
+        break;
+      case "tool": this.tool({ k: "tool", id: e.id, name: e.name, args: e.args, done: false }); this.follow(); break;
+      case "tool_end": this.toolDone(e.id, !!e.ok, e.text || "", e.ms); this.follow(); break;
+      case "approval": this.askApproval(e as unknown as Approval); break;
+      case "approval_end": this.approvalDone(e.id, !!e.allow); break;
+      case "compact":
+        if (e.phase === "start") { this.compacting = this.add(el("div", "hx-note", "Summarising the earlier conversation to make room…")); this.follow(); }
+        else { this.compacting?.remove(); this.compacting = null; if (e.ok) this.compacted(e.text, e.tokensBefore); else if (e.error) this.note("error", `Could not summarise: ${e.error}`); }
+        break;
+      case "retry": this.note("", `The model server failed (${short(e.error, 120)}). Trying again, ${e.attempt} of ${e.of}.`); break;
+      case "note": this.note(e.kind, e.text); break;
+      case "idle":
+        this.setWorking(false);
+        if (this.run.steps) {
+          const wall = this.run.started ? (Date.now() - this.run.started) / 1000 : this.run.ms / 1000;
+          const speed = this.run.ms > 0 ? Math.round((this.run.out * 1000) / this.run.ms) : 0;
+          this.add(el("div", "hx-meta", `${this.run.steps} model call${this.run.steps === 1 ? "" : "s"} · ${wall.toFixed(1)} s · ${this.run.out.toLocaleString("en-US")} tokens written${speed ? ` · ${speed} tok/s` : ""}`));
+        }
+        this.run = { steps: 0, ms: 0, out: 0, started: 0 };
+        this.follow();
+        break;
+    }
+  }
+}
+
+export { esc };

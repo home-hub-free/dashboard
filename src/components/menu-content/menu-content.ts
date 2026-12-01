@@ -1,6 +1,6 @@
 import { Bind, DataChanges } from "bindrjs";
 import template from "./menu-content.html?raw";
-import { AssistantContent } from "../../views/assistant/assistant";
+import { HarnessContent } from "../../views/harness/harness";
 import { NavBar } from "../nav-bar/nav-bar";
 import { AutomationsContent } from "../../views/automations/automations";
 import { HomeContent } from "../../views/home/home";
@@ -14,7 +14,7 @@ import { MenuContentState } from "./menu-content.model";
 class TabContentClass {
 
   bind!: MenuContentState;
-  private activeView?: typeof HomeContent | typeof AutomationsContent | typeof AssistantContent | typeof SettingsContent | typeof AgendaContent | typeof MoreContent | typeof ListsContent;
+  private activeView?: typeof HomeContent | typeof AutomationsContent | typeof HarnessContent | typeof SettingsContent | typeof AgendaContent | typeof MoreContent | typeof ListsContent;
   private initQueued = false;
 
   constructor() {}
@@ -69,8 +69,8 @@ class TabContentClass {
         return AutomationsContent;
       case 'agenda':
         return AgendaContent;
-      case 'assistant':
-        return AssistantContent;
+      case 'harness':
+        return HarnessContent;
       case 'settings':
         return SettingsContent;
       case 'more':

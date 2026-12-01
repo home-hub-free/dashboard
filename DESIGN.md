@@ -132,7 +132,7 @@ A lit tile is a flat lamp fill — never add a glow or drop shadow to signal sta
 ## 4. Core patterns
 
 ### App bar (`ui/nav.scss`, `ui/layout.scss`)
-**Four destinations**: Casa · Agenda · Catalina · Más. Rutinas and Ajustes are set-up screens reached from «Más» (`views/more/`; `under: "more"` in `nav-bar.constants.ts` keeps «Más» lit while one is open).
+**Three destinations for the family, four for the owner**: Casa · Agenda · (Gemma, the agent harness, owner only) · Más. Rutinas and Ajustes are set-up screens reached from «Más» (`views/more/`; `under: "more"` in `nav-bar.constants.ts` keeps «Más» lit while one is open).
 Desktop (≥640px) chrome is a slim fixed **top bar**: brand nameplate · destination
 pills (active = raised pill + iris lamp bar underneath) · connection status at the
 right edge. The full viewport width below it belongs to content (the shell offsets
@@ -240,15 +240,19 @@ side by side. Full-width on phones only; ≥640px they size to content
 (`align-self: flex-start` inside column-flex panels) — a button is a control, not
 a banner. All buttons honor `--tap-target-min`; press = `translateY(1px)`.
 
-### Assistant chat panel (`views/assistant/`, `styles/views/assistant.scss`)
-Two panes: conversation history (left) + the open transcript with the composer (right); narrow
-screens show one pane at a time (`.chat-panel.pane-chat`) with a back button, and hide the
-editorial page-head so the composer stays above the fixed bottom nav. History is per-member
-(hub `/assistant/chats` scopes to the login) and includes satellite threads the member started —
-voice rows carry a **room chip** (`.chat-zone`), the composer's live thread a success dot. Bubbles:
-user = recessed + iris right edge; Catalina = background tier, left-aligned. Ended chats open read-only
-(`ended` badge + resume hint). `#assistant` owns the compact composer. Gotcha: iconoir's `send-diagonal`
-mask-icon is broken upstream (zero-size clipPath rect → invisible); use `iconoir-send`.
+### Gemma: the agent harness (`views/harness/`, `styles/views/harness.scss`)
+The owner's tab only (`ownerOnly` in `nav-bar.constants.ts`; the hub marks the user `owner` and refuses everyone else).
+Two panes: the conversations (left) and the open one with its composer (right); narrow screens show one pane at a
+time (`.hx-panel.pane-chat`) with a back button. The transcript is **drawn by hand** (`transcript.ts`), not by
+bindrjs: an answer arrives as hundreds of pieces a second and each block is one element that is appended to;
+`#hx-transcript` must stay free of bindings so bindrjs never rebuilds it. What the model or a tool wrote goes in as
+text or through `markdown.ts` (which escapes first), never as markup. Two materials: prose in the UI face; everything
+the machine ran or wrote (tool names, arguments, results, counts) in the data face. A tool call is a one-line plate
+with a **lamp** for how it ended (sage ok, red failed, amber waiting for the owner); a failed call opens itself. A
+call that waits carries Allow · Always allow · Deny. The head shows how full the model's context is. Its chrome is in
+English: it is a tool for the person who maintains the house, not a family screen (`COPY.md` covers what the family
+reads). Gotcha: icons whose class is built in code must be written as whole `iconoir-<name>` tokens or
+`scripts/gen-icon-subset.mjs` leaves them out; iconoir's `send-diagonal` mask-icon is broken upstream, use `iconoir-send`.
 
 ### Automations list (`views/automations/`)
 One card per target device (round device icon + name), with each rule as a recessed

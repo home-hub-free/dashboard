@@ -47,7 +47,7 @@ import {
   FACE_POSES,
   speakHouse,
 } from "../../utils/media-enroll";
-import type { SettingsState } from "../settings/settings.model";
+import type { SettingsState } from "./settings.model";
 
 // The phone nav bar (#nav-bar) is a fixed sibling of #main-content; because
 // #main-content is itself position:fixed (its own stacking context at z:auto), a modal
