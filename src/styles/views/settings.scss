@@ -424,105 +424,10 @@
     min-width: 0;
   }
 
-  // Calendar rows: the leading label names the target (often a long email) —
-  // it ELLIPSIZES on one line (full string in the title) instead of wrapping
-  // mid-address and scattering everything after it.
-  .cal-row-label {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--gap-icon);
-    font-size: 0.9rem;
-    font-weight: 600;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  // Add-a-calendar: input on its own line, compact actions row under it.
-  .cal-add {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-
-    input {
-      width: 100%;
-      box-sizing: border-box;
-      padding: var(--space-2);
-      font-size: 0.95rem;
-      border: 1px solid var(--color-border-light);
-      border-radius: var(--radius-control);
-      background: var(--color-background);
-      color: var(--color-text-primary);
-      font-family: inherit;
-      outline: none;
-
-      &:focus {
-        border-color: var(--color-primary);
-      }
-    }
-
-    .cal-add-actions {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-    }
-  }
-
   // The family-calendar picker fills the row remainder (long summaries clip).
   .voice-id-actions .person-promote {
     flex: 1;
     min-width: 0;
-  }
-
-  // Calendars are records too: --space-3 between rows, --space-2 inside one.
-  .cal-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-  }
-
-  // One recessed row per calendar: name + status line, actions line under it.
-  .cal-row {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    border-radius: var(--radius-control);
-    background: var(--color-surface-secondary);
-
-    .cal-row-main {
-      display: flex;
-      align-items: center;
-      gap: var(--space-2);
-      min-width: 0;
-
-      .cal-row-label {
-        flex: 1;
-      }
-
-      .voice-id-count {
-        flex: none;
-        margin-left: 0;
-      }
-    }
-
-    .cal-row-actions {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: var(--space-2);
-
-      &:empty {
-        display: none;
-      }
-    }
-  }
-
-  // Added but not shared with the service account yet — amber prompt.
-  .voice-id-count.pending {
-    color: var(--color-warning);
-    font-style: italic;
   }
 
   .voice-id-msg {
