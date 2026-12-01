@@ -279,8 +279,8 @@
                         <!-- number setting → stepper (cooler target) -->
                         <div class="stepper" :if="channel.control === 'stepper'">
                             <span class="stepper-readout"><i :class="channel.icon"></i> ${channel.display}</span>
-                            <button class="step" :onclick="this.onChannelStep(event, channel.deviceId, channel.key, -1)"><i class="iconoir-minus"></i></button>
-                            <button class="step" :onclick="this.onChannelStep(event, channel.deviceId, channel.key, 1)"><i class="iconoir-plus"></i></button>
+                            <button class="step" aria-label="Bajar" :onclick="this.onChannelStep(event, channel.deviceId, channel.key, -1)"><i class="iconoir-minus"></i></button>
+                            <button class="step" aria-label="Subir" :onclick="this.onChannelStep(event, channel.deviceId, channel.key, 1)"><i class="iconoir-plus"></i></button>
                         </div>
 
                         <!-- sensor → readout (cooler room/unit temps) -->

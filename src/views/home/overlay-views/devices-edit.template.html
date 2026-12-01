@@ -175,7 +175,7 @@
         <div class="noise-list">
             <div class="noise-row" :foreach="l in this.data.noiseRows" :key="l.id">
                 <span class="noise-name">${l.label}</span>
-                <button class="switch" :class:on="l.on" :onclick="this.actions.toggleNoiseLayer(this.data, l.id, l.on, l.level)">
+                <button class="switch" :aria-label="(l.on ? 'Apagar ' : 'Encender ') + l.label" :class:on="l.on" :onclick="this.actions.toggleNoiseLayer(this.data, l.id, l.on, l.level)">
                     <span class="knob"></span>
                 </button>
                 <input
