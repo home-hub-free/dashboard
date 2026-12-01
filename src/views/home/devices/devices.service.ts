@@ -33,7 +33,6 @@ const DeviceInputType: { [key in Device["deviceCategory"]]?: string } = {
   blinds: "range",
 };
 
-const SCROLL_THRESHOLD = 5;
 
 /** The "saved" toast per edited field (the field key itself is never shown). */
 const SAVED_MESSAGES: Record<string, string> = {
@@ -121,153 +120,11 @@ function listenView(room: ListenRoom) {
 }
 
 export class DevicesServiceClass {
-  originalValue = 0;
-  touchStartPosition = 0;
-  currentTouchPosition = 0;
-  initialY = 0;
-  currentY = 0;
-  initialScroll = 0;
-  scrollChange = 0;
-  recordSwipe = false;
-  swipeOnAxis: "clientX" | "clientY" = "clientX";
-  currentTimeout: any;
-
   constructor() {}
 
-  deviceTouchStart(event: any, device: Device) {
-    const listElement = window.document.getElementById("tab-content");
-    this.initialScroll = listElement?.scrollTop || 0;
-    this.recordSwipe = false;
-
-    let rect = getGlobalPosition(event.target);
-    this.touchStartPosition = event.touches[0][this.swipeOnAxis];
-    this.initialY = event.touches[0]["clientY"];
-
-    let inputType: any = "text";
-    if (device.type === "value") {
-      inputType = DeviceInputType[device.deviceCategory];
-    }
-
-    const parsedRanges = this.parseOperationalRanges(device.operationalRanges);
-
-    this.currentTimeout = setTimeout(() => {
-      this.recordSwipe = true;
-      if (!this.originalValue && device.deviceCategory === "evap-cooler") {
-        this.originalValue = device.value;
-      }
-
-      if (!this.originalValue && device.deviceCategory !== "evap-cooler") {
-        this.originalValue = parseInt(device.value);
-      }
-
-      this.loadListen(device);
-      openOverlay({
-        template: DeviceEditView,
-        data: {
-          ...device,
-          inputType,
-          parsedRanges,
-          // Options for the zone <select>, current value ordered first (see
-          // zoneOptions). Picks from the shared registry instead of free-typing.
-          zoneOptions: zoneOptions(device.zone, store.get("zones")),
-          // Sleep sounds (SATELLITE_SLEEP_SOUNDS 6.4): decorated layer rows +
-          // current-value-first timer options, kept beside value (M4).
-          noiseRows: buildNoiseRows(device),
-          noiseTimerOptions: noiseTimerOptions(Number((device.value ?? {}).noiseTimerMin) || 0),
-        },
-        actions: {
-          saveProp: this.saveProp.bind(this),
-          updateDevice: this.updateDevice.bind(this),
-          configureBlinds: this.configureBlinds.bind(this),
-          updateEvapCoolerTarget: this.updateEvapCoolerTarget.bind(this),
-          setCoolerChannel: this.setCoolerChannel.bind(this),
-          setSatChannel: this.setSatChannel.bind(this),
-          setNoiseLevel: this.setNoiseLevel.bind(this),
-          toggleNoiseLayer: this.toggleNoiseLayer.bind(this),
-          setNoiseLayerLevel: this.setNoiseLayerLevel.bind(this),
-          setNoiseTimer: this.setNoiseTimer.bind(this),
-          setListen: this.setListen.bind(this),
-          setListenQuiet: this.setListenQuiet.bind(this),
-          clearListenQuiet: this.clearListenQuiet.bind(this),
-          saveOperationalRanges: this.saveOperationalRanges.bind(this),
-          removeOperationalRange: this.removeOperationalRange.bind(this),
-          saveZone: this.saveZone.bind(this),
-          addZone: this.addZone.bind(this),
-          removeZone: this.removeZone.bind(this),
-        },
-        startRect: rect,
-        padding: { x: 6, y: 50 },
-      });
-    }, 600);
-  }
-
-
-  deviceTouchMove(event: TouchEvent, device: Device) {
-    const newTouchPositionX: any = event.touches[0][this.swipeOnAxis];
-    const newY = event.touches[0]["clientY"];
-
-    this.currentTouchPosition = newTouchPositionX - this.touchStartPosition;
-    this.currentY = Math.abs(newY - this.initialY);
-
-    const listElement = window.document.getElementById("tab-content");
-    this.scrollChange = Math.abs(
-      listElement?.scrollTop || 0 - this.initialScroll,
-    );
-
-    const calculated = Math.round(
-      this.originalValue + this.currentTouchPosition / 2,
-    );
-    const newValue = calculated < 0 ? 0 : calculated > 100 ? 100 : calculated;
-
-    // Scroll threshold to avoid activating elements while scrolling
-    if (this.scrollChange >= SCROLL_THRESHOLD) {
-      clearTimeout(this.currentTimeout);
-    }
-
-    if (
-      this.recordSwipe &&
-      device.type === "value" &&
-      newValue >= 0 &&
-      newValue <= 100
-    ) {
-      device.value = newValue;
-      updateOverlayData({ ...device, value: newValue });
-      if (newValue % 10 === 0) {
-        this.updateDevice(device);
-      }
-    }
-  }
-
-  deviceTouchEnd(event: any, device: Device) {
-    if (this.recordSwipe && device.type === "value") {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      this.recordSwipe = false;
-      this.originalValue = 0;
-      setTimeout(() => {
-        this.updateDevice(device);
-      }, 50);
-      return;
-    }
-
-    if (this.currentTimeout) clearTimeout(this.currentTimeout);
-
-    if (this.recordSwipe && device.type === "boolean") return;
-
-    if (
-      this.scrollChange >= SCROLL_THRESHOLD ||
-      this.currentY >= SCROLL_THRESHOLD
-    ) {
-      this.scrollChange = 0;
-      this.initialY = 0;
-      this.currentY = 0;
-      return;
-    }
-  }
-
-  /** The name / room block every device sheet shares: its data and its actions.
-   *  The printer's own sheet carries it too, so a printer has a single sheet. */
-  sheetSettings(device: Device) {
+    /** The name / room block every device sheet shares: its data and its actions.
+     *  The printer's own sheet carries it too, so a printer has a single sheet. */
+    sheetSettings(device: Device) {
     return {
       data: { zoneOptions: zoneOptions(device.zone, store.get("zones")) },
       actions: {
@@ -645,24 +502,6 @@ export class DevicesServiceClass {
       "operationalRanges",
       device.operationalRanges,
     );
-  }
-
-  updateCameraSetting(property: string, ip: string, value: string) {
-    return fetch("http://" + ip + ":81/settings", {
-      method: "POST",
-      body: JSON.stringify({
-        var: property,
-        val: value,
-      }),
-    })
-      .then((res) => res.json())
-      .then((result) => {
-        console.log(result);
-      });
-  }
-
-  getDeviceById(id: string): Device | null {
-    return store.get('devices').find((device) => device.id === id) || null;
   }
 
   configureBlinds(device: any, action: BlindsConfigureActions) {
