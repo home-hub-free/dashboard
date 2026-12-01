@@ -17,7 +17,8 @@ export interface SessionUser {
   displayName: string;
   prefs: UserPrefs;
   createdAt?: string;
-  /** The hub's word that this member administers the house: the agent harness (the Gemma tab) is theirs alone. */
+  /** The hub's word that this member administers the house: in Catalina's tab, the machine switch, the files and the
+   *  rooms' spoken conversations are theirs alone. */
   owner?: boolean;
 }
 

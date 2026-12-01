@@ -101,7 +101,7 @@ for (const vp of VIEWPORTS) {
     test("harness", async ({ page }) => {
       // The open conversation: a thought, tools that ran and failed, prose with a table and code, a call waiting.
       await gotoHome(page);
-      await clickMenu(page, "Gemma");
+      await clickMenu(page, "Catalina");
       await page.waitForSelector(".hx-tool.waiting", { timeout: 20_000 });
       await page.waitForTimeout(400);
       await shot(page, "harness", vp.tag);
@@ -110,10 +110,10 @@ for (const vp of VIEWPORTS) {
     test("harness files", async ({ page }) => {
       // The harness's own files: the list on the left, an instructions file open in place of the conversation.
       await gotoHome(page);
-      await clickMenu(page, "Gemma");
+      await clickMenu(page, "Catalina");
       await page.waitForSelector(".hx-tool.waiting", { timeout: 20_000 });
       if (vp.tag === "mobile") await page.locator(".hx-back").click();
-      await page.locator(".hx-left .toggle-button", { hasText: "Files" }).click();
+      await page.locator(".hx-left .toggle-button", { hasText: "Archivos" }).click();
       await page.locator(".hx-file-row").nth(0).click();
       await page.locator(".hx-file-row", { hasText: "HOUSE.md" }).click();
       await page.waitForSelector("#hx-fileview .hx-md", { timeout: 10_000 });
@@ -123,7 +123,7 @@ for (const vp of VIEWPORTS) {
     test("harness conversations", async ({ page }) => {
       // An older conversation with a summarised start; phones first show the list pane.
       await gotoHome(page);
-      await clickMenu(page, "Gemma");
+      await clickMenu(page, "Catalina");
       await page.waitForSelector(".hx-tool.waiting", { timeout: 20_000 });
       if (vp.tag === "mobile") {
         await page.locator(".hx-back").click();

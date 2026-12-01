@@ -3,8 +3,8 @@ import { expect, Locator, Page } from "@playwright/test";
 /**
  * Shared navigation for the specs — the ONE place that knows how the app is laid out:
  *
- *  - The bar has three tabs for the family, Casa · Agenda · Más, and a fourth for the house's owner,
- *    Gemma (the agent harness), between Agenda and Más. «Listas», «Rutinas» and «Ajustes»
+ *  - The bar has four tabs, Casa · Agenda · Catalina · Más (Catalina: every member's conversations with
+ *    the house's brain). «Listas», «Rutinas» and «Ajustes»
  *    are rows of the «Más» screen (its `.more-row`s, in that order); while one is open the
  *    «Más» tab stays lit.
  *  - Home («Casa») is a list of room rows (`.casa-row`, id `row-<zone>`) plus ONE open

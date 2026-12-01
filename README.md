@@ -3,7 +3,7 @@ title: dashboard — the Home Hub UI
 summary: Overview of the vanilla-TS/Vite dashboard (the household's front door, prod :8181 → hub :8088) — run/build commands, the component-triple convention, bindrjs, pointers to DESIGN/UI-LIBRARY/PRODUCT.
 status: LIVE
 owner: dashboard
-updated: 2026-07-14
+updated: 2026-12-01
 tags: [dashboard, ui, vite]
 ---
 
@@ -11,7 +11,7 @@ tags: [dashboard, ui, vite]
 
 The **Home Hub dashboard** — the household's single front door to the self-hosted home
 automation stack. It renders live device control (lights, blinds, doors, evaporative
-cooler, cameras), sensor state, automation rules, the agenda and lists, and (for the house's owner) the agent harness. Touch-first,
+cooler, cameras), sensor state, automation rules, the agenda and lists, and every member's conversations with Catalina. Touch-first,
 dark-mode, used on phones (installed to the home screen) and laptops.
 
 Vanilla TypeScript bundled with **Vite** — no framework. Reactivity comes from

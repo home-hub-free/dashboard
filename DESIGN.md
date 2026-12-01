@@ -3,7 +3,7 @@ title: Dashboard Design System
 summary: Source of truth for the dashboard UI *principles* — four-lamp color semantics, elevation, core patterns, tap targets, SCSS architecture, bindrjs gotchas. Component catalog lives in UI-LIBRARY.md.
 status: LIVE
 owner: dashboard
-updated: 2026-07-26
+updated: 2026-12-01
 tags: [dashboard, design, ui]
 ---
 
@@ -240,19 +240,22 @@ side by side. Full-width on phones only; ≥640px they size to content
 (`align-self: flex-start` inside column-flex panels) — a button is a control, not
 a banner. All buttons honor `--tap-target-min`; press = `translateY(1px)`.
 
-### Gemma: the agent harness (`views/harness/`, `styles/views/harness.scss`)
-The owner's tab only (`ownerOnly` in `nav-bar.constants.ts`; the hub marks the user `owner` and refuses everyone else).
+### Catalina: the house's brain, typed to (`views/harness/`, `styles/views/harness.scss`)
+Every member's tab: each sees their own conversations with Catalina (the hub names the member to the harness).
 Two panes: the conversations (left) and the open one with its composer (right); narrow screens show one pane at a
 time (`.hx-panel.pane-chat`) with a back button. The transcript is **drawn by hand** (`transcript.ts`), not by
 bindrjs: an answer arrives as hundreds of pieces a second and each block is one element that is appended to;
 `#hx-transcript` must stay free of bindings so bindrjs never rebuilds it. What the model or a tool wrote goes in as
 text or through `markdown.ts` (which escapes first), never as markup. Two materials: prose in the UI face; everything
-the machine ran or wrote (tool names, arguments, results, counts) in the data face. A tool call is a one-line plate
-with a **lamp** for how it ended (sage ok, red failed, amber waiting for the owner); a failed call opens itself. A
-call that waits carries Allow · Always allow · Deny. The head shows how full the model's context is. Its chrome is in
-English: it is a tool for the person who maintains the house, not a family screen (`COPY.md` covers what the family
-reads). Gotcha: icons whose class is built in code must be written as whole `iconoir-<name>` tokens or
-`scripts/gen-icon-subset.mjs` leaves them out; iconoir's `send-diagonal` mask-icon is broken upstream, use `iconoir-send`.
+the machine ran or wrote (arguments, results, counts) in the data face. What Catalina did is a one-line plate with a
+**lamp** for how it ended (sage ok, red failed, amber waiting for the owner), named in the family's words («Casa»,
+«Agenda», «Lista»). All of it is Spanish (`COPY.md`). **The owner's alone** (`bind.owner`, from `owner` on the
+signed-in user; the harness enforces each): the pane toggle «Mías · Voz · Archivos» (the rooms' spoken
+conversations, read only, and the harness's files), the «Máquina» switch with «Preguntar · Auto» and «Pensar», a
+plate that opens to the call and its result, a call that waits with Permitir · Permitir siempre · Negar, the cost
+line under each answer, and how full the conversation is in the head. Gotcha: icons whose class is built in code
+must be written as whole `iconoir-<name>` tokens or `scripts/gen-icon-subset.mjs` leaves them out; iconoir's
+`send-diagonal` mask-icon is broken upstream, use `iconoir-send`.
 
 ### Automations list (`views/automations/`)
 One card per target device (round device icon + name), with each rule as a recessed

@@ -561,6 +561,6 @@ Full list in `DESIGN.md` §7. The three that matter when writing markup:
 
 - **`.casa` / `.room-list` / `.casa-row`** — the house as one list: `.rr-name`, `.rr-say` (the room's sentence; `.someone` = sage), `.rr-switch` (the room's lights; `.shown` where the room has one), `.rr-chev`; `.lit` = lamp bar; `.thing-row` = a roomless device. NB `.room-row` is Settings → Cuartos, a different component.
 - **`.room-page` / `.room-head` / `.room-back`** — the open room; back is phone-only.
-- **`.more-view` / `.more-row`** — the «Más» screen's rows.
+- **`.more-view` / `.more-row`** — the «Más» screen's rows (a `<button>` that opens a view, or an `<a>` that leaves the app); `.more-group` names a second card («Avanzado», the owner's links to the pages the services serve: memory, listen, senses, engineering, ops, Node-RED).
 - **`#lists` `.lists-grid` / `.list-card` / `.list-item` / `.list-add`** (`views/lists.scss`) — the «Listas» screen: one `.panel` per list, each thing a full-width row button with a round check that takes it off the list, an input + `.btn-icon.btn-primary` to note a thing.
 

@@ -1,19 +1,17 @@
 import { Component } from "../../core/component";
 import { bus } from "../../core/bus";
-import { allowedItems, NavBarState } from "./nav-bar.constants";
+import { NavBarItems, NavBarState } from "./nav-bar.constants";
 import type { IMenuItem } from "./nav-bar.constants";
 import template from "./nav-bar.html?raw";
 import { storageGet, storageSet } from "../../utils/utils.service";
 import { NavActions } from "../../store/actions";
 import { refreshNow } from "../../utils/ws-handler";
-import { currentUser } from "../../utils/auth";
 
 class NavBarClass extends Component<NavBarState> {
   private activeMenuItemId: string = '';
 
-  /** The screens the signed-in person may open (the harness is the owner's). */
   private get items(): IMenuItem[] {
-    return allowedItems(!!currentUser()?.owner);
+    return NavBarItems;
   }
 
   mount() {

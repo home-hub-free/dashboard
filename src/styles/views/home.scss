@@ -940,6 +940,25 @@
 }
 
 // ---- «Más» ---------------------------------------------------------------------
+// The screen is plain blocks: as a `#tab-content > div > div` it would otherwise inherit the phone centred-column
+// layout (ui/layout.scss), which shrinks a group's name to its text and centres it.
+#main-content #tab-content > #more > .more-screen {
+  display: block;
+}
+
+// A group's name above its card («Avanzado», the owner's).
+#main-content #tab-content .more-group {
+  max-width: 640px;
+  margin: var(--space-5) var(--space-4) 0;
+  padding: 0 var(--space-1);
+  font-size: 0.78rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-tertiary);
+  text-align: left;
+}
+
 .more-view {
   display: flex;
   flex-direction: column;
@@ -966,6 +985,10 @@
   text-align: left;
   font-family: inherit;
   white-space: normal;
+  text-decoration: none;   // a row that leaves the app is a link: an <a> sized like the buttons above it
+  box-sizing: border-box;
+  font-size: var(--font-size-base);
+  line-height: 1.5;
 
   &:last-child {
     border-bottom: 0;

@@ -1,5 +1,5 @@
 // ============================================================================
-// VIEW · GEMMA (the agent harness, owner only)
+// VIEW · CATALINA (every member's conversations with the house's brain)
 // Two panes: the conversations (left) and the open one with its composer
 // (right). Narrow screens show ONE pane at a time (.pane-chat flips).
 // The transcript is drawn by views/harness/transcript.ts, not by bindrjs:
@@ -61,7 +61,7 @@
     padding: var(--space-3) var(--space-3) var(--space-2);
   }
 
-  // Conversations | Files
+  // The owner's panes: Mías | Voz | Archivos
   .hx-left {
     width: 100%;
 
@@ -160,7 +160,7 @@
     &:active { transform: translateY(1px); }
   }
 
-  // Gemma is working in this conversation.
+  // Catalina is working in this conversation.
   .hx-row-dot {
     position: absolute;
     left: 4px;
@@ -225,7 +225,7 @@
     &.error { color: var(--color-warning); }
   }
 
-  // Which model answers, and whether its server is up.
+  // Shown only when the model server is down.
   .hx-list-foot {
     display: flex;
     align-items: center;
@@ -288,7 +288,7 @@
     color: var(--color-warning);
   }
 
-  // How full Gemma's context is: a thin rail and the two numbers.
+  // How full the conversation is (owner only): a thin rail and the two numbers.
   .hx-ctx {
     flex: none;
     display: inline-flex;
@@ -372,10 +372,21 @@
 
   .hx-filepath { font-family: var(--font-family-data); font-size: 0.82rem; }
 
+  // A room's spoken conversation: read here, never typed into.
   .hx-house-note {
     font-size: 0.8rem;
-    color: var(--color-warning);
+    color: var(--color-text-tertiary);
   }
+
+  // Members' list head (the owner gets the pane toggle instead).
+  .hx-list-title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+  }
+
+  // A call a member cannot open: the plate only says what was done.
+  .hx-tool-head.hx-plain { cursor: default; }
 
   .hx-hello {
     margin: auto;
@@ -389,7 +400,6 @@
   }
 
   .hx-hello-lede { color: var(--color-text-primary); }
-  .hx-hello-note { font-size: 0.8rem; color: var(--color-text-tertiary); }
 
   .hx-examples {
     display: flex;
@@ -414,25 +424,6 @@
 
     &:hover { border-color: var(--color-primary); }
     &:active { transform: translateY(1px); }
-  }
-
-  .hx-toolchips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--gap-icon);
-  }
-
-  .hx-toolchip {
-    padding: 2px 8px;
-    border-radius: var(--radius-chip);
-    background: var(--color-surface-secondary);
-    border: 1px solid transparent;
-    font-family: var(--font-family-data);
-    font-size: 0.74rem;
-    color: var(--color-text-secondary);
-
-    // A tool that asks before it runs.
-    &.asks { background: transparent; border-color: var(--color-border-light); }
   }
 
   // What David wrote: a recessed plate, to the right.
@@ -460,7 +451,7 @@
     color: var(--color-text-tertiary);
   }
 
-  // What Gemma wrote: plain prose on the surface, no bubble.
+  // What Catalina wrote: plain prose on the surface, no bubble.
   .hx-md {
     min-width: 0;
     overflow-wrap: anywhere;
@@ -512,7 +503,7 @@
 
   .hx-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-  // Gemma's reasoning: there to open, never competing with the answer.
+  // The model's reasoning: there to open, never competing with the answer.
   .hx-think {
     color: var(--color-text-tertiary);
     font-size: 0.86rem;
@@ -675,6 +666,8 @@
     gap: var(--space-2);
     padding: var(--space-2) var(--space-3) var(--space-3);
     border-top: 1px solid var(--color-border);
+
+    &.hx-off { display: none; }
   }
 
   .hx-controls {

@@ -1,7 +1,8 @@
 import { Component } from "../../core/component";
 import template from "./harness.html?raw";
 import { HarnessFileRow, HarnessRow, HarnessState } from "./harness.model";
-import { HarnessApi, openStream, Profile, SessionRow, SessionState, Snapshot, StreamEvent } from "./harness.api";
+import { HarnessApi, openStream, SessionRow, SessionState, Snapshot, StreamEvent } from "./harness.api";
+import { currentUser } from "../../utils/auth";
 import { Transcript } from "./transcript";
 import { markdown } from "./markdown";
 import { showToaster } from "../../components/popup-message/popup-message";
@@ -15,12 +16,15 @@ const size = (n: number) => (n >= 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB`
 function relativeTime(iso: string): string {
   const t = new Date(iso).getTime();
   const s = Math.max(0, (Date.now() - t) / 1000);
-  if (s < 60) return "now";
-  if (s < 3600) return `${Math.floor(s / 60)}m`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h`;
-  if (s < 7 * 86400) return new Date(t).toLocaleDateString("en-US", { weekday: "short" });
-  return new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  if (s < 60) return "ahora";
+  if (s < 3600) return `${Math.floor(s / 60)} min`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h`;
+  if (s < 7 * 86400) return new Date(t).toLocaleDateString("es-MX", { weekday: "short" });
+  return new Date(t).toLocaleDateString("es-MX", { month: "short", day: "numeric" });
 }
+
+const NEW_TITLE = "Nueva conversación";
+const toast = (message: string) => showToaster({ from: "bottom", message, timer: 3000 });
 
 // nginx lets 1 MB through on /api/: three images of at most 280 KB of base64 each fit under it with the text.
 const MAX_IMAGES = 3;
@@ -60,24 +64,24 @@ class HarnessContentClass extends Component<HarnessState> {
         loaded: false,
         error: "",
         activeId: "",
-        title: "New conversation",
+        title: NEW_TITLE,
         mobilePane: "chat",
-        leftPane: "chats",
+        owner: !!currentUser()?.owner,
+        leftPane: "mine",
         fileRows: [],
         fileCrumbs: [],
         filePath: "",
         fileNote: "",
-        house: false,
+        voice: false,
+        machine: false,
         busy: false,
         mode: "ask",
-        answer: "write",
         thinking: false,
         ctxLabel: "",
         ctxPercent: 0,
         ctxLevel: "ok",
         live: false,
-        model: "",
-        modelUp: false,
+        up: true,
         images: 0,
         canImages: false,
         promptText: "",
@@ -88,11 +92,13 @@ class HarnessContentClass extends Component<HarnessState> {
           void this.remove(id);
         },
         startNew: () => void this.startNew(),
-        startHouse: () => void this.startNew(true, "house"),
         setLeft: (pane) => {
-          if (this.bind.leftPane === pane) return;
+          if (this.bind.leftPane === pane || !this.bind.owner) return;
           this.bind.leftPane = pane;
-          if (pane === "files" && !this.bind.fileRows.length) void this.browse("");
+          if (pane === "files") { if (!this.bind.fileRows.length) void this.browse(""); return; }
+          this.sessions = [];
+          this.paintList();
+          void this.refreshList().catch(() => {});
         },
         openEntry: (path: string, dir: boolean) => void (dir ? this.browse(path) : this.view(path)),
         closeFile: () => this.closeFile(),
@@ -111,24 +117,24 @@ class HarnessContentClass extends Component<HarnessState> {
           el.style.height = `${el.scrollHeight}px`;
           this.typing();
         },
+        toggleMachine: () => {
+          if (!this.bind.activeId || !this.bind.owner || this.bind.voice || this.bind.busy) return;
+          this.bind.machine = !this.bind.machine;
+          void HarnessApi.settings(this.bind.activeId, { machine: this.bind.machine }).catch((e) => toast(e.message));
+        },
         setMode: (mode) => {
           if (!this.bind.activeId || this.bind.mode === mode) return;
           this.bind.mode = mode;
-          void HarnessApi.settings(this.bind.activeId, { mode }).catch((e) => showToaster({ from: "bottom", message: e.message, timer: 3000 }));
-        },
-        setAnswer: (answer) => {
-          if (!this.bind.activeId || this.bind.answer === answer) return;
-          this.bind.answer = answer;
-          void HarnessApi.settings(this.bind.activeId, { answer }).catch((e) => showToaster({ from: "bottom", message: e.message, timer: 3000 }));
+          void HarnessApi.settings(this.bind.activeId, { mode }).catch((e) => toast(e.message));
         },
         toggleThinking: () => {
           if (!this.bind.activeId) return;
           this.bind.thinking = !this.bind.thinking;
-          void HarnessApi.settings(this.bind.activeId, { thinking: this.bind.thinking }).catch((e) => showToaster({ from: "bottom", message: e.message, timer: 3000 }));
+          void HarnessApi.settings(this.bind.activeId, { thinking: this.bind.thinking }).catch((e) => toast(e.message));
         },
         compact: () => {
           if (!this.bind.activeId || this.bind.busy) return;
-          void HarnessApi.compact(this.bind.activeId).catch((e) => showToaster({ from: "bottom", message: e.message, timer: 3000 }));
+          void HarnessApi.compact(this.bind.activeId).catch((e) => toast(e.message));
         },
         pickImage: () => (document.getElementById("hx-file") as HTMLInputElement | null)?.click(),
         imagePicked: (input: HTMLInputElement) => void this.addImages(input),
@@ -151,9 +157,9 @@ class HarnessContentClass extends Component<HarnessState> {
   private async start() {
     const root = document.getElementById("hx-transcript");
     if (!root) return;
-    this.transcript = new Transcript(root, {
+    this.transcript = new Transcript(root, this.bind.owner, {
       approve: (callId, allow, always) => {
-        if (this.bind.activeId) void HarnessApi.approve(this.bind.activeId, callId, allow, always).catch((e) => showToaster({ from: "bottom", message: e.message, timer: 3000 }));
+        if (this.bind.activeId) void HarnessApi.approve(this.bind.activeId, callId, allow, always).catch((e) => toast(e.message));
       },
       example: (text) => this.fill(text),
     });
@@ -162,13 +168,12 @@ class HarnessContentClass extends Component<HarnessState> {
     try {
       const info = await HarnessApi.info();
       if (!this.mounted) return;
-      this.bind.model = info.model;
-      this.bind.modelUp = info.modelServer;
+      this.bind.up = info.modelServer;
       this.bind.canImages = info.images;
       await this.refreshList();
     } catch (e: any) {
       if (!this.mounted) return;
-      this.bind.error = e?.message || "The harness did not answer.";
+      this.bind.error = e?.message || "Catalina no está disponible ahora.";
       this.bind.loaded = true;
       return;
     }
@@ -185,38 +190,42 @@ class HarnessContentClass extends Component<HarnessState> {
   }
 
   private async refreshList() {
-    this.sessions = await HarnessApi.list();
-    if (!this.mounted) return;
+    const pane = this.bind.leftPane;
+    const rows = await HarnessApi.list(pane === "voice");
+    if (!this.mounted || this.bind.leftPane !== pane) return;   // the pane changed while the list was on its way
+    this.sessions = rows;
     this.paintList();
     this.bind.loaded = true;
   }
 
   private paintList() {
-    const rows: HarnessRow[] = this.sessions.map((s) => ({ id: s.id, title: s.title, when: relativeTime(s.modified), busy: s.busy, active: s.id === this.bind.activeId, house: s.profile === "house" }));
+    const rows: HarnessRow[] = this.sessions.map((s) => ({ id: s.id, title: s.title || NEW_TITLE, when: relativeTime(s.modified), busy: s.busy, active: s.id === this.bind.activeId, tag: s.talk ? s.talk : s.machine ? "máquina" : "" }));
     // Reassign only when something a row shows changed: the keyed rows then keep their DOM.
     if (JSON.stringify(rows) !== JSON.stringify(this.bind.rows)) this.bind.rows = rows;
   }
 
-  /** Typing to the house has begun: ask the harness to read the house now (at most every 5 s), so the sentence
-   *  finds the model ready. Only in a house conversation, and never while it is working. */
+  /** Typing has begun: ask the harness to read the house now (at most every 5 s), so the sentence finds the model
+   *  ready. Never while it is working, and not in a room's conversation, which is only read here. */
   private lastWarm = 0;
   private typing() {
-    if (!this.bind.house || !this.bind.activeId || this.bind.busy) return;
+    if (this.bind.voice || !this.bind.activeId || this.bind.busy) return;
     const now = Date.now();
     if (now - this.lastWarm < 5000) return;
     this.lastWarm = now;
     void HarnessApi.warm(this.bind.activeId).catch(() => {});
   }
 
-  private async startNew(show = true, profile: Profile = "owner") {
-    // An untouched new conversation of the same kind is reused instead of piling up empty ones.
-    const empty = this.sessions.find((s) => s.messages === 0 && (s.profile || "owner") === profile);
+  private async startNew(show = true) {
+    // A new conversation is the member's own: the list goes back to theirs first.
+    if (this.bind.leftPane !== "mine") { this.bind.leftPane = "mine"; await this.refreshList().catch(() => {}); }
+    // An untouched new conversation is reused instead of piling up empty ones.
+    const empty = this.sessions.find((s) => s.messages === 0 && !s.machine);
     try {
-      const id = empty ? empty.id : (await HarnessApi.create(profile)).id;
+      const id = empty ? empty.id : (await HarnessApi.create()).id;
       if (!empty) await this.refreshList();
       await this.open(id, show);
     } catch (e: any) {
-      showToaster({ from: "bottom", message: e?.message || "Could not start a conversation.", timer: 3000 });
+      toast(e?.message || "No se pudo empezar la conversación.");
     }
   }
 
@@ -256,15 +265,14 @@ class HarnessContentClass extends Component<HarnessState> {
   private applyState(s: SessionState) {
     const b = this.bind;
     const row = this.sessions.find((x) => x.id === s.id);
-    const title = s.name || row?.title || "New conversation";
+    const title = s.name || row?.title || NEW_TITLE;
     if (b.title !== title) b.title = title;
     if (b.busy !== s.busy) b.busy = s.busy;
     if (b.mode !== s.mode) b.mode = s.mode;
     if (b.thinking !== s.thinking) b.thinking = s.thinking;
-    const answer = s.answer || "write";
-    if (b.answer !== answer) b.answer = answer;
-    const house = s.profile === "house";
-    if (b.house !== house) b.house = house;
+    const voice = !s.user;
+    if (b.voice !== voice) b.voice = voice;
+    if (b.machine !== !!s.machine) b.machine = !!s.machine;
     const tokens = s.context.tokens ?? 0;
     const pct = Math.min(100, Math.round((tokens / s.context.window) * 100));
     const label = `${k(tokens)} / ${k(s.context.window)}`;
@@ -285,13 +293,13 @@ class HarnessContentClass extends Component<HarnessState> {
       const roots = ["var/harness", "harness"];
       const root = roots.find((r) => out.path === r || out.path.startsWith(r + "/"));
       const rest = root ? out.path.slice(root.length).split("/").filter(Boolean) : parts;
-      const crumbs = [{ name: "files", path: "" }];
+      const crumbs = [{ name: "archivos", path: "" }];
       if (root) crumbs.push({ name: root, path: root });
       rest.forEach((name, i) => crumbs.push({ name, path: `${root}/${rest.slice(0, i + 1).join("/")}` }));
       this.bind.fileCrumbs = crumbs;
-      this.bind.fileRows = out.entries.map((e): HarnessFileRow => ({ name: e.name, path: e.path, dir: e.dir, meta: e.dir ? "folder" : `${size(e.size)} · ${relativeTime(e.modified)}`, active: e.path === this.bind.filePath }));
+      this.bind.fileRows = out.entries.map((e): HarnessFileRow => ({ name: e.name, path: e.path, dir: e.dir, meta: e.dir ? "carpeta" : `${size(e.size)} · ${relativeTime(e.modified)}`, active: e.path === this.bind.filePath }));
     } catch (e: any) {
-      showToaster({ from: "bottom", message: e?.message || "Could not list the files.", timer: 3000 });
+      toast(e?.message || "No se pudieron leer los archivos.");
     }
   }
 
@@ -302,7 +310,7 @@ class HarnessContentClass extends Component<HarnessState> {
       const f = await HarnessApi.file(path);
       if (!this.mounted) return;
       box.textContent = "";
-      if (f.binary) box.appendChild(Object.assign(document.createElement("p"), { className: "hx-note", textContent: "This file is not text." }));
+      if (f.binary) box.appendChild(Object.assign(document.createElement("p"), { className: "hx-note", textContent: "Este archivo no es de texto." }));
       else if (/\.md$/i.test(f.path)) {
         // A Markdown file is shown as it reads. markdown() escapes before it marks up.
         const page = Object.assign(document.createElement("div"), { className: "hx-md" });
@@ -311,11 +319,11 @@ class HarnessContentClass extends Component<HarnessState> {
       } else box.appendChild(Object.assign(document.createElement("pre"), { className: "hx-pre hx-source", textContent: f.text }));
       box.scrollTop = 0;
       this.bind.filePath = f.path;
-      this.bind.fileNote = f.truncated ? `first ${size(f.text.length)} of ${size(f.size)}` : "";
+      this.bind.fileNote = f.truncated ? `primeros ${size(f.text.length)} de ${size(f.size)}` : "";
       this.bind.mobilePane = "chat";
       this.bind.fileRows = this.bind.fileRows.map((r) => (r.active === (r.path === f.path) ? r : { ...r, active: r.path === f.path }));
     } catch (e: any) {
-      showToaster({ from: "bottom", message: e?.message || "Could not open that file.", timer: 3000 });
+      toast(e?.message || "No se pudo abrir ese archivo.");
     }
   }
 
@@ -340,7 +348,7 @@ class HarnessContentClass extends Component<HarnessState> {
   private async send() {
     const el = document.getElementById("hx-prompt") as HTMLTextAreaElement | null;
     const text = (el?.value ?? this.bind.promptText ?? "").trim();
-    if ((!text && !this.attached.length) || !this.bind.activeId) return;
+    if ((!text && !this.attached.length) || !this.bind.activeId || this.bind.voice) return;
     const images = this.attached;
     // bindrjs does not write back into a textarea the user has typed in: clear the element itself.
     this.bind.promptText = "";
@@ -355,7 +363,7 @@ class HarnessContentClass extends Component<HarnessState> {
       this.bind.promptText = text;
       this.attached = images;
       this.bind.images = images.length;
-      showToaster({ from: "bottom", message: e?.message || "Could not send.", timer: 3000 });
+      toast(e?.message || "No se pudo enviar.");
     }
   }
 
@@ -367,10 +375,11 @@ class HarnessContentClass extends Component<HarnessState> {
       if (this.bind.activeId === id) {
         this.closeStream?.();
         if (this.sessions[0]) await this.open(this.sessions[0].id, false);
-        else await this.startNew(false);
+        else if (this.bind.leftPane === "mine") await this.startNew(false);
+        else { this.bind.activeId = ""; this.bind.title = ""; this.transcript?.clear(); }
       }
     } catch (e: any) {
-      showToaster({ from: "bottom", message: e?.message || "Could not delete.", timer: 3000 });
+      toast(e?.message || "No se pudo borrar.");
     }
   }
 
@@ -380,7 +389,7 @@ class HarnessContentClass extends Component<HarnessState> {
     try {
       for (const f of files) this.attached.push(await shrink(f));
     } catch {
-      showToaster({ from: "bottom", message: "That image could not be read.", timer: 3000 });
+      toast("No se pudo leer esa imagen.");
     }
     this.attached = this.attached.slice(0, MAX_IMAGES);
     if (this.mounted) this.bind.images = this.attached.length;

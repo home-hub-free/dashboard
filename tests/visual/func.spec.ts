@@ -57,7 +57,7 @@ test.describe("functionality intact", () => {
     await expect(page.locator(".effects-list")).toBeVisible();
     await expect(page.locator(".effect-container").first()).toBeVisible();
 
-    await openMenu(page, "Gemma");
+    await openMenu(page, "Catalina");
     await expect(page.locator(".harness-view")).toBeVisible();
     await expect(page.locator(".hx-input")).toBeVisible();
 
@@ -535,11 +535,11 @@ for (const vp of [
       await gotoHome(page);
       // Four tabs, in this order; the old two are not tabs any more.
       const tabs = page.locator("#nav-bar .menu-item:not(.nav-refresh) .menu-item-text");
-      await expect(tabs).toHaveText(["Casa", "Agenda", "Gemma", "Más"]); // the signed-in member is the owner (fixtures.ts)
+      await expect(tabs).toHaveText(["Casa", "Agenda", "Catalina", "Más"]); // the same four for every member
       await expect(navTab(page, "Casa")).toHaveClass(/active/);
 
       await navTab(page, "Más").click();
-      const rows = page.locator(".more-view .more-row");
+      const rows = page.locator(".more-view button.more-row");
       await expect(rows).toHaveCount(3);
       await expect(rows.locator(".more-name")).toHaveText(["Listas", "Rutinas", "Ajustes"]);
       await expect(navTab(page, "Más")).toHaveClass(/active/);
@@ -552,8 +552,8 @@ for (const vp of [
 
       // Back through «Más» to the other one.
       await navTab(page, "Más").click();
-      await expect(page.locator(".more-view .more-row")).toHaveCount(3);
-      await page.locator(".more-view .more-row").nth(2).click();
+      await expect(rows).toHaveCount(3);
+      await rows.nth(2).click();
       await expect(page.locator(".settings-view")).toBeVisible();
       await expect(page.locator(".settings-view .signed-in-row")).toBeVisible();
       await expect(navTab(page, "Más")).toHaveClass(/active/);
@@ -563,6 +563,29 @@ for (const vp of [
       await waitHome(page);
       await expect(navTab(page, "Casa")).toHaveClass(/active/);
       await expect(navTab(page, "Más")).not.toHaveClass(/active/);
+    });
+
+    test("«Más» shows the owner «Avanzado»: the services' own pages, each a link that opens in its own tab", async ({ page }) => {
+      await gotoHome(page);
+      await navTab(page, "Más").click();
+      await expect(page.locator(".more-group")).toHaveText("Avanzado");
+      const links = page.locator(".more-view a.more-row");
+      await expect(links.locator(".more-name")).toHaveText(["Memoria", "Lo que la casa oye", "Lo que la casa piensa", "Taller de Claudio", "Servicios", "Node-RED"]);
+      for (const [i, at] of [":8144/memory.html", ":8144/listen.html", ":8142/", ":8144/eng.html", ":8200/", ":1880/"].entries()) {
+        await expect(links.nth(i)).toHaveAttribute("href", `http://192.168.1.232${at}`);
+        await expect(links.nth(i)).toHaveAttribute("target", "_blank");
+      }
+    });
+
+    test("another member's «Más» has no «Avanzado»", async ({ context, page }) => {
+      const ana = { ...fx.user, id: "u2", username: "ana", displayName: "Ana", owner: false };
+      await context.addInitScript((user) => localStorage.setItem("authUser", JSON.stringify(user)), ana);
+      await page.route("**/api/auth/me", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ user: ana }) }));
+      await gotoHome(page);
+      await navTab(page, "Más").click();
+      await expect(page.locator(".more-view button.more-row")).toHaveCount(3);
+      await expect(page.locator(".more-group")).toHaveCount(0);
+      await expect(page.locator(".more-view a.more-row")).toHaveCount(0);
     });
 
     test("a room row answers the keyboard (it is announced as a button)", async ({ page }) => {

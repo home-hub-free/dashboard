@@ -108,11 +108,12 @@ export async function stubBackend(page: Page) {
   await page.route("**/api/camera/**/ptz/**", (r) => r.fulfill(json({ ok: true, zone: "entrance", ttl_s: 0.4 })));
   await page.route("**/api/camera/**/imaging", (r) => r.fulfill(json({ ok: true, zone: "entrance", imaging: { brightness: 60, saturation: 50, contrast: 50, sharpness: 50 } })));
 
-  // The agent harness (owner only): its info, the conversations, and each conversation's event stream, which opens
+  // Catalina's tab: its info, the conversations (the owner's «Voz» pane asks with ?voice=1), and each conversation's event stream, which opens
   // with a full snapshot. The stream then stays open with nothing more to say, as it does between turns.
   await page.route("**/api/harness/info", (r) => r.fulfill(json(fx.harnessInfo)));
   await page.route("**/api/harness/sessions", (r) =>
     r.request().method() === "GET" ? r.fulfill(json({ sessions: fx.harnessSessions })) : r.fulfill(json({ ...fx.harnessSnapshots["h-old"], id: "h-new", items: [] })));
+  await page.route("**/api/harness/sessions?voice=1", (r) => r.fulfill(json({ sessions: fx.harnessVoice })));
   await page.route("**/api/harness/files?*", (r) => {
     const out = fx.harnessFiles[new URL(r.request().url()).searchParams.get("path") || ""];
     return out ? r.fulfill(json(out)) : r.fulfill({ status: 404, contentType: "application/json", body: '{"error":"no such folder"}' });

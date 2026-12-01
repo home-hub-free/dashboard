@@ -1,27 +1,41 @@
-<!-- «Más»: the lists and the set-up screens, one row each. -->
-<div class="more-view">
-    <button class="more-row" :onclick="this.go('lists')">
-        <span class="more-icon"><i class="iconoir-list"></i></span>
-        <span class="more-main">
-            <span class="more-name">Listas</span>
-            <span class="more-say">El súper, el mandado y los pendientes: lo que Catalina lleva apuntado.</span>
-        </span>
-        <i class="iconoir-nav-arrow-right more-chev"></i>
-    </button>
-    <button class="more-row" :onclick="this.go('automations')">
-        <span class="more-icon"><i class="iconoir-timer"></i></span>
-        <span class="more-main">
-            <span class="more-name">Rutinas</span>
-            <span class="more-say">Lo que la casa hace sola: «cuando no hay nadie en la cocina, apagar la luz».</span>
-        </span>
-        <i class="iconoir-nav-arrow-right more-chev"></i>
-    </button>
-    <button class="more-row" :onclick="this.go('settings')">
-        <span class="more-icon"><i class="iconoir-settings"></i></span>
-        <span class="more-main">
-            <span class="more-name">Ajustes</span>
-            <span class="more-say">Tu cuenta, los cuartos, la familia, los invitados y las cámaras.</span>
-        </span>
-        <i class="iconoir-nav-arrow-right more-chev"></i>
-    </button>
+<!-- «Más»: the lists and the set-up screens, one row each. The owner also gets «Avanzado»: the pages the
+     services serve for him (review pages, ops, Node-RED), each opened in its own tab. -->
+<div class="more-screen">
+    <div class="more-view">
+        <button class="more-row" :onclick="this.go('lists')">
+            <span class="more-icon"><i class="iconoir-list"></i></span>
+            <span class="more-main">
+                <span class="more-name">Listas</span>
+                <span class="more-say">El súper, el mandado y los pendientes: lo que Catalina lleva apuntado.</span>
+            </span>
+            <i class="iconoir-nav-arrow-right more-chev"></i>
+        </button>
+        <button class="more-row" :onclick="this.go('automations')">
+            <span class="more-icon"><i class="iconoir-timer"></i></span>
+            <span class="more-main">
+                <span class="more-name">Rutinas</span>
+                <span class="more-say">Lo que la casa hace sola: «cuando no hay nadie en la cocina, apagar la luz».</span>
+            </span>
+            <i class="iconoir-nav-arrow-right more-chev"></i>
+        </button>
+        <button class="more-row" :onclick="this.go('settings')">
+            <span class="more-icon"><i class="iconoir-settings"></i></span>
+            <span class="more-main">
+                <span class="more-name">Ajustes</span>
+                <span class="more-say">Tu cuenta, los cuartos, la familia, los invitados y las cámaras.</span>
+            </span>
+            <i class="iconoir-nav-arrow-right more-chev"></i>
+        </button>
+    </div>
+    <p class="more-group" :if="this.owner">Avanzado</p>
+    <div class="more-view" :if="this.owner">
+        <a class="more-row" :foreach="p in this.pages" :key="p.url" :href="p.url" target="_blank" rel="noopener">
+            <span class="more-icon"><i :class="p.icon"></i></span>
+            <span class="more-main">
+                <span class="more-name">${p.name}</span>
+                <span class="more-say">${p.say}</span>
+            </span>
+            <i class="iconoir-open-new-window more-chev"></i>
+        </a>
+    </div>
 </div>

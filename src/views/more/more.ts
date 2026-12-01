@@ -1,17 +1,32 @@
 import { Component } from "../../core/component";
 import { NavBar } from "../../components/nav-bar/nav-bar";
+import { currentUser } from "../../utils/auth";
 import template from "./more.html?raw";
 
-type MoreState = { go: (menuId: string) => void };
+type Page = { name: string; say: string; icon: string; url: string };
+type MoreState = { go: (menuId: string) => void; owner: boolean; pages: Page[] };
+
+// The owner's pages are served by the services themselves on the box (plain http, each with its own access; none is
+// behind nginx), so a link names the box and the service's port.
+const BOX = (import.meta as any).env?.VITE_BOX_URL || "http://192.168.1.232";
+const PAGES: Page[] = [
+  { name: "Memoria", say: "Lo que la casa guarda de la familia: cada dato, de qué tipo es y de dónde salió.", icon: "iconoir-brain", url: `${BOX}:8144/memory.html` },
+  { name: "Lo que la casa oye", say: "Lo que se oyó en los cuartos, lo que dijo la casa y lo que estuvo por decir.", icon: "iconoir-voice", url: `${BOX}:8144/listen.html` },
+  { name: "Lo que la casa piensa", say: "Lo que pasa en casa visto por la casa, y lo que le llamó la atención. Nada de esto actúa.", icon: "iconoir-activity", url: `${BOX}:8142/` },
+  { name: "Taller de Claudio", say: "Los trabajos que la casa le pasó a Claudio y lo que espera tu sí.", icon: "iconoir-tools", url: `${BOX}:8144/eng.html` },
+  { name: "Servicios", say: "Lo que corre en la caja: cómo está cada servicio, sus registros, reiniciarlo o publicar un cambio.", icon: "iconoir-server", url: `${BOX}:8200/` },
+  { name: "Node-RED", say: "Los flujos por donde pasa la voz y lo que la casa anuncia.", icon: "iconoir-git-fork", url: `${BOX}:1880/` },
+];
 
 /** «Más» — the door to the lists and the set-up screens (Listas, Rutinas, Ajustes). They keep their own
- * views; this screen only routes to them, and the bar keeps «Más» lit while one is open. */
+ * views; this screen only routes to them, and the bar keeps «Más» lit while one is open. The owner (the hub's
+ * `owner` on the signed-in user) also sees «Avanzado»: links to the pages the services serve for him. */
 class MoreContentClass extends Component<MoreState> {
   mount() {
     this.createBind({
       id: "more",
       template,
-      bind: { go: (menuId: string) => NavBar.go(menuId) },
+      bind: { go: (menuId: string) => NavBar.go(menuId), owner: !!currentUser()?.owner, pages: PAGES },
     });
   }
 }

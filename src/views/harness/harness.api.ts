@@ -2,8 +2,10 @@ import { server } from "../../utils/server-handler";
 import { authHeaders, getToken } from "../../utils/auth";
 
 /**
- * The agent harness over the hub (`/harness/*`, owner only): Pi running on the house's Gemma with tools
- * (repo `harness/`). Plain requests for what the owner does, one long-lived event stream per open conversation.
+ * Catalina over the hub (`/harness/*`, any signed-in member): the house's brain (repo `harness/`), typed to.
+ * Each member has their own conversations. Plain requests for what the member does, one long-lived event stream
+ * per open conversation. What is the owner's alone (the machine switch, the files, the rooms' spoken
+ * conversations) the harness refuses to everyone else.
  */
 
 export type ToolItem = { k: "tool"; id: string; name: string; args: any; done: boolean; ok?: boolean; text?: string; ms?: number };
@@ -15,17 +17,17 @@ export type Item =
   | { k: "note"; kind: string; text: string }
   | { k: "compact"; text?: string; tokensBefore?: number };
 
-export type Approval = { id: string; name: string; args: any; secret?: boolean };
-export type Profile = "owner" | "house";
-/** How a conversation answers: write = for the screen (Markdown); speak = one or two sentences a voice can say, as the house answers out loud. */
-export type Answer = "speak" | "write";
+export type Approval = { id: string; name: string; args: any; secret?: boolean; git?: boolean };
 export type FileEntry = { name: string; path: string; dir: boolean; size: number; modified: string };
 export type FileContent = { path: string; size: number; binary: boolean; text: string; truncated: boolean };
 export type SessionState = {
   id: string;
-  /** owner: every tool, asks before a change. house: Gemma in Catalina's place, house tools only, acts at once. */
-  profile?: Profile;
-  answer?: Answer;
+  /** The member this typed conversation belongs to; null for a room's spoken conversation (the owner reads those). */
+  user: string | null;
+  /** The room a spoken conversation happened in. */
+  talk?: string | null;
+  /** The machine's tools are switched on (owner only). */
+  machine?: boolean;
   name: string | null;
   busy: boolean;
   thinking: boolean;
@@ -34,9 +36,9 @@ export type SessionState = {
   context: { tokens: number | null; window: number; percent: number | null };
   queued: number;
 };
-export type Snapshot = SessionState & { items: Item[]; approvals: Approval[]; tools?: { name: string; description: string; asks: boolean }[] };
-export type SessionRow = { id: string; profile?: Profile; title: string; modified: string; messages: number; busy: boolean };
-export type Info = { model: string; contextWindow: number; maxTokens: number; slot: number; images: boolean; modelServer: boolean };
+export type Snapshot = SessionState & { items: Item[]; approvals: Approval[] };
+export type SessionRow = { id: string; machine?: boolean; talk?: string | null; title: string; modified: string; messages: number; busy: boolean };
+export type Info = { images: boolean; modelServer: boolean };
 export type StreamEvent = { t: string; [k: string]: any };
 
 const base = () => server + "harness/";
@@ -45,16 +47,19 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   const res = await fetch(base() + path, { method, headers: authHeaders(), body: body === undefined ? undefined : JSON.stringify(body) });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(res.status === 502 ? "The harness service is not running." : err?.error || `harness ${res.status}`);
+    // The service's own text is English; the family reads Spanish (COPY.md).
+    console.warn("harness:", res.status, err?.error);
+    throw new Error(res.status === 502 ? "Catalina no está disponible ahora." : "Catalina no pudo con eso. Intenta de nuevo.");
   }
   return res.json();
 }
 
 export const HarnessApi = {
   info: () => call<Info>("GET", "info"),
-  list: async () => (await call<{ sessions: SessionRow[] }>("GET", "sessions")).sessions,
-  create: (profile: Profile = "owner", answer: Answer = "write") => call<Snapshot>("POST", "sessions", { profile, answer }),
-  /** The harness's own files (its code and instructions, and what it keeps), read only. "" lists the two roots. */
+  /** The member's own conversations; `voice` (owner only): the rooms' spoken ones instead. */
+  list: async (voice = false) => (await call<{ sessions: SessionRow[] }>("GET", `sessions${voice ? "?voice=1" : ""}`)).sessions,
+  create: () => call<Snapshot>("POST", "sessions", {}),
+  /** Owner only. The harness's own files (its code and instructions, and what it keeps), read only. "" lists the two roots. */
   files: (path: string) => call<{ path: string; entries: FileEntry[] }>("GET", `files?path=${encodeURIComponent(path)}`),
   file: (path: string) => call<FileContent>("GET", `file?path=${encodeURIComponent(path)}`),
   remove: (id: string) => call<{ ok: boolean }>("DELETE", `sessions/${id}`),
@@ -64,7 +69,8 @@ export const HarnessApi = {
   abort: (id: string) => call<{ ok: boolean }>("POST", `sessions/${id}/abort`),
   compact: (id: string) => call<{ ok: boolean }>("POST", `sessions/${id}/compact`),
   approve: (id: string, callId: string, allow: boolean, always = false) => call<{ ok: boolean }>("POST", `sessions/${id}/approve`, { id: callId, allow, always }),
-  settings: (id: string, change: { mode?: "ask" | "auto"; thinking?: boolean; name?: string; forget?: string; answer?: Answer }) => call<SessionState>("POST", `sessions/${id}/settings`, change),
+  /** Owner only, except `name`. */
+  settings: (id: string, change: { machine?: boolean; mode?: "ask" | "auto"; thinking?: boolean; name?: string; forget?: string }) => call<SessionState>("POST", `sessions/${id}/settings`, change),
 };
 
 /**
