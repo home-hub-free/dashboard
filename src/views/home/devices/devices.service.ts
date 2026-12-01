@@ -94,6 +94,7 @@ function hourOptions(current: number): { v: string; label: string }[] {
 
 const LISTEN_WHY: Record<string, string> = {
   house_off: "La casa no está escuchando ningún cuarto.",
+  dev_mode: "En pausa mientras el modo desarrollo está encendido: «Catalina…» sí funciona.",
   room_off: "La casa no está escuchando este cuarto.",
   paused: "En pausa por un rato: alguien lo pidió por voz.",
   quiet_hours: "Cerrado por ahora: son horas de silencio.",

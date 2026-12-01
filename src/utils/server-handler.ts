@@ -728,7 +728,7 @@ export interface ListenRoom {
   quiet: [number, number];
   own_quiet: boolean;
   house_quiet: [number, number];
-  why: null | "house_off" | "room_off" | "paused" | "quiet_hours" | "sleep_sounds";
+  why: null | "house_off" | "dev_mode" | "room_off" | "paused" | "quiet_hours" | "sleep_sounds";
   satellite: boolean;
 }
 
