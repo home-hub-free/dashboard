@@ -1,4 +1,4 @@
-<!-- «Más»: the lists and the set-up screens, one row each. The owner also gets «Avanzado»: the pages the
+<!-- «Más»: the lists, the set-up screens and the members' cards, one row each. The owner also gets «Avanzado»: the pages the
      services serve for him (review pages, ops, Node-RED), each opened in its own tab. -->
 <div class="more-screen">
     <div class="more-view">
@@ -23,6 +23,14 @@
             <span class="more-main">
                 <span class="more-name">Ajustes</span>
                 <span class="more-say">Tu cuenta, los cuartos, la familia, los invitados y las cámaras.</span>
+            </span>
+            <i class="iconoir-nav-arrow-right more-chev"></i>
+        </button>
+        <button class="more-row" :onclick="this.go('profiles')">
+            <span class="more-icon"><i class="iconoir-user-love"></i></span>
+            <span class="more-main">
+                <span class="more-name">Perfiles</span>
+                <span class="more-say">Cómo prefiere cada quien que Catalina le conteste: lo que ella ha notado.</span>
             </span>
             <i class="iconoir-nav-arrow-right more-chev"></i>
         </button>

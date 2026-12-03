@@ -17,7 +17,7 @@ export interface IMenuItem {
   tabs?: Tab[];
   expanded: boolean;
   activeTabIndex: number;
-  /** Not a tab of its own: reached from this tab's screen (Listas, Rutinas and Ajustes live under «Más»). */
+  /** Not a tab of its own: reached from this tab's screen (Listas, Rutinas, Ajustes and Perfiles live under «Más»). */
   under?: string;
 }
 
@@ -78,6 +78,16 @@ export const NavBarItems: IMenuItem[] = [
     under: "more",
     icon: "settings",
     name: "Ajustes",
+    expanded: false,
+    activeTabIndex: -1,
+    tabs: [],
+  },
+  {
+    // How each member prefers to deal with Catalina, as the house has noted it (nlu/profiles.py): to look at.
+    id: "profiles",
+    under: "more",
+    icon: "user-love",
+    name: "Perfiles",
     expanded: false,
     activeTabIndex: -1,
     tabs: [],

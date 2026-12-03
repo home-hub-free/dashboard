@@ -90,6 +90,19 @@ for (const vp of VIEWPORTS) {
       await shot(page, "lists", vp.tag);
     });
 
+    test("profiles", async ({ page }) => {
+      await gotoHome(page);
+      await clickMenu(page, "Perfiles");
+      await page.waitForSelector("#profiles .profile-card", { timeout: 20_000 });
+      expect(await page.locator("#profiles .profile-card").count()).toBe(2);
+      expect(await page.locator("#profiles .profile-way").count()).toBe(6);
+      expect(await page.locator("#profiles .profile-way.settled").count()).toBe(1);
+      expect(await page.locator("#profiles .profile-note").count()).toBe(3);
+      expect(await page.locator("#profiles .profile-name").count()).toBe(2);
+      await page.waitForTimeout(400);
+      await shot(page, "profiles", vp.tag);
+    });
+
     test("automations", async ({ page }) => {
       await gotoHome(page);
       await clickMenu(page, "Rutinas");

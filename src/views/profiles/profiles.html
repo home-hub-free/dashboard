@@ -1,0 +1,60 @@
+<div class="page-col profiles-view">
+  <header class="page-head">
+    <div class="ph-kicker">Perfiles</div>
+    <h1 class="ph-title">Cómo le gusta a <em>cada quien</em></h1>
+    <p class="ph-lede">Lo que Catalina ha notado de cómo prefiere cada quien que le conteste.</p>
+  </header>
+
+  <p class="profiles-note">Catalina solo lo anota: todavía no cambia cómo contesta. Si algo está mal, quítalo.</p>
+  <p class="profiles-error" :if="this.error">${this.error}</p>
+
+  <div class="profiles-grid" :class:busy="this.busy">
+    <section class="panel profile-card" :foreach="p in this.profiles" :key="p.id">
+      <div class="profile-head">
+        <h2 class="profile-who">${p.name}</h2>
+        <span class="pill pill-outline">${p.talksLabel}</span>
+      </div>
+
+      <div class="profile-facts" :if="!p.none">
+        <span class="pill" :foreach="f in p.facts">${f}</span>
+      </div>
+      <p class="profile-quiet" :if="p.none">Cuando platique con Catalina, aquí va a aparecer lo que se note.</p>
+
+      <div class="profile-ways">
+        <div class="profile-way" :foreach="w in p.ways" :key="w.key" :class="w.cls">
+          <div class="way-ask">${w.ask}</div>
+          <div class="way-track" :class="w.pos">
+            <span class="way-end way-left">${w.left}<small>${w.leftN}</small></span>
+            <span class="way-rail"><span class="way-knob"></span></span>
+            <span class="way-end way-right">${w.right}<small>${w.rightN}</small></span>
+          </div>
+          <div class="way-state">${w.state}</div>
+        </div>
+      </div>
+
+      <div class="profile-block" :if="p.hasNotes">
+        <p class="section-title">Lo que se notó</p>
+        <div class="profile-note" :foreach="n in p.notes" :key="n.id">
+          <div class="note-main">
+            <span class="note-tags"><span class="pill pill-success">${n.about}</span><span class="note-how">${n.how} · ${n.when}</span></span>
+            <span class="note-text">${n.note}</span>
+          </div>
+          <button class="btn-icon btn-quiet" aria-label="Quitar esta nota" :onclick="this.forget('seen', n.id)"><i class="iconoir-cancel"></i></button>
+        </div>
+      </div>
+
+      <div class="profile-block" :if="p.hasNames">
+        <p class="section-title">Cómo le dice a las cosas</p>
+        <div class="profile-name" :foreach="n in p.names" :key="n.id">
+          <span class="name-pair"><span class="name-says">«${n.dice}»</span><i class="iconoir-arrow-right"></i><span class="name-is">${n.es}</span><small>${n.times}</small></span>
+          <button class="btn-icon btn-quiet" aria-label="Quitar este nombre" :onclick="this.forget('word', n.id)"><i class="iconoir-cancel"></i></button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="empty-state" :if="this.loaded && !this.profiles.length && !this.error">
+    <i class="iconoir-user-love"></i>
+    <p>Todavía no hay perfiles.</p>
+  </div>
+</div>

@@ -1,0 +1,131 @@
+// «Perfiles» — how each member prefers to deal with Catalina. Layout only: surfaces, pills and buttons come from ui/.
+#profiles {
+  .profiles-note {
+    margin: 0 0 var(--space-4);
+    color: var(--color-text-secondary);
+    font-size: .9rem;
+  }
+
+  .profiles-error { margin: 0 0 var(--space-3); color: var(--color-danger, var(--color-text-primary)); }
+
+  .profiles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: var(--space-4);
+    align-items: start;
+
+    &.busy { opacity: .6; pointer-events: none; }
+  }
+
+  .profile-card { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+
+  .profile-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+
+  .profile-who {
+    margin: 0;
+    font-family: var(--font-family-display);
+    font-stretch: var(--font-stretch-display);
+    font-weight: var(--font-weight-semibold);
+    font-size: 1.2rem;
+    overflow-wrap: anywhere;
+  }
+
+  .profile-facts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+  .profile-quiet { margin: 0; color: var(--color-text-tertiary); font-size: .9rem; }
+
+  .profile-ways { display: flex; flex-direction: column; gap: var(--space-3); }
+
+  // One way of being answered: its two sides, a rail between them, and a knob that sits in the middle while the
+  // evidence does not settle it.
+  .profile-way {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-tertiary);
+  }
+
+  .way-ask { font-size: .8rem; color: var(--color-text-tertiary); }
+
+  .way-track {
+    display: grid;
+    grid-template-columns: 1fr 56px 1fr;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .way-end {
+    display: flex;
+    flex-direction: column;
+    font-size: .9rem;
+    line-height: 1.2;
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+
+    small { font-size: .72rem; color: var(--color-text-tertiary); min-height: 1em; }
+  }
+
+  .way-right { text-align: right; align-items: flex-end; }
+
+  .way-rail {
+    position: relative;
+    height: 6px;
+    border-radius: var(--radius-full);
+    background: var(--color-border-light);
+  }
+
+  .way-knob {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--color-text-tertiary);
+    transition: left var(--duration-normal, 200ms) var(--ease-out);
+  }
+
+  .pos-left .way-knob { left: 0; background: var(--color-success); }
+  .pos-right .way-knob { left: 100%; background: var(--color-success); }
+  .pos-left .way-left,
+  .pos-right .way-right { color: var(--color-text-primary); font-weight: var(--font-weight-semibold); }
+
+  .way-state { font-size: .8rem; color: var(--color-text-tertiary); }
+  .profile-way.settled .way-state { color: var(--color-success-light); }
+
+  .profile-block { display: flex; flex-direction: column; gap: var(--space-2); }
+  .profile-block .section-title { margin: 0; }
+
+  .profile-note,
+  .profile-name {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+    border-radius: var(--radius-control);
+    background: var(--color-surface-tertiary);
+  }
+
+  .note-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+  .note-tags { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .note-how { font-size: .75rem; color: var(--color-text-tertiary); }
+  .note-text { overflow-wrap: anywhere; }
+
+  .name-pair {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    overflow-wrap: anywhere;
+
+    i { color: var(--color-text-tertiary); }
+    small { color: var(--color-text-tertiary); }
+  }
+
+  .name-is { font-weight: var(--font-weight-semibold); }
+}

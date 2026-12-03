@@ -94,6 +94,23 @@ export async function stubBackend(page: Page) {
           { id: "mandado", name: "mandado", items: [{ id: 4, text: "una báscula" }] },
           { id: "ferreteria", name: "ferretería", items: [] }] }))
       : r.fulfill(json({ ok: true })));
+  // The members' cards (nlu/profiles.py through the hub): one with something noted, one with nothing yet; a forget echoes ok.
+  await page.route("**/api/profiles**", (r) =>
+    r.request().method() === "GET"
+      ? r.fulfill(json({ need: 3, profiles: [
+          { id: "david", name: "David", talks: 14, said: 31, spoken: 11, typed: 3, words: 5, since: 1796000000, last: 1796250000, hours: { mañana: 3, tarde: 9, noche: 2, madrugada: 0 },
+            lines: { si: 1, no_ahora: 2 },
+            ways: [
+              { key: "respuesta", side: "corta", why: "dicho", count: { corta: 2, completa: 1 }, seen: [
+                { id: 1, ts: 1796240000, side: "corta", said: true, note: "David pidió que de ahora en adelante le conteste con un listo." },
+                { id: 2, ts: 1796150000, side: "completa", said: false, note: "David preguntó qué fue lo que apagó después de un listo." }] },
+              { key: "confirmar", side: null, why: null, count: { directo: 2 }, seen: [
+                { id: 3, ts: 1796200000, side: "directo", said: false, note: "A David le molestó que le pidiera confirmar para borrar una lista." }] },
+              { key: "detalle", side: null, why: null, count: {}, seen: [] }],
+            names: [{ id: 1, dice: "la lámpara grande", es: "luz de la sala", n: 2 }, { id: 2, dice: "el portón", es: "puerta de la cochera", n: 1 }] },
+          { id: "ana", name: "Ana", talks: 0, said: 0, spoken: 0, typed: 0, words: null, since: null, last: null, hours: { mañana: 0, tarde: 0, noche: 0, madrugada: 0 }, lines: {},
+            ways: [{ key: "respuesta", side: null, why: null, count: {}, seen: [] }, { key: "confirmar", side: null, why: null, count: {}, seen: [] }, { key: "detalle", side: null, why: null, count: {}, seen: [] }], names: [] }] }))
+      : r.fulfill(json({ ok: true })));
   await page.route("**/speaker/health", (r) => r.fulfill(json({ ok: true })));
   await page.route("**/speaker/profiles", (r) => r.fulfill(json(fx.profiles)));
   await page.route("**/memory/candidates", (r) => r.fulfill(json(fx.candidates)));

@@ -38,6 +38,7 @@ One idea, one word. Use exactly these.
 | Agenda | Agenda | Calendario |
 | Settings | Ajustes | Configuración |
 | The set-up tab (Listas + Rutinas + Ajustes) | Más | Menú |
+| A member's card of how they prefer Catalina to answer | Perfiles · un perfil · lo que se notó · quitar | Preferencias, datos |
 | A household list · an item on it | Listas · una lista · una cosa · apuntar / quitar | Notas, ítems, elementos, agregar |
 | Room / zone | cuarto | zona, habitación |
 | No room | Sin cuarto | Sin asignar |

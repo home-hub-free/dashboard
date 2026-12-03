@@ -4,7 +4,7 @@ import { expect, Locator, Page } from "@playwright/test";
  * Shared navigation for the specs — the ONE place that knows how the app is laid out:
  *
  *  - The bar has four tabs, Casa · Agenda · Catalina · Más (Catalina: every member's conversations with
- *    the house's brain). «Listas», «Rutinas» and «Ajustes»
+ *    the house's brain). «Listas», «Rutinas», «Ajustes» and «Perfiles»
  *    are rows of the «Más» screen (its `.more-row`s, in that order); while one is open the
  *    «Más» tab stays lit.
  *  - Home («Casa») is a list of room rows (`.casa-row`, id `row-<zone>`) plus ONE open
@@ -14,7 +14,7 @@ import { expect, Locator, Page } from "@playwright/test";
  */
 
 /** Screens that live under «Más», and the row that opens each. */
-const UNDER_MORE: Record<string, number> = { Listas: 0, Rutinas: 1, Ajustes: 2 };
+const UNDER_MORE: Record<string, number> = { Listas: 0, Rutinas: 1, Ajustes: 2, Perfiles: 3 };
 
 /** A bar tab by its visible name (the refresh/connection item is not a tab). */
 export function navTab(page: Page, name: string): Locator {

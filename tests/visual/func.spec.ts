@@ -540,8 +540,8 @@ for (const vp of [
 
       await navTab(page, "Más").click();
       const rows = page.locator(".more-view button.more-row");
-      await expect(rows).toHaveCount(3);
-      await expect(rows.locator(".more-name")).toHaveText(["Listas", "Rutinas", "Ajustes"]);
+      await expect(rows).toHaveCount(4);
+      await expect(rows.locator(".more-name")).toHaveText(["Listas", "Rutinas", "Ajustes", "Perfiles"]);
       await expect(navTab(page, "Más")).toHaveClass(/active/);
 
       await rows.nth(1).click();
@@ -552,7 +552,7 @@ for (const vp of [
 
       // Back through «Más» to the other one.
       await navTab(page, "Más").click();
-      await expect(rows).toHaveCount(3);
+      await expect(rows).toHaveCount(4);
       await rows.nth(2).click();
       await expect(page.locator(".settings-view")).toBeVisible();
       await expect(page.locator(".settings-view .signed-in-row")).toBeVisible();
@@ -583,7 +583,7 @@ for (const vp of [
       await page.route("**/api/auth/me", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ user: ana }) }));
       await gotoHome(page);
       await navTab(page, "Más").click();
-      await expect(page.locator(".more-view button.more-row")).toHaveCount(3);
+      await expect(page.locator(".more-view button.more-row")).toHaveCount(4);
       await expect(page.locator(".more-group")).toHaveCount(0);
       await expect(page.locator(".more-view a.more-row")).toHaveCount(0);
     });
