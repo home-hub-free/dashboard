@@ -18,6 +18,8 @@ export type HubProfile = {
   hours: Record<string, number>;
   ways: HubWay[];
   names: { id: number; dice: string; es: string; n: number }[];
+  /** As the family told Catalina («el 14 de marzo»); she reads it for a reminder on a birthday. */
+  birthday?: { id: number; month: number; day: number; year: number | null } | null;
   lines: Record<string, number>;
 };
 
@@ -37,6 +39,10 @@ export type ProfileView = {
   hasNotes: boolean;
   names: NameView[];
   hasNames: boolean;
+  /** «14 de marzo» (with the year when it was said); `birthdayId` throws it out. */
+  birthday: string;
+  birthdayId: number;
+  hasBirthday: boolean;
 };
 
 export type ProfilesState = {

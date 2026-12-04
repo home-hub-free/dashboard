@@ -20,6 +20,14 @@
       </div>
       <p class="profile-quiet" :if="p.none">Cuando platique con Catalina, aquí va a aparecer lo que se note.</p>
 
+      <div class="profile-block" :if="p.hasBirthday">
+        <p class="section-title">Cumpleaños</p>
+        <div class="profile-name profile-birthday">
+          <span class="name-pair"><i class="iconoir-gift"></i><span class="name-is">${p.birthday}</span></span>
+          <button class="btn-icon btn-quiet" aria-label="Quitar el cumpleaños" :onclick="this.forget('birthday', p.birthdayId)"><i class="iconoir-cancel"></i></button>
+        </div>
+      </div>
+
       <div class="profile-ways">
         <div class="profile-way" :foreach="w in p.ways" :key="w.key" :class="w.cls">
           <div class="way-ask">${w.ask}</div>

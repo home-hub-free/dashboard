@@ -55,7 +55,7 @@ class ProfilesContentClass extends Component<ProfilesState> {
     setTimeout(() => {
       if (!this.mounted) return;
       const drawn = document.querySelectorAll("#profiles .profile-note, #profiles .profile-name").length;
-      if (drawn !== view.reduce((n, p) => n + p.notes.length + p.names.length, 0)) assign();
+      if (drawn !== view.reduce((n, p) => n + p.notes.length + p.names.length + (p.hasBirthday ? 1 : 0), 0)) assign();
     }, 60);
   }
 

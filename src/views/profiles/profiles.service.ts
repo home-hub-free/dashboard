@@ -12,6 +12,8 @@ export async function fetchProfiles(): Promise<{ profiles: HubProfile[]; need: n
   return { profiles: Array.isArray(body?.profiles) ? body.profiles : [], need: Number(body?.need) || 3 };
 }
 
+const MONTH_NAMES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
 export async function forgetNoted(kind: string, id: number): Promise<void> {
   const res = await authedFetch(`${server}profiles/forget`, { method: "POST", body: JSON.stringify({ kind, id }) });
   if (!res.ok) throw new Error("No se pudo quitar");
@@ -68,6 +70,9 @@ export function buildProfiles(profiles: HubProfile[], need: number): ProfileView
       hasNotes: notes.length > 0,
       names,
       hasNames: names.length > 0,
+      birthday: p.birthday ? `${p.birthday.day} de ${MONTH_NAMES[p.birthday.month - 1]}${p.birthday.year ? ` de ${p.birthday.year}` : ""}` : "",
+      birthdayId: p.birthday?.id ?? 0,
+      hasBirthday: !!p.birthday,
     };
   });
 }
