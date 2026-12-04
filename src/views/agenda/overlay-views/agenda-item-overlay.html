@@ -40,9 +40,9 @@
       </div>
     </div>
 
-    <div class="ag-switch-row" :if="this.data.kind === 'event'">
-      <button class="switch" :class:on="this.data.allDay" aria-label="Todo el día" :onclick="this.actions.toggleAllDay(this.data)"><span class="knob"></span></button>
-      <span>Todo el día</span>
+    <div class="ag-switch-row">
+      <button class="switch" :class:on="this.data.allDay" aria-label="${this.data.kind === 'event' ? 'Todo el día' : 'Sin hora: cuando la casa me vea'}" :onclick="this.actions.toggleAllDay(this.data)"><span class="knob"></span></button>
+      <span>${this.data.kind === 'event' ? 'Todo el día' : 'Sin hora: cuando la casa me vea'}</span>
     </div>
   </div>
 
@@ -65,6 +65,7 @@
       <button class="ag-day" :class:active="this.data.weeklyDays.includes(6)" :onclick="this.actions.toggleDay(6, this.data)">S</button>
       <button class="ag-day" :class:active="this.data.weeklyDays.includes(0)" :onclick="this.actions.toggleDay(0, this.data)">D</button>
     </div>
+    <p class="section-hint" :if="this.data.every > 1 && this.data.repeat !== 'none' && this.data.repeat !== 'weekdays'">Se repite cada ${this.data.every} ${({ daily: 'días', weekly: 'semanas', monthly: 'meses', yearly: 'años' })[this.data.repeat]}.</p>
   </div>
 
   <div class="ag-section" :if="this.data.kind === 'event'">

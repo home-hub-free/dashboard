@@ -166,7 +166,7 @@ class AgendaContentClass extends Component<AgendaState> {
         hint: (f: AgendaForm) => formHint(f),
         setKind: (k: AgendaKind, f: AgendaForm) => { f.kind = k; if (k === "reminder") f.allDay = false; },
         toggleAllDay: (f: AgendaForm) => { f.allDay = !f.allDay; },
-        setRepeat: (r: string, f: AgendaForm) => { f.repeat = r; },
+        setRepeat: (r: string, f: AgendaForm) => { if (f.repeat !== r) f.every = 1; f.repeat = r; },
         toggleDay: (day: number, f: AgendaForm) => {
           // Reassign (never mutate in place) so the chips' :class re-evaluates (DESIGN.md §7).
           f.weeklyDays = f.weeklyDays.includes(day) ? f.weeklyDays.filter((d) => d !== day) : [...f.weeklyDays, day];

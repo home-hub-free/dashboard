@@ -87,17 +87,20 @@ export function remindLabel(min: number | null | undefined, kind: AgendaKind): s
 }
 
 /** The repeat chip, in Spanish, from the hub's `recurrence` key (`daily|weekdays|weekly[:d,d]|monthly|
- *  yearly`, 0 = Sunday). The hub's own `recurrence_label` is English; it is only the fallback for a
- *  key this build does not know. */
+ *  yearly`, an interval after a slash: `monthly/3`, `weekly/2:1,3`; 0 = Sunday). The hub's own
+ *  `recurrence_label` is only the fallback for a key this build does not know. */
 export function recurrenceLabel(recurrence: string | null, fallback = ""): string {
   if (!recurrence) return "";
-  const [freq, rest] = recurrence.split(":");
-  if (freq === "daily") return "diario";
+  const [head, rest] = recurrence.split(":");
+  const [freq, n] = head.split("/");
+  const every = Number(n) > 1 ? Number(n) : 0;
+  if (freq === "daily") return every ? `cada ${every} días` : "diario";
   if (freq === "weekdays") return "entre semana";
-  if (freq === "monthly") return "cada mes";
-  if (freq === "yearly") return "cada año";
+  if (freq === "monthly") return every ? `cada ${every} meses` : "cada mes";
+  if (freq === "yearly") return every ? `cada ${every} años` : "cada año";
   if (freq === "weekly") {
     const days = (rest || "").split(",").filter(Boolean).map(Number).filter((d) => d >= 0 && d <= 6);
+    if (every) return `cada ${every} semanas`;
     if (!days.length) return "cada semana";
     // Monday-first, like the grid.
     const names = days.sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => DOWS_LONG[d]);
@@ -124,7 +127,7 @@ export function decorate(items: AgendaItem[], people: Person[]): AgendaItemView[
     key: `${it.id}@${it.start}`,
     dateKey: it.start.slice(0, 10),
     recurrence_label: recurrenceLabel(it.recurrence, it.recurrence_label),
-    timeLabel: it.all_day ? "Todo el día" : timeLabel(it.start),
+    timeLabel: it.all_day ? (it.kind === "reminder" ? "Cuando te vea" : "Todo el día") : timeLabel(it.start),
     endLabel: it.end && !it.all_day ? timeLabel(it.end) : "",
     whoLabel: whoLabel(it.for_person, people),
     remindLabel: remindLabel(it.remind_min, it.kind),
@@ -199,6 +202,7 @@ export function emptyForm(kind: AgendaKind, dateKeyStr: string, people: Person[]
     allDay: false,
     repeat: "none",
     weeklyDays: [parseKey(dateKeyStr).getDay()],
+    every: 1,
     remind: "15",
     forPerson: "",
     zone: "",
@@ -214,9 +218,12 @@ export function formFromItem(it: AgendaItem, people: Person[], zones: string[]):
   const [date, time = ""] = it.start.split("T");
   let repeat = "none";
   let weeklyDays: number[] = [parseKey(date).getDay()];
+  let every = 1;
   if (it.recurrence) {
-    const [freq, rest] = it.recurrence.split(":");
+    const [head, rest] = it.recurrence.split(":");
+    const [freq, n] = head.split("/");
     repeat = freq;
+    if (Number(n) > 1) every = Number(n);
     if (freq === "weekly" && rest) weeklyDays = rest.split(",").map(Number);
   }
   const person = it.for_person ? people.find((p) => p.id === it.for_person || p.name.toLowerCase() === it.for_person!.toLowerCase()) : undefined;
@@ -230,6 +237,7 @@ export function formFromItem(it: AgendaItem, people: Person[], zones: string[]):
     allDay: it.all_day,
     repeat,
     weeklyDays,
+    every,
     remind: it.kind === "event" ? (it.remind_min == null ? "none" : String(it.remind_min)) : "none",
     forPerson: person ? person.id : it.for_person ?? "",
     zone: it.zone ?? "",
@@ -253,10 +261,11 @@ export function zoneChoices(current: string, zones: string[]): Array<{ value: st
  *  before branching (DESIGN.md §7 — bindrjs records dependencies per evaluation). */
 export function formHint(f: AgendaForm): string {
   const title = f.title.trim();
-  const { date, time, endTime, allDay, kind, repeat, weeklyDays } = f;
+  const { date, time, endTime, allDay, kind, repeat, weeklyDays, forPerson } = f;
   if (!title) return kind === "reminder" ? "Escribe qué te debe recordar la casa." : "Ponle un título al evento.";
   if (!date) return "Elige una fecha.";
   if (!allDay && !time) return "Elige una hora.";
+  if (kind === "reminder" && allDay && !forPerson) return "Elige para quién: la casa se lo dice cuando lo vea.";
   if (kind === "event" && !allDay && endTime && endTime <= time) return "El final tiene que ser después del inicio.";
   if (repeat === "weekly" && !weeklyDays.length) return "Elige al menos un día de la semana.";
   return "";
@@ -264,9 +273,10 @@ export function formHint(f: AgendaForm): string {
 
 export function formToBody(f: AgendaForm): Record<string, any> {
   const title = f.title.trim();
-  const allDay = f.kind === "event" && f.allDay;
+  const allDay = (f.kind === "event" || f.kind === "reminder") && f.allDay;   // a reminder with no hour: said when its person is seen
+  const head = f.every > 1 && f.repeat !== "weekdays" ? `${f.repeat}/${f.every}` : f.repeat;
   const recurrence =
-    f.repeat === "none" ? null : f.repeat === "weekly" ? `weekly:${[...f.weeklyDays].sort().join(",")}` : f.repeat;
+    f.repeat === "none" ? null : f.repeat === "weekly" ? `${head}:${[...f.weeklyDays].sort().join(",")}` : head;
   return {
     kind: f.kind,
     title,

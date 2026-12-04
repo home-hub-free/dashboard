@@ -95,6 +95,8 @@ export interface AgendaForm {
   /** "none" | "daily" | "weekdays" | "weekly" | "monthly" | "yearly" */
   repeat: string;
   weeklyDays: number[];
+  /** Every nth period of `repeat` (3 with monthly = every three months); 1 = every one. */
+  every: number;
   /** "none" | "0" | "15" | "30" | "60" | "1440" (events only). */
   remind: string;
   /** "" = everyone (house-wide), else a household user id. */

@@ -121,6 +121,31 @@ test.describe("agenda", () => {
     expect(errors).toEqual([]);
   });
 
+  test("a reminder with no hour is said when its person is seen: it needs a person and posts all_day", async ({ page }) => {
+    const errors: string[] = [];
+    await openAgenda(page, errors);
+    await page.locator("#agenda .agenda-actions .btn-outline", { hasText: "Nuevo recordatorio" }).click();
+    await page.waitForSelector("#agenda-item");
+    await page.fill("#ag_title", "Cortarme el pelo");
+    await page.locator("#agenda-item .ag-switch-row .switch").click();
+    await expect(page.locator("#agenda-item .ag-switch-row")).toContainText("Sin hora: cuando la casa me vea");
+    await expect(page.locator("#ag_time")).toHaveCount(0);
+    await expect(page.locator("#agenda-item .ag-hint")).toContainText("Elige para quién");
+    await page.locator("#agenda-item .toggle-button", { hasText: "Alejandra" }).click();
+    await expect(page.locator("#agenda-item .ag-hint")).toHaveCount(0);
+    await page.screenshot({ path: "test-results/agenda-when-seen.png" });
+    const [req] = await Promise.all([
+      page.waitForRequest((r) => r.url().endsWith("/api/agenda") && r.method() === "POST"),
+      page.locator("#agenda-item .btn-primary").click(),
+    ]);
+    const body = req.postDataJSON();
+    expect(body.kind).toBe("reminder");
+    expect(body.all_day).toBe(true);
+    expect(body.start).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(body.for_person).toBe("u3");
+    expect(errors).toEqual([]);
+  });
+
   test("edit prefills the form and PATCHes; delete confirms inline and DELETEs", async ({ page }) => {
     const errors: string[] = [];
     await openAgenda(page, errors);
