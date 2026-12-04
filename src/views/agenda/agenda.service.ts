@@ -1,5 +1,5 @@
 import { server, authedFetch, headers } from "../../utils/server-handler";
-import type { AgendaForm, AgendaItem, AgendaItemView, AgendaKind, DayCell, Person, UpcomingGroup } from "./agenda.model";
+import type { AgendaForm, AgendaItem, AgendaItemView, AgendaKind, AgendaLook, DayCell, Person, UpcomingGroup } from "./agenda.model";
 
 /**
  * Agenda API client + the pure helpers the view renders from (month grid, day/upcoming lists,
@@ -77,8 +77,16 @@ export function timeLabel(start: string): string {
   return `${Number(h)}:${m}`;
 }
 
-export function remindLabel(min: number | null | undefined, kind: AgendaKind): string {
-  if (kind !== "event" || min == null) return "";
+/** A reminder is said at its start in its own words (old `reminder` rows, and events stored from one since
+ *  2026-12-04); an entry with device writes changes them, in silence. */
+export function lookOf(it: AgendaItem): AgendaLook {
+  if (it.action?.length) return "device";
+  if (it.kind === "reminder" || (it.remind_min === 0 && it.message)) return "reminder";
+  return "event";
+}
+
+export function remindLabel(min: number | null | undefined, look: AgendaLook): string {
+  if (look !== "event" || min == null) return "";
   if (min === 0) return "al empezar";
   if (min < 60) return `${min} min antes`;
   if (min === 60) return "1 h antes";
@@ -122,16 +130,20 @@ export function whoLabel(forPerson: string | null, people: Person[]): string {
 export function decorate(items: AgendaItem[], people: Person[]): AgendaItemView[] {
   // Chronological, all-day first within a day (the hub sorts too; don't depend on it).
   const sorted = [...items].sort((a, b) => a.start.localeCompare(b.start) || a.title.localeCompare(b.title));
-  return sorted.map((it) => ({
+  return sorted.map((it) => {
+    const look = lookOf(it);
+    return {
     ...it,
     key: `${it.id}@${it.start}`,
+    look,
     dateKey: it.start.slice(0, 10),
     recurrence_label: recurrenceLabel(it.recurrence, it.recurrence_label),
-    timeLabel: it.all_day ? (it.kind === "reminder" ? "Cuando te vea" : "Todo el día") : timeLabel(it.start),
+    timeLabel: it.all_day ? (look === "reminder" && it.for_person ? "Cuando te vea" : "Todo el día") : timeLabel(it.start),
     endLabel: it.end && !it.all_day ? timeLabel(it.end) : "",
     whoLabel: whoLabel(it.for_person, people),
-    remindLabel: remindLabel(it.remind_min, it.kind),
-  }));
+    remindLabel: remindLabel(it.remind_min, look),
+    };
+  });
 }
 
 /** 42 Monday-first cells for the month, with per-day counts. */
@@ -158,8 +170,8 @@ export function buildCells(year: number, month: number, items: AgendaItemView[],
       today: key === todayKey,
       selected: key === selectedKey,
       count: list.length,
-      events: list.filter((x) => x.kind === "event").length,
-      reminders: list.filter((x) => x.kind === "reminder").length,
+      events: list.filter((x) => x.look !== "reminder").length,
+      reminders: list.filter((x) => x.look === "reminder").length,
     });
   }
   return cells;
@@ -229,7 +241,7 @@ export function formFromItem(it: AgendaItem, people: Person[], zones: string[]):
   const person = it.for_person ? people.find((p) => p.id === it.for_person || p.name.toLowerCase() === it.for_person!.toLowerCase()) : undefined;
   return {
     id: it.id,
-    kind: it.kind,
+    kind: lookOf(it) === "reminder" ? "reminder" : "event",
     title: it.title,
     date,
     time: it.all_day ? "09:00" : time.slice(0, 5),
@@ -238,7 +250,7 @@ export function formFromItem(it: AgendaItem, people: Person[], zones: string[]):
     repeat,
     weeklyDays,
     every,
-    remind: it.kind === "event" ? (it.remind_min == null ? "none" : String(it.remind_min)) : "none",
+    remind: lookOf(it) === "event" ? (it.remind_min == null ? "none" : String(it.remind_min)) : "none",
     forPerson: person ? person.id : it.for_person ?? "",
     zone: it.zone ?? "",
     notes: it.notes ?? "",

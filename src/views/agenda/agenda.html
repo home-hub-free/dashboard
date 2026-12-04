@@ -69,7 +69,7 @@
         :key="item.key"
         class="agenda-row"
         :class:past="item.past"
-        :class:reminder="item.kind === 'reminder'"
+        :class:reminder="item.look === 'reminder'"
       >
         <span class="row-time">
           <span class="t">${item.timeLabel}</span>
@@ -78,8 +78,9 @@
         <div class="row-body">
           <div class="row-title">${item.title}</div>
           <div class="row-meta">
-            <span class="pill pill-outline" :if="item.kind === 'reminder'"><i class="iconoir-bell"></i> Recordatorio</span>
-            <span class="pill"><i class="iconoir-user"></i> ${item.whoLabel}</span>
+            <span class="pill pill-outline" :if="item.look === 'reminder'"><i class="iconoir-bell"></i> Recordatorio</span>
+            <span class="pill pill-outline" :if="item.look === 'device'"><i class="iconoir-flash"></i> Cambio en la casa</span>
+            <span class="pill" :if="item.look !== 'device'"><i class="iconoir-user"></i> ${item.whoLabel}</span>
             <span class="pill" :if="item.recurrence_label"><i class="iconoir-repeat"></i> ${item.recurrence_label}</span>
             <span class="pill" :if="item.remindLabel"><i class="iconoir-alarm"></i> ${item.remindLabel}</span>
             <span class="pill" :if="item.zone"><i class="iconoir-home-simple-door"></i> ${item.zone}</span>
@@ -103,7 +104,7 @@
     <p class="section-title">Próximos 7 días</p>
     <div :foreach="group in this.upcoming" :key="group.key" class="upcoming-group">
       <button class="upcoming-day" :onclick="this.selectDay(group.key)">${group.label}</button>
-      <div :foreach="item in group.items" :key="item.key" class="upcoming-row" :class:reminder="item.kind === 'reminder'">
+      <div :foreach="item in group.items" :key="item.key" class="upcoming-row" :class:reminder="item.look === 'reminder'">
         <span class="row-time"><span class="t">${item.timeLabel}</span></span>
         <span class="upcoming-title">${item.title}</span>
         <span class="pill" :if="item.for_person"><i class="iconoir-user"></i> ${item.whoLabel}</span>

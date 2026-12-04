@@ -21,6 +21,29 @@ test.describe("agenda", () => {
     await page.waitForSelector("#agenda .agenda-row", { timeout: 20_000 });
   }
 
+  test("one calendar: a reminder stored as an event and a device change are labelled as such", async ({ page }) => {
+    const errors: string[] = [];
+    await openAgenda(page, errors);
+    const cells = page.locator("#agenda .day-cell");
+    const n = await cells.count();
+    let idx = -1;
+    for (let i = 0; i < n; i++) if ((await cells.nth(i).getAttribute("class"))!.includes("selected")) idx = i;
+    await cells.nth(idx + 4).click();
+    const rows = page.locator("#agenda .agenda-day .agenda-row");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toContainText("Cortarme el pelo");
+    await expect(rows.nth(0).locator(".row-time .t")).toHaveText("Cuando te vea");
+    await expect(rows.nth(0).locator(".pill", { hasText: "Recordatorio" })).toBeVisible();
+    await expect(rows.nth(0).locator(".pill", { hasText: "al empezar" })).toHaveCount(0);
+    await expect(rows.nth(1)).toContainText("Apagar Aire (sala)");
+    await expect(rows.nth(1).locator(".pill", { hasText: "Cambio en la casa" })).toBeVisible();
+    await expect(rows.nth(1).locator(".pill", { hasText: "Todos" })).toHaveCount(0);
+    const cell = page.locator("#agenda .day-cell.selected");
+    await expect(cell.locator(".mark.rem")).toHaveCount(1);
+    await expect(cell.locator(".mark.ev")).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
   test("renders today's items, lamps on the grid, and follows a day tap", async ({ page }) => {
     const errors: string[] = [];
     await openAgenda(page, errors);

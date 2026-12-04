@@ -214,4 +214,7 @@ export const agendaItems = [
   agendaItem({ id: "a5", kind: "reminder", title: "Vitaminas", message: "Vitaminas", start: `${agendaDay(2)}T08:00`, recurrence: "daily", recurrence_label: "cada día", remind_min: 0, for_person: "u3" }),
   agendaItem({ id: "a6", title: "Pago de la luz", start: `${agendaDay(-3)}T18:00`, past: true }),
   agendaItem({ id: "a7", title: "Vacaciones en la playa", start: `${agendaDay(12)}T06:00`, remind_min: null }),
+  // One calendar (2026-12-04): a reminder stored as an event said at its start, «cuando te vea»; a device change.
+  agendaItem({ id: "a8", title: "Cortarme el pelo", message: "Cortarme el pelo", start: agendaDay(4), all_day: true, remind_min: 0, for_person: "u1", recurrence: "monthly/3" }),
+  agendaItem({ id: "a9", title: "Apagar Aire (sala)", start: `${agendaDay(4)}T23:00`, remind_min: 0, recurrence: "daily", action: [{ id: "aire-sala", value: false }] }),
 ];

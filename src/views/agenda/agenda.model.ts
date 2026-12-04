@@ -1,10 +1,21 @@
 /**
  * Agenda view types (LOCAL_AGENDA). The hub's `timers` table is the household's one calendar:
- * events + reminders (one-shot or recurring), announced by the hub through the satellites.
+ * events, reminders and device changes at a time (one-shot or recurring), announced or done by the hub.
+ * One calendar (2026-12-04): the hub stores new reminders as events said at their start; rows stored
+ * as `reminder` before stay. `look` tells the three apart for the screen.
  * The dashboard reads dated OCCURRENCES (`GET /agenda?from&to`) and writes entries
  * (`POST/PATCH/DELETE /agenda`). Shapes mirror server/src/timers/agenda.ts.
  */
 export type AgendaKind = "event" | "reminder";
+/** What an entry is on screen: a reminder is said to a person at its start; a device entry changes devices. */
+export type AgendaLook = "event" | "reminder" | "device";
+
+/** One device write an entry does at its start (the hub's `action`). */
+export interface AgendaAction {
+  id: string;
+  value: unknown;
+  channel?: string;
+}
 
 /** One dated occurrence as the hub serves it (a recurring entry repeats its `id`). */
 export interface AgendaItem {
@@ -24,6 +35,8 @@ export interface AgendaItem {
   message: string | null;
   notes: string | null;
   status: "pending" | "fired" | "cancelled" | "running" | "stopped";
+  /** Device writes done at its start, in silence. */
+  action?: AgendaAction[];
   day: string;
   past: boolean;
 }
@@ -32,6 +45,7 @@ export interface AgendaItem {
 export interface AgendaItemView extends AgendaItem {
   /** Stable per-occurrence key (id + start). */
   key: string;
+  look: AgendaLook;
   dateKey: string;
   timeLabel: string;
   endLabel: string;
