@@ -93,6 +93,16 @@ export const NavBarItems: IMenuItem[] = [
     tabs: [],
   },
   {
+    // What repeats in the house, found by the night job (docs/plans/PATTERNS.md): the owner's alone, reached from «Más».
+    id: "patterns",
+    under: "more",
+    icon: "graph-up",
+    name: "Patrones",
+    expanded: false,
+    activeTabIndex: -1,
+    tabs: [],
+  },
+  {
     // Set-up screens (Rutinas, Ajustes) are reached from here: the bar keeps the
     // three things a person opens daily, plus this door to the rest.
     id: "more",

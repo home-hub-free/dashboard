@@ -37,6 +37,14 @@
     </div>
     <p class="more-group" :if="this.owner">Avanzado</p>
     <div class="more-view" :if="this.owner">
+        <button class="more-row" :onclick="this.go('patterns')">
+            <span class="more-icon"><i class="iconoir-graph-up"></i></span>
+            <span class="more-main">
+                <span class="more-name">Patrones</span>
+                <span class="more-say">Lo que la casa ve repetirse cada semana y nadie atiende todavía.</span>
+            </span>
+            <i class="iconoir-nav-arrow-right more-chev"></i>
+        </button>
         <a class="more-row" :foreach="p in this.pages" :key="p.url" :href="p.url" target="_blank" rel="noopener">
             <span class="more-icon"><i :class="p.icon"></i></span>
             <span class="more-main">

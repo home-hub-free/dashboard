@@ -9,6 +9,7 @@ import { AgendaContent } from "../../views/agenda/agenda";
 import { MoreContent } from "../../views/more/more";
 import { ListsContent } from "../../views/lists/lists";
 import { ProfilesContent } from "../../views/profiles/profiles";
+import { PatternsContent } from "../../views/patterns/patterns";
 import { MenuContentState } from "./menu-content.model";
 
 
@@ -80,6 +81,8 @@ class TabContentClass {
         return ListsContent;
       case 'profiles':
         return ProfilesContent;
+      case 'patterns':
+        return PatternsContent;
     }
 
     return null;

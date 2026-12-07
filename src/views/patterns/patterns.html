@@ -1,0 +1,43 @@
+<div class="page-col patterns-view">
+  <header class="page-head">
+    <div class="ph-kicker">Patrones</div>
+    <h1 class="ph-title">Lo que <em>se repite</em></h1>
+    <p class="ph-lede">Lo que la casa ve repetirse: lo que se hace a mano, los cuartos que se llenan y la gente en ellos.</p>
+  </header>
+
+  <section class="panel pat-page" :class:busy="this.busy">
+    <div class="pat-head">
+      <h2 class="pat-title">Patrones</h2>
+      <span class="pill pill-outline">solo tú</span>
+      <span class="pat-score" :if="this.score">${this.score}</span>
+    </div>
+
+    <div class="pat-filters">
+      <button class="pill pat-filter" :foreach="f in this.filters" :key="f.kind" :class="f.cls" :onclick="this.toggle(f.kind)">${f.label}</button>
+    </div>
+
+    <p class="pat-error" :if="this.error">${this.error}</p>
+    <p class="pat-empty" :if="this.loaded && this.empty && !this.error">Todavía no hay patrones. El trabajo de la noche los busca cada madrugada.</p>
+
+    <section class="pat-group" :foreach="g in this.groups" :key="g.key" :class="g.key">
+      <p class="pat-group-title">${g.title}</p>
+      <div class="pat-row" :foreach="r in g.rows" :key="r.id">
+        <div class="pat-main">
+          <span class="pat-name">${r.title}</span>
+          <span class="pat-when">${r.when}</span>
+          <span class="pat-warn" :if="r.warns"><i class="iconoir-warning-triangle"></i>deshace una regla: la regla no encaja</span>
+        </div>
+        <span class="pill pat-kind">${r.kindLabel}</span>
+        <div class="pat-evidence">
+          <span class="pat-dots" :if="r.hasDots"><span class="pat-dot" :foreach="d in r.dots" :key="d.key" :class="d.cls"></span></span>
+          <span class="pat-count" :if="r.hasDots">${r.count}</span>
+          <span class="pat-guess" :if="r.guess">${r.guessNote}</span>
+        </div>
+        <div class="pat-act">
+          <span class="pat-handled" :if="r.handledNote">${r.handledNote}</span>
+          <button class="btn-outline btn-inline pat-dismiss" :if="r.canDismiss" :onclick="this.dismiss(r.id)">Descartar</button>
+        </div>
+      </div>
+    </section>
+  </section>
+</div>
