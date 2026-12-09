@@ -264,7 +264,8 @@ export function buildTargetOptions(devices: Device[]): CATargetOption[] {
 }
 
 export function buildSensorOptions(sensors: Sensor[]): CASensorOption[] {
-  return sensors.map((sensor) => ({ sensor, label: `${sensor.name} · ${roomLabel(sensor.zone)}` }));
+  // A who-is-home sensor («Ana en casa») belongs to no room: its name says it all.
+  return sensors.map((sensor) => ({ sensor, label: sensor.sensorType === "home" ? sensor.name : `${sensor.name} · ${roomLabel(sensor.zone)}` }));
 }
 
 // ---------------------------------------------------------------------------

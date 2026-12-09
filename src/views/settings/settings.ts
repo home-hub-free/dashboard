@@ -3,6 +3,7 @@ import template from "./settings.html?raw";
 import { SettingsState } from "./settings.model";
 import { HouseholdService, HouseholdServiceClass, timesSeen } from "./household.service";
 import { GuestsService } from "./guests.service";
+import { PresenceService } from "./presence.service";
 import type { Treatment } from "../../utils/guests";
 import { currentUser } from "../../utils/auth";
 import type { Person } from "../../utils/server-handler";
@@ -57,6 +58,15 @@ class SettingsContentClass extends Component<SettingsState> {
 
         signedInName: currentUser()?.displayName || "",
         meId: "",
+        phoneShown: false,
+        phonePaired: false,
+        phoneCanPair: false,
+        phoneCount: "",
+        phoneHint: "",
+        phoneMsg: "",
+        phoneBusy: false,
+        pairPhone: () => PresenceService.pair(),
+        unpairPhone: () => PresenceService.unpair(),
         households: [],
         householdsLoading: true,
         householdError: "",
@@ -249,6 +259,7 @@ class SettingsContentClass extends Component<SettingsState> {
 
     this.householdService.attach(this.bind);
     GuestsService.attach(this.bind);
+    PresenceService.attach(this.bind);
 
     const refresh = () => {
       if (this.mounted) this.bind.rooms = buildRooms();
@@ -307,6 +318,7 @@ class SettingsContentClass extends Component<SettingsState> {
   unmount() {
     this.unsubscribeRooms.forEach((u) => u());
     this.unsubscribeRooms = [];
+    PresenceService.detach();
     this.householdService.detach();
     super.unmount();
   }

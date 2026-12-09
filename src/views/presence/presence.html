@@ -1,0 +1,55 @@
+<div class="page-col presence-view">
+  <header class="page-head">
+    <div class="ph-kicker">Presencia</div>
+    <h1 class="ph-title">Quién está <em>en casa</em></h1>
+    <p class="ph-lede">La casa le pregunta por Wi-Fi al teléfono de cada quien si sigue aquí. Esto es lo que contestaron.</p>
+  </header>
+
+  <p class="pres-error" :if="this.error">${this.error}</p>
+  <p class="pres-empty" :if="this.loaded && !this.watching && !this.error">La casa no está revisando quién está en este momento.</p>
+
+  <section class="panel pres-house" :if="this.loaded && this.watching" :class="this.houseTone">
+    <span class="pill pres-pill" :class="this.houseTone">${this.house}</span>
+    <p class="pres-say">${this.houseSay}</p>
+  </section>
+
+  <div class="pres-ranges" :if="this.loaded && this.watching">
+    <button class="pill pres-range" :foreach="r in this.ranges" :key="r.days" :class="r.cls" :onclick="this.pick(r.days)">${r.label}</button>
+  </div>
+
+  <section class="panel pres-card" :foreach="m in this.members" :key="m.key">
+    <div class="pres-head">
+      <div class="pres-who">
+        <h2 class="pres-name">${m.name}</h2>
+        <span class="pres-phone" :if="m.phone">${m.phone}</span>
+      </div>
+      <span class="pill pres-pill" :class="m.tone">${m.pill}</span>
+    </div>
+    <p class="pres-say">${m.sentence}</p>
+
+    <div class="pres-stats" :if="m.hasStats">
+      <div class="pres-stat" :foreach="s in m.stats" :key="s.key">
+        <span class="pres-stat-label">${s.label}</span>
+        <span class="pres-stat-value">${s.value}</span>
+      </div>
+    </div>
+
+    <figure class="pres-chart" :if="m.hasDays">
+      <figcaption class="pres-legend">
+        <span class="pres-key out"><i></i>Fuera</span>
+        <span class="pres-key blip"><i></i>Tardó en contestar</span>
+        <span class="pres-key wrong"><i></i>Callado estando en casa</span>
+      </figcaption>
+      <div class="pres-day" :foreach="d in m.days" :key="d.key">
+        <span class="pres-day-label">${d.label}</span>
+        <div class="pres-track">
+          <i class="pres-seg" :foreach="g in d.segs" :key="g.key" :class="g.cls" :style="g.style" :title="g.title"></i>
+        </div>
+      </div>
+      <div class="pres-day pres-axis">
+        <span class="pres-day-label"></span>
+        <div class="pres-hours"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+      </div>
+    </figure>
+  </section>
+</div>

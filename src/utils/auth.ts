@@ -20,6 +20,9 @@ export interface SessionUser {
   /** The hub's word that this member administers the house: in Catalina's tab, the machine switch, the files and the
    *  rooms' spoken conversations are theirs alone. */
   owner?: boolean;
+  /** Settings → Familia: the member's «En casa / Fuera» chip (utils/home.ts `whereChip`); empty when the house cannot tell. */
+  whereLabel?: string;
+  whereCls?: string;
 }
 
 const TOKEN_KEY = "authToken";

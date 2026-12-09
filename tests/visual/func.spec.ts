@@ -571,7 +571,7 @@ for (const vp of [
       await navTab(page, "Más").click();
       await expect(page.locator(".more-group")).toHaveText("Avanzado");
       // The owner's own screens first, then the services' pages.
-      await expect(page.locator(".more-view").nth(1).locator("button.more-row .more-name")).toHaveText(["Patrones", "Baterías"]);
+      await expect(page.locator(".more-view").nth(1).locator("button.more-row .more-name")).toHaveText(["Patrones", "Baterías", "Presencia"]);
       const links = page.locator(".more-view a.more-row");
       await expect(links.locator(".more-name")).toHaveText(["Memoria", "Lo que la casa oye", "Taller de Claudio", "Servicios", "Node-RED"]);
       for (const [i, at] of [":8144/memory.html", ":8144/listen.html", ":8144/eng.html", ":8200/", ":1880/"].entries()) {

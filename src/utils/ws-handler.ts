@@ -140,6 +140,11 @@ export function initWebSockets() {
     bus.emit('lists:changed', change || {});
   });
 
+  // Who is home (the hub's home/driver.ts): Settings' chips and the owner's «Presencia» page follow it live.
+  socket.on('home-update', (home) => {
+    bus.emit('home:changed', home || null);
+  });
+
   socket.on('sensor-declare', (sensor) => {
     const isNew = !store.get('sensors').some((s) => s.id === sensor.id);
     SensorActions.declare(sensor);

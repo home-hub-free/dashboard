@@ -1,3 +1,4 @@
+import { PresenceService } from "./presence.service";
 import { showToaster } from "../../components/popup-message/popup-message";
 import { plainData } from "../../core/plain-data";
 import {
@@ -934,7 +935,7 @@ export class HouseholdServiceClass {
 
   async refresh() {
     try {
-      this.state.households = await listUsers();
+      this.state.households = PresenceService.decorate(await listUsers());
     } catch (err: any) {
       this.state.householdError = err?.message || "No se pudo cargar la familia";
     } finally {

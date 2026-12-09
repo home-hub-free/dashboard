@@ -11,6 +11,7 @@ import { ListsContent } from "../../views/lists/lists";
 import { ProfilesContent } from "../../views/profiles/profiles";
 import { PatternsContent } from "../../views/patterns/patterns";
 import { BatteriesContent } from "../../views/batteries/batteries";
+import { PresenceContent } from "../../views/presence/presence";
 import { MenuContentState } from "./menu-content.model";
 
 
@@ -86,6 +87,8 @@ class TabContentClass {
         return PatternsContent;
       case 'batteries':
         return BatteriesContent;
+      case 'presence':
+        return PresenceContent;
     }
 
     return null;

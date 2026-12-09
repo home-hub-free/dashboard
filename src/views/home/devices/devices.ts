@@ -592,6 +592,9 @@ function buildGroups(devices: Device[], zoneOrder: string[], sensors: Sensor[], 
   }
   const sensorsByZone = new Map<string, Sensor[]>();
   for (const s of sensors) {
+    // «Ana en casa», «Alguien en casa» (the hub's who-is-home sensors) are about people, not a room: they are read
+    // in Ajustes and «Presencia», and offered to the routines; Casa draws rooms.
+    if (s.sensorType === "home") continue;
     const zone = (s.zone || "").trim() || UNASSIGNED;
     (sensorsByZone.get(zone) ?? sensorsByZone.set(zone, []).get(zone)!).push(s);
   }

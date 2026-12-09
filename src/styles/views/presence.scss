@@ -1,0 +1,64 @@
+// «Presencia» — who is home and how each paired phone answered, the owner's. Layout and the tracks' marks only: panel,
+// pill and type come from ui/. The data colours are the ones «Baterías» validated on this plate (dark mode, CVD-safe):
+// blue for time out of the house, amber for a short silence; the error colour marks the one case that is a fault.
+#presence {
+  --pres-out: #338ced;
+  --pres-blip: #d28e05;
+
+  .pres-error { margin: 0 0 var(--space-4); color: var(--color-error); }
+  .pres-empty { margin: 0; color: var(--color-text-tertiary); font-size: .9rem; }
+
+  .pres-house { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-4); text-align: left; }
+  .pres-ranges { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+  .pres-range {
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-secondary);
+    cursor: pointer;
+    min-height: 32px;
+    &.active { background: var(--color-primary-rgba-20); color: var(--color-primary-light); border-color: transparent; }
+  }
+
+  .pres-card { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-4); min-width: 0; }
+  .pres-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+  .pres-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .pres-name {
+    margin: 0;
+    font-stretch: var(--font-stretch-display);
+    font-weight: var(--font-weight-semibold);
+    font-size: 1.2rem;
+  }
+  .pres-phone { font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
+  .pres-pill { flex: none; background: transparent; }
+  .pres-pill.good { color: var(--color-success); border: 1px solid var(--color-success); }
+  .pres-pill.out { color: var(--pres-out); border: 1px solid var(--pres-out); }
+  .pres-pill.bad { color: var(--color-error); border: 1px solid var(--color-error); }
+  .pres-pill.quiet { color: var(--color-text-secondary); border: 1px solid var(--color-border); }
+  .pres-say { margin: 0; color: var(--color-text-secondary); }
+
+  .pres-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: var(--space-2); }
+  .pres-stat {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-chip);
+    background: var(--color-surface-secondary);
+  }
+  .pres-stat-label { font-size: .75rem; color: var(--color-text-tertiary); }
+  .pres-stat-value { font-family: var(--font-family-data); font-feature-settings: "tnum" 1; font-size: 1.05rem; }
+
+  // One 24 h track per day, newest last; a mark is a stretch the phone did not answer.
+  .pres-chart { margin: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+  .pres-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-bottom: var(--space-2); font-size: .8rem; color: var(--color-text-secondary); }
+  .pres-key { display: inline-flex; align-items: center; gap: var(--gap-icon); }
+  .pres-key i { width: 10px; height: 10px; border-radius: 2px; }
+  .pres-key.out i { background: var(--pres-out); }
+  .pres-key.blip i { background: var(--pres-blip); }
+  .pres-key.wrong i { background: var(--color-error); }
+  .pres-day { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+  .pres-day-label { font-family: var(--font-family-data); font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
+  .pres-track { position: relative; height: 14px; border-radius: 3px; background: var(--color-surface-secondary); overflow: hidden; }
+  .pres-seg { position: absolute; top: 0; bottom: 0; min-width: 2px; border-radius: 2px; }
+  .pres-seg.out { background: var(--pres-out); }
+  .pres-seg.blip { background: var(--pres-blip); }
+  .pres-seg.wrong { background: var(--color-error); }
+  .pres-hours { display: flex; justify-content: space-between; font-family: var(--font-family-data); font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
+}

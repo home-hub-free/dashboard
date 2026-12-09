@@ -264,6 +264,15 @@ now as % with its level icon and when it was read, with how often the board wake
 takes it; a native tooltip per day). Range pills 7 días · 30 días · 1 año; a month table appears past one month. The
 chart's amber and blue are its own data colours, validated against the plate, and are not device-state lamps.
 
+### Presencia: who is home (`views/presence/`, `styles/views/presence.scss`)
+The owner's, reached from «Más → Avanzado». The house's own line first (sage «Hay alguien en casa», blue «Casa sola»,
+quiet «Sin datos»), then one card per member from the hub's `/home` and `/home/record`: a pill («En casa», «Fuera desde
+14:10», «Sin datos», red «Vuelve a vincular»), one sentence on whether the wait before someone counts as out holds for
+that phone, four stats, and one 24 h track per day with every stretch the phone did not answer (blue out, amber a short
+silence, the error colour for a silence while the person was seen inside; a native tooltip per mark). Range pills 7 días ·
+14 días. A member pairs their phone in Ajustes → «Tu teléfono», once, from the phone itself; each family row there carries
+an «En casa / Fuera» chip. The blue and amber are the data colours «Baterías» validated, not device-state lamps.
+
 ### Automations list (`views/automations/`)
 One card per target device (round device icon + name), with each rule as a recessed
 row carrying a **live enabled dot + left accent** (success when enabled, muted gray

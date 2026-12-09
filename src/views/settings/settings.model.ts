@@ -31,6 +31,16 @@ export type SettingsState = {
   signedInName: string
   meId: string
   households: SessionUser[]
+  // «Tu teléfono» (presence.service.ts): the member's phone, paired once, tells the house whether they are home.
+  phoneShown: boolean      // the hub is watching who is home
+  phonePaired: boolean
+  phoneCanPair: boolean    // this page is open on a phone that is not paired (or must be paired again)
+  phoneCount: string
+  phoneHint: string
+  phoneMsg: string
+  phoneBusy: boolean
+  pairPhone: () => void
+  unpairPhone: () => void
   householdsLoading: boolean // roster fetch in flight → skeleton rows, not an empty list
   householdError: string
   newUsername: string

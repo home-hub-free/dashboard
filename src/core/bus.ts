@@ -26,6 +26,8 @@ export type BusEvents = {
   // A household list changed on the hub (the dashboard, voice or the Catalina chat wrote it) — the socket
   // mirror of `lists-update`; the Listas view refetches.
   'lists:changed': { list?: string };
+  // Who is home changed on the hub (a member left or came back, the house emptied) — the socket mirror of `home-update`.
+  'home:changed': import('../utils/home').HomeNow | null;
 };
 
 type Handler<K extends keyof BusEvents> = (data: BusEvents[K]) => void;

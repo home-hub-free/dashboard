@@ -113,6 +113,16 @@ export const NavBarItems: IMenuItem[] = [
     tabs: [],
   },
   {
+    // Who is home and how each paired phone answered (the hub's /home and /home/record): the owner's alone, reached from «Más».
+    id: "presence",
+    under: "more",
+    icon: "home-user",
+    name: "Presencia",
+    expanded: false,
+    activeTabIndex: -1,
+    tabs: [],
+  },
+  {
     // Set-up screens (Rutinas, Ajustes) are reached from here: the bar keeps the
     // three things a person opens daily, plus this door to the rest.
     id: "more",

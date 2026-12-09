@@ -141,11 +141,26 @@ function quantity(sensor: Sensor | undefined, channel: string): { what: string; 
 
 type SensorCond = Extract<ArmCondition, { kind: "sensor" }>;
 
+/** The hub's who-is-home sensors («Ana en casa», «Alguien en casa»: server/src/home/) in words: a member coming and
+ *  going, or the house left alone. Null for any other sensor. */
+function homeText(sensor: Sensor | undefined, value: boolean, edge: boolean): string | null {
+  if (sensor?.sensorType !== "home") return null;
+  if (sensor.id === "home-anyone") {
+    if (edge) return value ? "alguien llega a la casa" : "la casa se queda sola";
+    return value ? "hay alguien en la casa" : "la casa está sola";
+  }
+  const who = sensor.name.replace(/ en casa$/, "");
+  if (edge) return value ? `${who} llega a la casa` : `${who} sale de la casa`;
+  return value ? `${who} está en la casa` : `${who} no está en la casa`;
+}
+
 /** A sensor predicate. `edge` = it is what starts the rule («sube de 28°»); otherwise it is
  *  a standing condition on an action («está arriba de 28°»). */
 function sensorCondText(data: SentenceData, c: SensorCond, edge: boolean, html: boolean): string {
   const sensor = data.sensors.find((s) => s.id === c.nodeId);
   if (typeof c.value === "boolean") {
+    const home = homeText(sensor, c.value, edge);
+    if (home) return home;
     if (isPresenceLike(sensor, c.channel)) {
       return c.value ? `hay alguien en ${sensorPlace(sensor)}` : `no hay nadie en ${sensorPlace(sensor)}`;
     }
@@ -164,6 +179,7 @@ function sensorCondText(data: SentenceData, c: SensorCond, edge: boolean, html: 
 /** A sensor trigger with no predicate of its own: it fires on every change. */
 function bareTriggerText(data: SentenceData, t: Extract<Trigger, { source: "sensor" }>): string {
   const sensor = data.sensors.find((s) => s.id === t.nodeId);
+  if (sensor?.sensorType === "home") return sensor.id === "home-anyone" ? "la casa se queda sola o alguien llega" : `${sensor.name.replace(/ en casa$/, "")} llega o sale`;
   if (isPresenceLike(sensor, t.channel)) return `alguien entra o sale ${de(sensorPlace(sensor))}`;
   if (t.channel === "temperature" || t.channel === "humidity") return `cambia ${quantity(sensor, t.channel).what}`;
   return `cambia ${sensor?.name || "un sensor que ya no existe"}`;

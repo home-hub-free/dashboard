@@ -53,6 +53,14 @@
             </span>
             <i class="iconoir-nav-arrow-right more-chev"></i>
         </button>
+        <button class="more-row" :onclick="this.go('presence')">
+            <span class="more-icon"><i class="iconoir-home-user"></i></span>
+            <span class="more-main">
+                <span class="more-name">Presencia</span>
+                <span class="more-say">Quién está en casa, y qué tan bien lo dice el teléfono de cada quien.</span>
+            </span>
+            <i class="iconoir-nav-arrow-right more-chev"></i>
+        </button>
         <a class="more-row" :foreach="p in this.pages" :key="p.url" :href="p.url" target="_blank" rel="noopener">
             <span class="more-icon"><i :class="p.icon"></i></span>
             <span class="more-main">

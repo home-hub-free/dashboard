@@ -46,6 +46,27 @@
             <i class="iconoir-key-alt"></i> Cambiar mi contraseña
         </button>
 
+        <!-- The member's phone, paired once from the phone itself: the house asks it over Wi-Fi whether it is still here,
+             and so knows who is home (server/src/home/). Shown while the hub is watching. -->
+        <div class="voice-id" id="set-phone" :if="this.phoneShown">
+            <div class="voice-id-head">
+                <span class="voice-id-title"><i class="iconoir-smartphone-device"></i> Tu teléfono</span>
+                <span class="voice-id-count">${this.phoneCount}</span>
+            </div>
+            <p class="voice-id-hint">${this.phoneHint}</p>
+            <div class="voice-id-actions" :if="this.phoneCanPair">
+                <button class="add-range-btn" :class="this.phoneBusy ? 'busy' : ''" :onmouseup="this.pairPhone()">
+                    <i class="iconoir-wifi"></i> <span>Este es mi teléfono</span>
+                </button>
+            </div>
+            <div class="voice-id-actions" :if="this.phonePaired">
+                <button class="remove-btn" :onmouseup="this.unpairPhone()">
+                    <i class="iconoir-trash"></i> Desvincular
+                </button>
+            </div>
+            <p class="voice-id-msg" :if="this.phoneMsg">${this.phoneMsg}</p>
+        </div>
+
         <div class="voice-id" :if="this.voiceIdEnabled">
             <div class="voice-id-head">
                 <span class="voice-id-title"><i class="iconoir-voice"></i> Reconocimiento de voz</span>
@@ -420,6 +441,7 @@
                 <div class="household-name">
                     <span class="household-display">${user.displayName}</span>
                     <span class="household-you" :if="user.id === this.meId">tú</span>
+                    <span class="pill household-where" :class="user.whereCls" :if="user.whereLabel">${user.whereLabel}</span>
                 </div>
                 <button
                     class="remove-btn"
