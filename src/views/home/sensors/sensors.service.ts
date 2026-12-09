@@ -1,6 +1,7 @@
 import { showToaster } from "../../../components/popup-message/popup-message";
 import { submitDataChange } from "../../../utils/server-handler";
 import { ClimateCal, Sensor } from "./sensors.model";
+import { batteryGlance } from "../../../utils/battery";
 
 export class SensorsServiceClass {
   constructor () {}
@@ -72,6 +73,38 @@ export class SensorsServiceClass {
       parts.push(`se restan ${Number(cal.offset).toFixed(1)} °C del calor del propio sensor${cal.warming ? " (calentándose)" : ""}`);
     }
     return { calText, accLine: parts.join(" · ") };
+  }
+
+  /** A battery board's cell for its sheet; every text "" for a sensor without one.
+   * The reading is taken at the start of each wake, before the radio loads the cell,
+   * so at night it is the real charge; in the sun the charger lifts it. */
+  batteryTexts(sensor: Sensor, now = Date.now()): { battLine: string; battIcon: string; battNote: string; battWhen: string } {
+    const pct = Number(sensor.battery);
+    if (sensor.battery === undefined || !Number.isFinite(pct) || pct < 0) return { battLine: "", battIcon: "", battNote: "", battWhen: "" };
+    const mv = Number(sensor.batteryMv);
+    const hasMv = Number.isFinite(mv) && mv > 0;
+    // The % and its level icon; the voltage stays behind the scenes (it decides «Llena.» below).
+    const battLine = `${Math.round(pct)}%`;
+    const battIcon = batteryGlance(sensor).icon;
+    const battNote = sensor.chargerFault
+      ? "El cargador marca una falla: revisa que la pila y el panel estén bien conectados."
+      : (hasMv ? mv >= 4150 : pct >= 100)
+        ? "Llena."
+        : pct <= 20
+          ? "Baja: si se acaba deja de reportar hasta que el sol la recargue."
+          : "";
+    let battWhen = "";
+    const at = Number(sensor.batteryAt);
+    if (Number.isFinite(at) && at > 0) {
+      const d = new Date(at);
+      const time = d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false });
+      const sameDay = new Date(now).toDateString() === d.toDateString();
+      const day = sameDay ? "" : ` del ${d.toLocaleDateString("es-MX", { day: "numeric", month: "short" })}`;
+      // Asleep for more than two wakes in a row: say so, the cell may be too low to report.
+      const late = sensor.sleepS && now - at > 2.5 * sensor.sleepS * 1000;
+      battWhen = `${late ? "Sin lectura desde las" : "Leída a las"} ${time}${day}`;
+    }
+    return { battLine, battIcon, battNote, battWhen };
   }
 
   private formatTempHumiditySensor(sensor: Sensor) {

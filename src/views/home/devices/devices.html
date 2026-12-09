@@ -323,6 +323,8 @@
                 <span class="metric"><i class="iconoir-temperature-high"></i> ${sensor.value.temperature}<span class="acc" :if="sensor.accText">${sensor.accText}</span></span>
                 <span class="metric"><i class="iconoir-droplet"></i> ${sensor.value.humidity}</span>
             </div>
+            <!-- A battery board's cell: the % and a level icon; amber when low, red on a charger fault. -->
+            <span class="chip-batt" :if="sensor.battText" :class:low="sensor.battState === 'low'" :class:fault="sensor.battState === 'fault'"><i :class="sensor.battIcon"></i>${sensor.battText}</span>
         </div>
     </div>
 

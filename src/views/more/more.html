@@ -45,6 +45,14 @@
             </span>
             <i class="iconoir-nav-arrow-right more-chev"></i>
         </button>
+        <button class="more-row" :onclick="this.go('batteries')">
+            <span class="more-icon"><i class="iconoir-battery-50"></i></span>
+            <span class="more-main">
+                <span class="more-name">Baterías</span>
+                <span class="more-say">Lo que el sol le da a cada sensor de pila y si le alcanza para la noche.</span>
+            </span>
+            <i class="iconoir-nav-arrow-right more-chev"></i>
+        </button>
         <a class="more-row" :foreach="p in this.pages" :key="p.url" :href="p.url" target="_blank" rel="noopener">
             <span class="more-icon"><i :class="p.icon"></i></span>
             <span class="more-main">

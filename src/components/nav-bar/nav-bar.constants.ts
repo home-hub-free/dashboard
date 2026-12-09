@@ -103,6 +103,16 @@ export const NavBarItems: IMenuItem[] = [
     tabs: [],
   },
   {
+    // How each battery board lives on its sun (the hub's /battery-report): the owner's alone, reached from «Más».
+    id: "batteries",
+    under: "more",
+    icon: "battery-50",
+    name: "Baterías",
+    expanded: false,
+    activeTabIndex: -1,
+    tabs: [],
+  },
+  {
     // Set-up screens (Rutinas, Ajustes) are reached from here: the bar keeps the
     // three things a person opens daily, plus this door to the rest.
     id: "more",

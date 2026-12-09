@@ -285,7 +285,7 @@ renders one control per channel — no per-category layout. Conventions:
 - `.sensor-chip` — read-only reading: `.chip-head` + `.chip-reading` (state
   `.dot`, or `.th` with two `.metric`s). Chips render inside their room card's
   `.zone-sensors` foot (slim horizontal form there); tap = the sensor detail
-  sheet via the headless sensors component.
+  sheet via the headless sensors component. A battery board's chip ends with `.chip-batt` (`.low` amber, `.fault` red); its sheet opens with `.sensor-battery` (status item + `.batt-note` + hint).
 
 Home layout (room cards, board grid, two-up ≥1000px) lives in
 `views/home.scss` — tiles themselves don't know about the grid.
@@ -565,4 +565,4 @@ Full list in `DESIGN.md` §7. The three that matter when writing markup:
 - **`#lists` `.lists-grid` / `.list-card` / `.list-item` / `.list-add`** (`views/lists.scss`) — the «Listas» screen: one `.panel` per list, each thing a full-width row button with a round check that takes it off the list, an input + `.btn-icon.btn-primary` to note a thing.
 - **`#profiles` `.profiles-grid` / `.profile-card` / `.profile-way` / `.profile-note` / `.profile-name`** (`views/profiles.scss`) — the «Perfiles» screen: one `.panel` per member; a way is two sides with a rail between them (`.way-track.pos-left|pos-open|pos-right`, the knob sage once settled); each thing noted is a row with a quiet button that throws it out.
 - **`#patterns` `.pat-page` / `.pat-filter` / `.pat-group` / `.pat-row` (`.pat-main`, `.pat-kind`, `.pat-evidence` with `.pat-dot.hit|miss`, `.pat-act`)** (`views/patterns.scss`) — the owner's «Patrones» screen (a row in «Más → Avanzado»): one `.panel`; filter pills (`.pill.pat-filter.active`), three groups (nada lo atiende · ya atendido and descartados quieter) of hairline-separated rows, one dot per counted chance (filled = hit, hollow = miss), «Descartar» as `.btn-outline.btn-inline`; on a phone the row wraps to title+when, evidence+button, kind.
-
+- **`#batteries` `.bat-ranges` / `.bat-card` (`.bad`) / `.bat-pill` (`.bad|.warn|.good|.quiet`) / `.bat-stats` / `.bat-chart` (`.bat-plot > .bat-col > .bat-pair > .bat-slot.day|night > .bat-mark.up|down`) / `.bat-months`** (`views/batteries.scss`) — the owner's «Baterías» screen: one `.panel` per battery board, the diverging day/night chart (`--bat-day` amber, `--bat-night` blue, the chart's own colours), a month table past one month; on a phone every other date is hidden under the chart.

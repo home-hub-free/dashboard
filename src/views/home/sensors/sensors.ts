@@ -65,6 +65,7 @@ class SensorsTabClass extends Component<SensorsTabState> {
         // zoneOptions). Picks from the shared registry instead of free-typing.
         zoneOptions: zoneOptions(sensor.zone, store.get("zones")),
         ...this.sensorsService.climateCalText(sensor),
+        ...this.sensorsService.batteryTexts(sensor),
       },
       actions: {
         saveProp: this.sensorsService.saveProp.bind(this.sensorsService),
@@ -251,6 +252,12 @@ class SensorsTabClass extends Component<SensorsTabState> {
     if (!(OverlayModal.bind as any)?.visible || !data?.id) return;
     const sensor: any = sensors.find((s) => s.id === data.id);
     if (!sensor) return;
+
+    // Battery board: each wake brings a new reading of its cell.
+    const batt = this.sensorsService.batteryTexts(sensor);
+    if (batt.battLine !== data.battLine || batt.battIcon !== data.battIcon || batt.battNote !== data.battNote || batt.battWhen !== data.battWhen) {
+      this.patchOverlay(batt);
+    }
 
     // Climate sensor: mirror its ± and calibration state.
     if (sensor.cal) {

@@ -1,0 +1,62 @@
+<div class="page-col batteries-view">
+  <header class="page-head">
+    <div class="ph-kicker">Baterías</div>
+    <h1 class="ph-title">Cómo viven <em>de su sol</em></h1>
+    <p class="ph-lede">Lo que el sol de cada día le da a cada sensor de pila, y lo que se gasta en la noche.</p>
+  </header>
+
+  <div class="bat-ranges">
+    <button class="pill bat-range" :foreach="r in this.ranges" :key="r.days" :class="r.cls" :onclick="this.pick(r.days)">${r.label}</button>
+  </div>
+
+  <p class="bat-error" :if="this.error">${this.error}</p>
+  <p class="bat-empty" :if="this.loaded && this.empty && !this.error">Ningún sensor de pila se ha reportado en este tiempo.</p>
+
+  <section class="panel bat-card" :foreach="b in this.boards" :key="b.key" :class="b.tone">
+    <div class="bat-head">
+      <div class="bat-who">
+        <h2 class="bat-room">${b.room}</h2>
+        <span class="bat-id">${b.id}</span>
+      </div>
+      <span class="pill bat-pill" :class="b.tone">${b.pill}</span>
+    </div>
+
+    <div class="bat-now">
+      <span class="bat-now-value"><i :class="b.icon"></i>${b.now}</span>
+      <span class="bat-heard">${b.heard}</span>
+    </div>
+    <p class="bat-wake" :if="b.wake">${b.wake}</p>
+    <p class="bat-say">${b.sentence}</p>
+
+    <div class="bat-stats" :if="b.hasStats">
+      <div class="bat-stat" :foreach="s in b.stats" :key="s.key">
+        <span class="bat-stat-label">${s.label}</span>
+        <span class="bat-stat-value">${s.value}</span>
+      </div>
+    </div>
+
+    <figure class="bat-chart" :if="b.hasBars">
+      <figcaption class="bat-legend">
+        <span class="bat-key day"><i></i>De día</span>
+        <span class="bat-key night"><i></i>De noche</span>
+        <span class="bat-key-note">arriba gana carga, abajo la pierde</span>
+      </figcaption>
+      <div class="bat-plot">
+        <div class="bat-col" :foreach="d in b.bars" :key="d.key" :title="d.title">
+          <div class="bat-pair">
+            <span class="bat-slot day"><i class="bat-mark" :class="d.day.cls" :style="d.day.style"></i></span>
+            <span class="bat-slot night"><i class="bat-mark" :class="d.night.cls" :style="d.night.style"></i></span>
+          </div>
+          <span class="bat-day">${d.label}</span>
+        </div>
+      </div>
+    </figure>
+
+    <table class="bat-months" :if="b.hasMonths">
+      <thead><tr><th>Mes</th><th>De día</th><th>De noche</th><th>Al día</th><th>Lleno</th></tr></thead>
+      <tbody>
+        <tr :foreach="m in b.months" :key="m.key"><td>${m.label}</td><td>${m.day}</td><td>${m.night}</td><td>${m.net}</td><td>${m.full}</td></tr>
+      </tbody>
+    </table>
+  </section>
+</div>

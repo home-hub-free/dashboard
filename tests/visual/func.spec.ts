@@ -539,7 +539,8 @@ for (const vp of [
       await expect(navTab(page, "Casa")).toHaveClass(/active/);
 
       await navTab(page, "Más").click();
-      const rows = page.locator(".more-view button.more-row");
+      // The family's rows (the owner's «Avanzado» card under them has its own).
+      const rows = page.locator(".more-view").first().locator("button.more-row");
       await expect(rows).toHaveCount(4);
       await expect(rows.locator(".more-name")).toHaveText(["Listas", "Rutinas", "Ajustes", "Perfiles"]);
       await expect(navTab(page, "Más")).toHaveClass(/active/);
@@ -569,9 +570,11 @@ for (const vp of [
       await gotoHome(page);
       await navTab(page, "Más").click();
       await expect(page.locator(".more-group")).toHaveText("Avanzado");
+      // The owner's own screens first, then the services' pages.
+      await expect(page.locator(".more-view").nth(1).locator("button.more-row .more-name")).toHaveText(["Patrones", "Baterías"]);
       const links = page.locator(".more-view a.more-row");
-      await expect(links.locator(".more-name")).toHaveText(["Memoria", "Lo que la casa oye", "Lo que la casa piensa", "Taller de Claudio", "Servicios", "Node-RED"]);
-      for (const [i, at] of [":8144/memory.html", ":8144/listen.html", ":8142/", ":8144/eng.html", ":8200/", ":1880/"].entries()) {
+      await expect(links.locator(".more-name")).toHaveText(["Memoria", "Lo que la casa oye", "Taller de Claudio", "Servicios", "Node-RED"]);
+      for (const [i, at] of [":8144/memory.html", ":8144/listen.html", ":8144/eng.html", ":8200/", ":1880/"].entries()) {
         await expect(links.nth(i)).toHaveAttribute("href", `http://192.168.1.232${at}`);
         await expect(links.nth(i)).toHaveAttribute("target", "_blank");
       }

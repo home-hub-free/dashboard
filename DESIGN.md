@@ -217,7 +217,7 @@ watching is the tile's primary action, matching every other tile where tap = act
 Sensor chips live **inside their room's card** (`.zone-sensors` — slim horizontal
 instruments under a hairline). Boolean sensors show a state dot (`.on` → success);
 temp/humidity show two metrics; any other sensor kind (a custom probe) shows one
-reading with the unit the hub forwarded (`decorateSensor` in `devices.ts`). Tap = the sensor detail sheet (rename, zone,
+reading with the unit the hub forwarded (`decorateSensor` in `devices.ts`). A battery board's chip adds its cell (`.chip-batt`: level icon + %, tertiary ink; amber at ≤20%, red on a charger fault); its sheet opens on the same % and icon (never the voltage), one sentence when full, low or faulty, and when the reading came. Tap = the sensor detail sheet (rename, zone,
 calibration, radar debug) — the sensors component (`views/home/sensors/`) stays
 mounted **headless** to own that sheet and mirror live calibration progress into
 it; the chips render from the store via the devices template.
@@ -256,6 +256,13 @@ plate that opens to the call and its result, a call that waits with Permitir · 
 line under each answer, and how full the conversation is in the head. Gotcha: icons whose class is built in code
 must be written as whole `iconoir-<name>` tokens or `scripts/gen-icon-subset.mjs` leaves them out; iconoir's
 `send-diagonal` mask-icon is broken upstream, use `iconoir-send`.
+
+### Baterías: how each battery board lives on its sun (`views/batteries/`, `styles/views/batteries.scss`)
+The owner's, reached from «Más → Avanzado». One card per board from the hub's `/battery-report`, flagged first: the
+room, a verdict pill (red «Le falta sol» / «Sin señal», amber «Vigilar», sage «Alcanza», quiet «Midiendo»), the cell
+now as % with its level icon and when it was read, with how often the board wakes («despierta cada 10 min») and, on its own quiet line, what the hub asks of it and why, plus the cell's limit when that is what holds it back, one sentence, four stats, and a diverging day/night chart of the last 14 measured days (up adds charge, down
+takes it; a native tooltip per day). Range pills 7 días · 30 días · 1 año; a month table appears past one month. The
+chart's amber and blue are its own data colours, validated against the plate, and are not device-state lamps.
 
 ### Automations list (`views/automations/`)
 One card per target device (round device icon + name), with each rule as a recessed

@@ -1,0 +1,109 @@
+// «Baterías» — how each battery board lives on its sun, the owner's. Layout and the chart's marks only: panel,
+// pill and type come from ui/. The two data colours are the chart's own (validated against the plate with the
+// dataviz validator, dark mode: L, chroma, CVD ΔE 28, contrast ≥ 3:1): amber for what the sun puts in, blue for
+// the night. They are not device-state lamps and are used nowhere else.
+#batteries {
+  --bat-day: #d28e05;
+  --bat-night: #338ced;
+
+  .bat-ranges { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+  .bat-range {
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-secondary);
+    cursor: pointer;
+    min-height: 32px;
+    &.active { background: var(--color-primary-rgba-20); color: var(--color-primary-light); border-color: transparent; }
+  }
+  .bat-error { margin: 0 0 var(--space-4); color: var(--color-error); }
+  .bat-empty { margin: 0; color: var(--color-text-tertiary); font-size: .9rem; }
+
+  .bat-card { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-4); min-width: 0; }
+  .bat-card.bad { border-color: var(--color-error); }
+
+  .bat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+  .bat-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .bat-room {
+    margin: 0;
+    font-stretch: var(--font-stretch-display);
+    font-weight: var(--font-weight-semibold);
+    font-size: 1.2rem;
+  }
+  .bat-id { font-family: var(--font-family-data); font-size: var(--font-size-xs); color: var(--color-text-tertiary); }
+  .bat-pill { flex: none; }
+  .bat-pill.bad { background: var(--color-error-rgba-10, transparent); color: var(--color-error); border: 1px solid var(--color-error); }
+  .bat-pill.warn { color: var(--color-warning); border: 1px solid var(--color-warning); background: transparent; }
+  .bat-pill.good { color: var(--color-success); border: 1px solid var(--color-success); background: transparent; }
+  .bat-pill.quiet { color: var(--color-text-secondary); border: 1px solid var(--color-border); background: transparent; }
+
+  .bat-now { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-3); }
+  .bat-now-value { display: inline-flex; align-items: center; gap: var(--space-2); i { font-size: 1.6rem; color: var(--color-text-secondary); } font-family: var(--font-family-data); font-feature-settings: "tnum" 1; font-size: 1.5rem; font-weight: var(--font-weight-medium); }
+  .bat-heard { font-size: .85rem; color: var(--color-text-tertiary); }
+  .bat-wake { margin: 0; font-size: .85rem; color: var(--color-text-tertiary); }
+  .bat-say { margin: 0; color: var(--color-text-secondary); }
+
+  .bat-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--space-2); }
+  .bat-stat {
+    display: flex; flex-direction: column; gap: 2px;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-chip);
+    background: var(--color-surface-secondary);
+  }
+  .bat-stat-label { font-size: .75rem; color: var(--color-text-tertiary); }
+  .bat-stat-value { font-family: var(--font-family-data); font-feature-settings: "tnum" 1; font-size: 1.05rem; }
+
+  // Diverging columns around a middle line: per day, the day's sun (amber) and the night after it (blue); up adds
+  // charge, down takes it. Thin marks, 4 px rounded ends away from the line, a 2 px gap between the pair.
+  .bat-chart { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+  .bat-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); font-size: .8rem; color: var(--color-text-secondary); }
+  .bat-key { display: inline-flex; align-items: center; gap: var(--gap-icon); }
+  .bat-key i { width: 10px; height: 10px; border-radius: 2px; }
+  .bat-key.day i { background: var(--bat-day); }
+  .bat-key.night i { background: var(--bat-night); }
+  .bat-key-note { color: var(--color-text-tertiary); }
+
+  .bat-plot {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+    height: 140px;
+  }
+  .bat-col { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1); min-width: 0; cursor: default; }
+  .bat-pair {
+    position: relative;
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    gap: 2px;
+    border-radius: var(--radius-xs);
+    // the zero line
+    &::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--color-border-light); }
+  }
+  .bat-slot { position: relative; width: 100%; max-width: 12px; }
+  .bat-mark { position: absolute; left: 0; right: 0; display: block; }
+  .bat-mark.up { bottom: 50%; border-radius: 4px 4px 0 0; }
+  .bat-mark.down { top: 50%; border-radius: 0 0 4px 4px; }
+  .bat-mark.none { display: none; }
+  .bat-slot.day .bat-mark { background: var(--bat-day); }
+  .bat-slot.night .bat-mark { background: var(--bat-night); }
+  .bat-col:hover .bat-pair { background-color: var(--color-surface-secondary); }
+  .bat-day {
+    font-size: .65rem;
+    color: var(--color-text-tertiary);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
+    font-variant-numeric: tabular-nums;
+  }
+  // A phone has room for every other date under the chart; the bars stay.
+  @media (max-width: 639px) {
+    .bat-col:nth-last-child(even) .bat-day { visibility: hidden; }
+    .bat-day { overflow: visible; }
+  }
+
+  .bat-months { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  .bat-months th { text-align: left; font-weight: var(--font-weight-medium); color: var(--color-text-tertiary); padding: var(--space-1) var(--space-2); }
+  .bat-months td { padding: var(--space-1) var(--space-2); border-top: 1px solid var(--color-border); font-family: var(--font-family-data); font-feature-settings: "tnum" 1; }
+  .bat-months td:first-child { font-family: var(--font-family-primary); }
+}

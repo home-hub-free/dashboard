@@ -22,6 +22,14 @@ export type Sensor = {
   cal?: ClimateCal;
   /** When "Placed here" was last pressed (epoch s), absent = never. */
   placedAt?: number;
+  /** Battery boards (sensor node): seconds asleep between wakes. */
+  sleepS?: number;
+  /** Battery boards: the cell's charge in % and its voltage (mV), read at the start of
+   * the last wake; whether the charger reported a fault; when the reading came (epoch ms). */
+  battery?: number;
+  batteryMv?: number;
+  chargerFault?: boolean;
+  batteryAt?: number;
   operationalRanges: string[],
   /** Known kinds have a tuned chip; any other string is a custom-built sensor the
    * hub forwards as-is (rendered from `channels`/`unit`/the raw value). */
@@ -40,6 +48,11 @@ export type Sensor = {
   chipLabel?: string;
   /** "±0.3" beside a temp/humidity chip's temperature ("" when unknown). */
   accText?: string;
+  /** The chip's battery: "75%" ("" for a sensor without one), its level icon, and
+   * "low" | "fault" | "" for how it is painted. */
+  battText?: string;
+  battIcon?: string;
+  battState?: string;
 }
 
 /** A sensor node's self-heating calibration (hub ClimateCal, from the device). */
@@ -64,6 +77,10 @@ export type SensorUpdateEvent = {
   acc?: number;
   cal?: ClimateCal;
   placedAt?: number;
+  battery?: number;
+  batteryMv?: number;
+  chargerFault?: boolean;
+  batteryAt?: number;
 }
 
 export type SensorWSEvents = {
@@ -86,6 +103,10 @@ export type SensorCalibrationState = {
   calPct?: number;                // live progress 0–100
   radarDebug?: boolean;           // live radar bins view open (see radar-debug.ts)
   placeArmed?: boolean;           // temp/humidity: "Placed here" pressed, confirm showing
+  battLine?: string;              // battery board: "75%"
+  battIcon?: string;              // battery board: its level icon
+  battNote?: string;              // battery board: full / low / charger fault, one sentence
+  battWhen?: string;              // battery board: when the last reading came
   calText?: string;               // temp/humidity: calibration state, one sentence
   accLine?: string;               // temp/humidity: "±0.3 °C · 5.8 °C of board heat removed"
 }

@@ -351,6 +351,11 @@
 
   .sensor-chip {
     flex-direction: row;
+    // A chip too wide for a phone (a climate reading + its battery) wraps the
+    // battery under it instead of clipping the reading.
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+    max-width: 100%;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;

@@ -1,3 +1,4 @@
+import { batteryGlance } from "../../../utils/battery";
 import { Component } from "../../../core/component";
 import { bus } from "../../../core/bus";
 import { plainData } from "../../../core/plain-data";
@@ -320,8 +321,13 @@ export function decorateSensor(sensor: Sensor): Sensor {
   put("reading", isBool || isTH ? "" : sensorReading(sensor));
   put("boolText", isBool ? boolText(sensor) : "");
   put("accText", isTH ? accText(sensor.acc) : "");
+  const batt = batteryGlance(sensor);
+  put("battText", batt.text);
+  put("battIcon", batt.icon);
+  put("battState", batt.state);
   return sensor;
 }
+
 
 /** A temperature's ± as reported by a self-calibrating sensor node ("±0.3"), or
  * "" for sensors that don't report one. */
@@ -1067,9 +1073,16 @@ class DevicesTabClass extends Component<DevicesTabState> {
       g.sensors?.forEach((chip) => {
         const src = sensors.find((s) => s.id === chip.id);
         if (!src) return;
-        if (JSON.stringify(chip.value) !== JSON.stringify(src.value) || chip.acc !== src.acc) {
+        if (
+          JSON.stringify(chip.value) !== JSON.stringify(src.value) ||
+          chip.acc !== src.acc ||
+          chip.battery !== src.battery ||
+          chip.chargerFault !== src.chargerFault
+        ) {
           chip.value = plainData(src.value);
           chip.acc = src.acc;
+          chip.battery = src.battery;
+          chip.chargerFault = src.chargerFault;
           decorateSensor(chip);
         }
       });

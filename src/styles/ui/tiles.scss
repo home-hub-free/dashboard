@@ -1056,3 +1056,28 @@
     display: none; // the label under the number names it
   }
 }
+
+// A battery board's cell on its sensor chip: a quiet instrument beside the reading
+// (tertiary ink, data mono), amber when low, red when the charger reports a fault.
+.sensor-chip .chip-batt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-icon);
+  font-family: var(--font-family-data);
+  font-feature-settings: "tnum" 1;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+
+  i {
+    font-size: 16px;
+  }
+
+  &.low {
+    color: var(--color-warning);
+  }
+
+  &.fault {
+    color: var(--color-error);
+  }
+}
