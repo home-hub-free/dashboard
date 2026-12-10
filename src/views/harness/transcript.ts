@@ -1,5 +1,7 @@
 import type { Approval, Item, Snapshot, StreamEvent, ToolItem } from "./harness.api";
-import { esc, markdown } from "./markdown";
+import { el } from "./element";
+import { markdown } from "./markdown";
+import { showApprovalAnswered, showApprovalAsked, showToolDone, toolCard } from "./tool-card";
 
 /**
  * The conversation, drawn by hand. bindrjs re-renders a region when its data changes, and an answer arrives as a
@@ -12,77 +14,12 @@ type Handlers = {
   example: (text: string) => void;
 };
 
-// Whole class names, not suffixes: scripts/gen-icon-subset.mjs keeps only the `iconoir-<name>` tokens it can read here.
-const ICON: Record<string, string> = {
-  bash: "iconoir-terminal", read: "iconoir-page", edit: "iconoir-edit-pencil", write: "iconoir-page",
-  house_set: "iconoir-light-bulb", hub_api: "iconoir-code", room_look: "iconoir-media-image", say: "iconoir-voice",
-  web_fetch: "iconoir-globe", ask_outside: "iconoir-globe", house_undo: "iconoir-undo", later: "iconoir-timer", when: "iconoir-clock", music: "iconoir-music-double-note",
-  list: "iconoir-list", calendar: "iconoir-calendar", guest: "iconoir-user", rule: "iconoir-flash", house_setup: "iconoir-settings",
-};
-const ICON_OTHER = "iconoir-tools";
-
-/** What each of the house's tools is called on the screen. A tool of the machine keeps its own name: it is the owner's. */
-const LABEL: Record<string, string> = {
-  house_set: "Casa", house_undo: "Deshacer", later: "Más tarde", when: "Cuando", say: "Decir", music: "Música", list: "Lista", calendar: "Agenda",
-  guest: "Invitado", rule: "Rutina", house_setup: "Ajuste", room_look: "Mirar", ask_outside: "Preguntar afuera", engineer: "Claudio",
-};
-
 const EXAMPLES = [
   "¿Quién está en casa y qué está encendido?",
   "¿Qué hay en la agenda esta semana?",
   "Apunta leche en la lista del súper",
   "Recuérdame sacar la basura mañana a las 8",
 ];
-
-const el = (tag: string, cls = "", text?: string) => {
-  const element = document.createElement(tag);
-  if (cls) element.className = cls;
-  if (text !== undefined) element.textContent = text;
-  return element;
-};
-
-const short = (text: unknown, limit = 140) => {
-  const flat = String(text ?? "").replace(/\s+/g, " ").trim();
-  return flat.length > limit ? `${flat.slice(0, limit)}…` : flat;
-};
-
-/** The one line that says what a call does, per tool. */
-function summary(name: string, first: any): string {
-  first = first || {};
-  switch (name) {
-    case "bash": return short(first.command);
-    case "read": return `${first.path ?? ""}${first.offset ? `  desde la línea ${first.offset}` : ""}${first.limit ? `  ${first.limit} líneas` : ""}`;
-    case "edit": return `${first.path ?? ""}  ${Array.isArray(first.edits) ? `${first.edits.length} cambio${first.edits.length === 1 ? "" : "s"}` : ""}`;
-    case "write": return `${first.path ?? ""}  ${String(first.content ?? "").split("\n").length} líneas`;
-    case "house_set": return `${first.devices ?? first.device ?? ""}${first.channel ? ` · ${first.channel}` : ""} → ${first.value ?? ""}${first.duration_seconds ? ` por ${first.duration_seconds} s` : first.duration_minutes ? ` por ${first.duration_minutes} min` : ""}`;
-    case "house_undo": return "regresar el último cambio";
-    case "later": return `${first.delay_seconds ? `en ${first.delay_seconds} s` : first.delay_minutes ? `en ${first.delay_minutes} min` : `${first.date ?? ""} ${first.time ?? ""}`}: ${first.devices ? `${first.devices} → ${first.value ?? ""}` : `«${short(first.message, 80)}»`}`;
-    case "when": return `${first.condition ?? ""} ${first.person ?? ""} ${first.room ?? ""}${first.degrees !== undefined ? ` ${first.degrees}°` : ""}: ${first.devices ?? ""} → ${first.value ?? ""}`.replace(/\s+/g, " ");
-    case "music": return `${first.action ?? ""} ${first.what ?? ""}${first.level !== undefined ? ` ${first.level}` : ""} · ${first.room ?? ""}`.replace(/\s+/g, " ");
-    case "list": return `${first.action ?? ""} ${first.list ? `«${first.list}»` : ""}${Array.isArray(first.items) && first.items.length ? `: ${short(first.items.join(", "), 80)}` : ""}`;
-    case "calendar": return `${first.action ?? ""} ${first.title ? `«${short(first.title, 60)}»` : first.id ?? ""} ${first.date ?? ""} ${first.time ?? ""}`.replace(/\s+/g, " ");
-    case "guest": return `${first.action ?? ""} ${first.name ?? ""}${first.relation ? ` · ${first.relation}` : ""}${first.treatment ? ` · ${first.treatment}` : ""}`;
-    case "rule": return `${first.action ?? ""}${first.id !== undefined ? ` ${first.id}` : ""}${first.part ? ` · ${first.part}` : ""}${first.value !== undefined ? ` → ${first.value}` : ""}`;
-    case "house_setup": return `${first.action ?? ""} ${first.device ?? ""} ${first.name ?? ""}`.replace(/\s+/g, " ");
-    case "hub_api": return `${String(first.method || "GET").toUpperCase()} ${first.path ?? ""}`;
-    case "room_look": return String(first.room ?? "");
-    case "say": return `${first.person ?? first.room ?? ""}: «${short(first.text, 100)}»`;
-    case "ask_outside": return `«${short(first.question, 110)}»`;
-    case "engineer": return `«${short(first.job, 110)}»`;
-    case "web_fetch": return String(first.url ?? "");
-    default: return short(JSON.stringify(first));
-  }
-}
-
-/** What the call carries, in full, for the opened card. */
-function detail(name: string, first: any): string {
-  first = first || {};
-  if (name === "bash") return String(first.command ?? "");
-  if (name === "write") return `${first.path}\n\n${first.content ?? ""}`;
-  if (name === "edit" && Array.isArray(first.edits)) return `${first.path}\n\n${first.edits.map((edit: any) => `- ${String(edit.oldText ?? "").split("\n").join("\n- ")}\n+ ${String(edit.newText ?? "").split("\n").join("\n+ ")}`).join("\n\n")}`;
-  if (name === "hub_api" && first.body) return `${String(first.method || "GET").toUpperCase()} ${first.path}\n\n${first.body}`;
-  return JSON.stringify(first, null, 2);
-}
 
 export class Transcript {
   private text: { node: HTMLElement; raw: string } | null = null;
@@ -197,19 +134,7 @@ export class Transcript {
   }
 
   private tool(it: ToolItem) {
-    const card = el("div", "hx-tool running");
-    card.dataset.id = it.id;
-    const head = el("button", "hx-tool-head") as HTMLButtonElement;
-    head.type = "button";
-    const icon = el("i", ICON[it.name] || ICON_OTHER);
-    head.append(icon, el("span", "hx-tool-name", LABEL[it.name] || it.name), el("span", "hx-tool-arg", summary(it.name, it.args)), el("span", "hx-tool-status"));
-    const body = el("div", "hx-tool-body");
-    body.hidden = true;
-    body.append(el("div", "hx-tool-label", "llamada"), el("pre", "hx-pre hx-tool-call", detail(it.name, it.args)), el("div", "hx-tool-label hx-result-label", "resultado"), el("pre", "hx-pre hx-tool-result"));
-    // The call's arguments and the tool's own answer (written for the model, in English) are the owner's to open.
-    if (this.owner) head.addEventListener("click", () => { body.hidden = !body.hidden; card.classList.toggle("open", !body.hidden); });
-    else head.classList.add("hx-plain");
-    card.append(head, body);
+    const card = toolCard(it, this.owner);
     this.add(card);
     this.tools.set(it.id, card);
     if (it.done) this.toolDone(it.id, !!it.ok, it.text || "", it.ms);
@@ -217,56 +142,19 @@ export class Transcript {
 
   private toolDone(id: string, ok: boolean, text: string, ms?: number) {
     const card = this.tools.get(id);
-    if (!card) return;
-    card.querySelector(".hx-approval")?.remove();
-    card.classList.remove("running", "waiting");
-    card.classList.add(ok ? "ok" : "err");
-    (card.querySelector(".hx-tool-status") as HTMLElement).textContent = ok ? (this.owner && ms !== undefined ? (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`) : "listo") : "no se pudo";
-    (card.querySelector(".hx-tool-result") as HTMLElement).textContent = text || "(nada)";
-    // A failure is opened for the owner: the reason is what he needs, and the model reads the same text.
-    if (!ok && this.owner) { (card.querySelector(".hx-tool-body") as HTMLElement).hidden = false; card.classList.add("open"); }
+    if (card) showToolDone(card, this.owner, ok, text, ms);
   }
 
   private askApproval(approval: Approval) {
     let card = this.tools.get(approval.id);
     if (!card) { this.tool({ k: "tool", id: approval.id, name: approval.name, args: approval.args, done: false }); card = this.tools.get(approval.id)!; }
-    card.classList.remove("running");
-    card.classList.add("waiting", "open");
-    (card.querySelector(".hx-tool-body") as HTMLElement).hidden = false;
-    (card.querySelector(".hx-tool-status") as HTMLElement).textContent = "espera tu permiso";
-    (card.querySelector(".hx-result-label") as HTMLElement).hidden = true;
-    (card.querySelector(".hx-tool-result") as HTMLElement).hidden = true;
-    card.querySelector(".hx-approval")?.remove();
-    const bar = el("div", "hx-approval");
-    if (approval.git) bar.appendChild(el("p", "hx-approval-warn", "Este comando cambia un repositorio de git (pull, stash, reset, commit…). Pregunta cada vez, en cualquier modo."));
-    if (approval.secret) bar.appendChild(el("p", "hx-approval-warn", "Esta llamada nombra un secreto (un token, una llave o un archivo de contraseñas). Pregunta cada vez, en cualquier modo."));
-    const allow = el("button", "btn-primary btn-inline hx-allow", "Permitir");
-    const deny = el("button", "btn-outline hx-deny", "Negar");
-    allow.addEventListener("click", () => this.on.approve(approval.id, true, false));
-    deny.addEventListener("click", () => this.on.approve(approval.id, false, false));
-    const row = el("div", "hx-approval-row");
-    row.append(allow);
-    if (!approval.secret && !approval.git) {
-      const always = el("button", "btn-outline hx-always", `Permitir siempre ${approval.name}`);
-      always.title = "En esta conversación";
-      always.addEventListener("click", () => this.on.approve(approval.id, true, true));
-      row.append(always);
-    }
-    row.append(deny);
-    bar.appendChild(row);
-    card.appendChild(bar);
+    showApprovalAsked(card, approval, (callId, allow, always) => this.on.approve(callId, allow, always));
     this.follow();
   }
 
   private approvalDone(id: string, allow: boolean) {
     const card = this.tools.get(id);
-    if (!card) return;
-    card.querySelector(".hx-approval")?.remove();
-    card.classList.remove("waiting");
-    (card.querySelector(".hx-result-label") as HTMLElement).hidden = false;
-    (card.querySelector(".hx-tool-result") as HTMLElement).hidden = false;
-    if (allow) { card.classList.add("running"); (card.querySelector(".hx-tool-status") as HTMLElement).textContent = ""; (card.querySelector(".hx-tool-body") as HTMLElement).hidden = true; card.classList.remove("open"); }
-    else (card.querySelector(".hx-tool-status") as HTMLElement).textContent = "negada";
+    if (card) showApprovalAnswered(card, allow);
   }
 
   private note(kind: string, text: string) {
@@ -296,50 +184,57 @@ export class Transcript {
   }
 
   // ── one event ───────────────────────────────────────────────────────────────────────────────────────────────
+  private readonly onEvent: Record<string, (event: StreamEvent) => void> = {
+    user: (event) => { this.user(event.text, event.images || 0); this.run = { steps: 0, ms: 0, out: 0, started: Date.now() }; this.setWorking(true); this.follow(true); },
+    assistant_start: () => { this.text = null; this.think = null; this.setWorking(true); },
+    think: (event) => { const block = this.thinkBlock(); block.body.textContent += event.d; this.follow(); },
+    text: (event) => this.textPiece(event.d),
+    assistant_end: (event) => this.assistantEnd(event),
+    tool: (event) => { this.tool({ k: "tool", id: event.id, name: event.name, args: event.args, done: false }); this.follow(); },
+    tool_end: (event) => { this.toolDone(event.id, !!event.ok, event.text || "", event.ms); this.follow(); },
+    approval: (event) => this.askApproval(event as unknown as Approval),
+    approval_end: (event) => this.approvalDone(event.id, !!event.allow),
+    compact: (event) => this.compactEvent(event),
+    retry: (event) => this.note("", `Catalina no pudo contestar. Intentando otra vez, ${event.attempt} de ${event.of}.`),
+    note: (event) => this.note(event.kind, event.text),
+    idle: () => this.idle(),
+  };
+
   event(event: StreamEvent) {
-    switch (event.t) {
-      case "user": this.user(event.text, event.images || 0); this.run = { steps: 0, ms: 0, out: 0, started: Date.now() }; this.setWorking(true); this.follow(true); break;
-      case "assistant_start": this.text = null; this.think = null; this.setWorking(true); break;
-      case "think": { const block = this.thinkBlock(); block.body.textContent += event.d; this.follow(); break; }
-      case "text": {
-        this.closeThink();
-        const block = this.textBlock();
-        block.raw += event.d;
-        // Markdown is redrawn from the whole text once per frame, however many pieces arrived in it.
-        cancelAnimationFrame(this.frame);
-        this.frame = requestAnimationFrame(() => { block.node.innerHTML = markdown(block.raw); this.follow(); });
-        break;
-      }
-      case "assistant_end":
-        this.closeThink();
-        if (this.text) { cancelAnimationFrame(this.frame); this.text.node.innerHTML = markdown(this.text.raw); this.text = null; }
-        this.run.steps++; this.run.ms += event.ms || 0; this.run.out += event.usage?.out || 0;
-        if (event.error && event.stop !== "aborted") this.note("error", String(event.error));
-        if (event.stop === "aborted") this.note("aborted", "");
-        this.follow();
-        break;
-      case "tool": this.tool({ k: "tool", id: event.id, name: event.name, args: event.args, done: false }); this.follow(); break;
-      case "tool_end": this.toolDone(event.id, !!event.ok, event.text || "", event.ms); this.follow(); break;
-      case "approval": this.askApproval(event as unknown as Approval); break;
-      case "approval_end": this.approvalDone(event.id, !!event.allow); break;
-      case "compact":
-        if (event.phase === "start") { this.compacting = this.add(el("div", "hx-note", "Resumiendo lo anterior para hacer espacio…")); this.follow(); }
-        else { this.compacting?.remove(); this.compacting = null; if (event.ok) this.compacted(event.text, event.tokensBefore); else if (event.error) this.note("error", `No se pudo resumir: ${event.error}`); }
-        break;
-      case "retry": this.note("", `Catalina no pudo contestar. Intentando otra vez, ${event.attempt} de ${event.of}.`); break;
-      case "note": this.note(event.kind, event.text); break;
-      case "idle":
-        this.setWorking(false);
-        if (this.run.steps && this.owner) {
-          const wall = this.run.started ? (Date.now() - this.run.started) / 1000 : this.run.ms / 1000;
-          const speed = this.run.ms > 0 ? Math.round((this.run.out * 1000) / this.run.ms) : 0;
-          this.add(el("div", "hx-meta", `${this.run.steps} llamada${this.run.steps === 1 ? "" : "s"} al modelo · ${wall.toFixed(1)} s · ${this.run.out.toLocaleString("es-MX")} tokens${speed ? ` · ${speed} tok/s` : ""}`));
-        }
-        this.run = { steps: 0, ms: 0, out: 0, started: 0 };
-        this.follow();
-        break;
+    if (Object.hasOwn(this.onEvent, event.t)) this.onEvent[event.t](event);
+  }
+
+  private textPiece(piece: string) {
+    this.closeThink();
+    const block = this.textBlock();
+    block.raw += piece;
+    // Markdown is redrawn from the whole text once per frame, however many pieces arrived in it.
+    cancelAnimationFrame(this.frame);
+    this.frame = requestAnimationFrame(() => { block.node.innerHTML = markdown(block.raw); this.follow(); });
+  }
+
+  private assistantEnd(event: StreamEvent) {
+    this.closeThink();
+    if (this.text) { cancelAnimationFrame(this.frame); this.text.node.innerHTML = markdown(this.text.raw); this.text = null; }
+    this.run.steps++; this.run.ms += event.ms || 0; this.run.out += event.usage?.out || 0;
+    if (event.error && event.stop !== "aborted") this.note("error", String(event.error));
+    if (event.stop === "aborted") this.note("aborted", "");
+    this.follow();
+  }
+
+  private compactEvent(event: StreamEvent) {
+    if (event.phase === "start") { this.compacting = this.add(el("div", "hx-note", "Resumiendo lo anterior para hacer espacio…")); this.follow(); }
+    else { this.compacting?.remove(); this.compacting = null; if (event.ok) this.compacted(event.text, event.tokensBefore); else if (event.error) this.note("error", `No se pudo resumir: ${event.error}`); }
+  }
+
+  private idle() {
+    this.setWorking(false);
+    if (this.run.steps && this.owner) {
+      const wall = this.run.started ? (Date.now() - this.run.started) / 1000 : this.run.ms / 1000;
+      const speed = this.run.ms > 0 ? Math.round((this.run.out * 1000) / this.run.ms) : 0;
+      this.add(el("div", "hx-meta", `${this.run.steps} llamada${this.run.steps === 1 ? "" : "s"} al modelo · ${wall.toFixed(1)} s · ${this.run.out.toLocaleString("es-MX")} tokens${speed ? ` · ${speed} tok/s` : ""}`));
     }
+    this.run = { steps: 0, ms: 0, out: 0, started: 0 };
+    this.follow();
   }
 }
-
-export { esc };
