@@ -10,9 +10,10 @@ import { getGlobalPosition } from "../../utils/utils.service";
 import { currentUser, listUsers } from "../../utils/auth";
 import type { AgendaForm, AgendaItem, AgendaItemView, AgendaKind, AgendaState, Person } from "./agenda.model";
 import {
-  DOW_LABELS, buildCells, createAgendaItem, dateKey, dayLabel, decorate, deleteAgendaItem, emptyForm, fetchAgenda,
-  formFromItem, formHint, formToBody, gridRange, itemsOn, monthLabel, updateAgendaItem, upcomingGroups, zoneChoices,
+  DOW_LABELS, buildCells, createAgendaItem, dateKey, dayLabel, decorate, deleteAgendaItem, fetchAgenda,
+  gridRange, itemsOn, monthLabel, updateAgendaItem, upcomingGroups,
 } from "./agenda.service";
+import { emptyForm, formFromItem, formHint, formToBody, zoneChoices } from "./agenda.form";
 
 /**
  * Agenda view (LOCAL_AGENDA) — the household calendar: a month grid, the selected day's list, the
