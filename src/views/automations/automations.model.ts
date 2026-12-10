@@ -66,7 +66,7 @@ export type Effect = {
   // Display-time flag set by the list (parseEffects): gates the per-row ✎. True when the
   // rule can be edited WITHOUT changing anything the editor doesn't show — a simple
   // single-arm rule (the focused edit sheet), or a rule the builder can reproduce exactly
-  // (several actions, an action with a time/day condition: create-automation.ts
+  // (several actions, an action with a time/day condition: create-automation.prefill.ts
   // `stateFromEffect`). Anything else only gets toggle + delete.
   editable?: boolean;
 };
