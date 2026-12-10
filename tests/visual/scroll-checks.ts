@@ -1,4 +1,4 @@
-import { Page, expect } from "@playwright/test";
+import { Locator, Page, expect } from "@playwright/test";
 
 // Standing scroll-sanity assertions for the open overlay-modal sheet
 // (`.overlay-modal-content .content` — components/overlay-modal/overlay-modal.ts).
@@ -46,18 +46,26 @@ export async function expectOverlayScrollSane(page: Page): Promise<void> {
   // true reduced-motion run, where `opening` is never set in the first place.
   await expect(container).not.toHaveClass(/opening/, { timeout: 5000 });
 
-  // (a) horizontal overflow — +1 tolerates sub-pixel rounding, same tolerance
-  // func.spec.ts's pre-existing narrow-viewport overflow check uses.
+  await expectNoHorizontalOverflow(content);
+  await expectPinnedToViewport(page, container);
+  await expectScrollsVertically(content);
+}
+
+// (a) horizontal overflow — +1 tolerates sub-pixel rounding, same tolerance
+// func.spec.ts's pre-existing narrow-viewport overflow check uses.
+async function expectNoHorizontalOverflow(content: Locator): Promise<void> {
   const { scrollWidth, clientWidth } = await content.evaluate((el) => ({
     scrollWidth: el.scrollWidth,
     clientWidth: el.clientWidth,
   }));
   expect(scrollWidth, "overlay content has no horizontal overflow").toBeLessThanOrEqual(clientWidth + 1);
+}
 
-  // (c) viewport-pinned, not page-pinned. `.overlay-modal-content` is
-  // `position: fixed; top:0; left:0; height:100%; width:100%` (overlay.scss) —
-  // its bounding box must sit at the viewport's origin and never exceed it,
-  // regardless of the underlying page's scroll position.
+// (c) viewport-pinned, not page-pinned. `.overlay-modal-content` is
+// `position: fixed; top:0; left:0; height:100%; width:100%` (overlay.scss) —
+// its bounding box must sit at the viewport's origin and never exceed it,
+// regardless of the underlying page's scroll position.
+async function expectPinnedToViewport(page: Page, container: Locator): Promise<void> {
   const box = (await container.boundingBox())!;
   expect(Math.abs(box.y), "overlay stays pinned to the viewport top").toBeLessThan(2);
   expect(Math.abs(box.x), "overlay stays pinned to the viewport left").toBeLessThan(2);
@@ -66,10 +74,12 @@ export async function expectOverlayScrollSane(page: Page): Promise<void> {
     expect(box.width, "overlay does not exceed the viewport width").toBeLessThanOrEqual(viewport.width + 1);
     expect(box.height, "overlay does not exceed the viewport height").toBeLessThanOrEqual(viewport.height + 1);
   }
+}
 
-  // (b) vertical overflow — conditional; a short overlay (e.g. a freshly
-  // opened, mostly-empty builder) legitimately has none, and there's nothing
-  // further to assert in that case.
+// (b) vertical overflow — conditional; a short overlay (e.g. a freshly
+// opened, mostly-empty builder) legitimately has none, and there's nothing
+// further to assert in that case.
+async function expectScrollsVertically(content: Locator): Promise<void> {
   const { scrollHeight, clientHeight } = await content.evaluate((el) => ({
     scrollHeight: el.scrollHeight,
     clientHeight: el.clientHeight,
