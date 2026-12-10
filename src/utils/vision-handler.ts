@@ -1,5 +1,5 @@
 import { bus } from "../core/bus";
-import { fetchVisionState } from "./server-handler";
+import { fetchVisionState } from "./server/vision";
 
 /**
  * vision-service occupancy + health poller. The camera LIVE VIEW comes straight from the

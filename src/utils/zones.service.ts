@@ -1,5 +1,5 @@
 import { store } from "../store/store";
-import { getZones, setZones } from "./server-handler";
+import { getZones, setZones } from "./server/house";
 
 /**
  * Zones registry — the shared, typo-free room list behind both edit overlays'

@@ -11,14 +11,7 @@
  * the hub device-edit overlay doesn't apply to them (no hub device row).
  */
 import { openOverlay, updateOverlayData } from "../../../components/overlay-modal/overlay-modal";
-import {
-  CameraControls,
-  cameraDeletePreset,
-  cameraSavePreset,
-  cameraSetImaging,
-  cameraPtzGoto,
-  fetchCameraControls,
-} from "../../../utils/server-handler";
+import { CameraControls, cameraDeletePreset, cameraSavePreset, cameraSetImaging, cameraPtzGoto, fetchCameraControls } from "../../../utils/server/cameras";
 import { getGlobalPosition } from "../../../utils/utils.service";
 import CameraCtlView from "../overlay-views/camera-ctl.template.html?raw";
 import { oops } from "./camera-live/live.state";

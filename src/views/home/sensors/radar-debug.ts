@@ -1,5 +1,5 @@
-import * as serverHandler from "../../../utils/server-handler";
-import type { SensorBins } from "../../../utils/server-handler";
+import * as serverHandler from "../../../utils/server/nodes";
+import type { SensorBins } from "../../../utils/server/nodes";
 
 /**
  * Live radar bins view for the presence-sensor detail overlay.

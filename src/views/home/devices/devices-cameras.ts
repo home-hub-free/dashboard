@@ -4,13 +4,8 @@
  */
 import { showToaster } from "../../../components/popup-message/popup-message";
 import { plainData } from "../../../core/plain-data";
-import {
-  CameraControls,
-  cameraSetPrivacy,
-  fetchCameraControls,
-  VisionCameraStatus,
-  ZoneOccupant,
-} from "../../../utils/server-handler";
+import { CameraControls, cameraSetPrivacy, fetchCameraControls } from "../../../utils/server/cameras";
+import { VisionCameraStatus, ZoneOccupant } from "../../../utils/server/vision";
 import { openCameraControls } from "./camera-ctl.service";
 import { camDisplayName, summariseCamHealth, summariseOccupants } from "./camera-tile";
 import { decorateDevice, hasCamView } from "./device-tile";

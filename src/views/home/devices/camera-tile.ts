@@ -1,5 +1,5 @@
 /** What a camera tile says: who is in view, and whether the camera is making frames and detecting on them. */
-import { VisionCameraStatus, ZoneOccupant } from "../../../utils/server-handler";
+import { VisionCameraStatus, ZoneOccupant } from "../../../utils/server/vision";
 
 /** The camera tile's "who is here" headline (§6) — the high-value surface. Names the
  * household members present, counts guests, falls back to a neutral count for unknown

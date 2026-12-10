@@ -1,4 +1,4 @@
-import { server, authedFetch, headers } from "../../utils/server-handler";
+import { server, authedFetch, headers } from "../../utils/server/base";
 import type { HubList, ListView } from "./lists.model";
 
 /** Lists API client (`/lists` on the hub) + the pure view builder. Voice and the Catalina chat write the same routes. */

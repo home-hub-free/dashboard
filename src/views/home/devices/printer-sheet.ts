@@ -2,7 +2,7 @@
 // comes from is described in printer.service.ts.
 import { getOverlayData, openOverlay } from "../../../components/overlay-modal/overlay-modal";
 import { showToaster } from "../../../components/popup-message/popup-message";
-import { printerAction, printerDeleteFile, printerGet, printerUpload } from "../../../utils/server-handler";
+import { printerAction, printerDeleteFile, printerGet, printerUpload } from "../../../utils/server/printer";
 import { getGlobalPosition } from "../../../utils/utils.service";
 import PrinterView from "../overlay-views/printer.template.html?raw";
 import { Device } from "./devices.model";

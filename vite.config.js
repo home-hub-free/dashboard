@@ -38,7 +38,7 @@ function versionStampPlugin() {
 // (/api, /memory, /gateway, /voice, /tts, /speaker, /camera) to each service. Mirror
 // that here so `npm run dev` resolves the SAME relative paths — pointed at the canonical
 // box (override the host with VITE_PROXY_HOST). Without this, dev cannot reach the hub
-// once server-handler.ts uses relative URLs. `rewrite` strips the prefix to match nginx's
+// once src/utils/server/base.ts uses relative URLs. `rewrite` strips the prefix to match nginx's
 // trailing-slash proxy_pass; `ws: true` carries the Socket.IO upgrade for /api + /camera.
 // EXCEPTION: memory-service mounts its routes UNDER /memory/, so its nginx block has NO
 // trailing slash (prefix preserved) — mirror that here with `keepPrefix` (no rewrite).

@@ -5,18 +5,9 @@ import {
 } from "../../../components/overlay-modal/overlay-modal";
 import { showToaster } from "../../../components/popup-message/popup-message";
 import { store } from "../../../store/store";
-import {
-  BlindsConfigureActions,
-  authedFetch,
-  getListenRoom,
-  ListenRoom,
-  server,
-  setListenRoom,
-  setSatelliteNoiseMix,
-  setServerChannel,
-  submitDataChange,
-  toggleServerDevice,
-} from "../../../utils/server-handler";
+import { BlindsConfigureActions, setSatelliteNoiseMix, setServerChannel, submitDataChange, toggleServerDevice } from "../../../utils/server/nodes";
+import { authedFetch, server } from "../../../utils/server/base";
+import { getListenRoom, ListenRoom, setListenRoom } from "../../../utils/server/listen";
 import { channelSchema, NOISE_LAYER_LABELS } from "./channels";
 import { getGlobalPosition } from "../../../utils/utils.service";
 import {

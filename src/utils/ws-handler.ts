@@ -1,5 +1,5 @@
 import io from "socket.io-client/dist/socket.io.js";
-import { server } from "./server-handler";
+import { server } from "./server/base";
 import { DeviceActions, SensorActions } from "../store/actions";
 import { SensorsService } from "../views/home/sensors/sensors.service";
 import { deviceChannels } from "../views/home/devices/channels";

@@ -1,7 +1,8 @@
 import { Component } from "../../../core/component";
 import { store } from "../../../store/store";
 import { showToaster } from "../../../components/popup-message/popup-message";
-import { getWeather, setServerChannel, Weather } from "../../../utils/server-handler";
+import { getWeather, Weather } from "../../../utils/server/house";
+import { setServerChannel } from "../../../utils/server/nodes";
 import { Device } from "../devices/devices.model";
 import { deviceChannels } from "../devices/channels";
 import { bus } from "../../../core/bus";

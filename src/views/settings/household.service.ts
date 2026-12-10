@@ -10,36 +10,10 @@ import {
   listUsers,
   logout,
 } from "../../utils/auth";
-import {
-  enrollVoiceprint,
-  forgetVoiceprint,
-  getVoiceprintSamples,
-  speakerAvailable,
-  enrollFace,
-  forgetFace,
-  getFaceSamples,
-  visionAvailable,
-  listPeople,
-  nameGuest,
-  promoteGuest,
-  answerProfilePhoto,
-  listFaceReview,
-  triageFaceReview,
-  rejectFaceSuggestion,
-  forgetGuest,
-  mergeGuest,
-  listMemberClusters,
-  detachCluster,
-  listFaceCaptures,
-  deleteFaceCapture,
-  undoPromote,
-  rebuildFaceProfile,
-  getFaceThresholds,
-  setFaceThresholds,
-  type ReviewCard,
-  type MemberCluster,
-  type FaceCapture,
-} from "../../utils/server-handler";
+import { enrollVoiceprint, forgetVoiceprint, getVoiceprintSamples, speakerAvailable } from "../../utils/server/voice";
+import { enrollFace, forgetFace, getFaceSamples, listPeople, listMemberClusters, detachCluster, listFaceCaptures, deleteFaceCapture, undoPromote, rebuildFaceProfile, getFaceThresholds, setFaceThresholds, type MemberCluster, type FaceCapture } from "../../utils/server/faces";
+import { visionAvailable } from "../../utils/server/vision";
+import { nameGuest, promoteGuest, answerProfilePhoto, listFaceReview, triageFaceReview, rejectFaceSuggestion, forgetGuest, mergeGuest, type ReviewCard } from "../../utils/server/face-review";
 import { blobToWav16k } from "../../utils/audio-wav";
 import {
   VoiceSession,

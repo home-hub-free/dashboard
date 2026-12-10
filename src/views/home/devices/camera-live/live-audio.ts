@@ -1,6 +1,6 @@
 /** Live sound in the camera lightbox: an hls.js player over the recorder's live tee. */
 import { getOverlayData, updateOverlayData } from "../../../../components/overlay-modal/overlay-modal";
-import { visionHlsUrl } from "../../../../utils/server-handler";
+import { visionHlsUrl } from "../../../../utils/server/vision";
 import { LiveView, liveVideo, oops, whenRendered } from "./live.state";
 
 export function stopLiveAudio(view: LiveView) {

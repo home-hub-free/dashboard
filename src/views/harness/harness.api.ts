@@ -1,4 +1,4 @@
-import { server } from "../../utils/server-handler";
+import { server } from "../../utils/server/base";
 import { authHeaders, getToken } from "../../utils/auth";
 
 /**

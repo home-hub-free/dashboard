@@ -11,7 +11,7 @@
  * What the lightbox keeps outside its bind data, and why, is in live.state.ts.
  */
 import { openOverlay, updateOverlayData } from "../../../../components/overlay-modal/overlay-modal";
-import { cameraPtzGoto, cameraPtzMove, cameraSetPrivacy } from "../../../../utils/server-handler";
+import { cameraPtzGoto, cameraPtzMove, cameraSetPrivacy } from "../../../../utils/server/cameras";
 import { getGlobalPosition } from "../../../../utils/utils.service";
 import CameraLiveView from "../../overlay-views/camera-live.template.html?raw";
 import { Device } from "../devices.model";

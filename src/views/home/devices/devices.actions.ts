@@ -1,7 +1,7 @@
 /** What the devices view's rows, tiles and camera controls do when touched: the template's handlers. */
 import { showToaster } from "../../../components/popup-message/popup-message";
 import { store } from "../../../store/store";
-import { cameraPtzGoto, cameraPtzMove } from "../../../utils/server-handler";
+import { cameraPtzGoto, cameraPtzMove } from "../../../utils/server/cameras";
 import { SensorsTab } from "../sensors/sensors";
 import { CAM_NUDGE_MS, CAM_NUDGE_SPEED, openCameraLive } from "./camera-live/camera-live";
 import { Channel } from "./channels";

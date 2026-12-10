@@ -1,5 +1,5 @@
 import { Channel } from "./channels";
-import { CameraPreset } from "../../../utils/server-handler";
+import { CameraPreset } from "../../../utils/server/cameras";
 import { Sensor } from "../sensors/sensors.model";
 
 /** The categories the dashboard has a tuned layout for. Any other string is a

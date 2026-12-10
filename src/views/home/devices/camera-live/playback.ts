@@ -1,6 +1,6 @@
 /** Footage review inside the camera lightbox: which clip the <video> plays, and from where. */
 import { getOverlayData, updateOverlayData } from "../../../../components/overlay-modal/overlay-modal";
-import { fetchRecordingCameras, fetchRecordingSegments } from "../../../../utils/server-handler";
+import { fetchRecordingCameras, fetchRecordingSegments } from "../../../../utils/server/recordings";
 import { stopLiveAudio } from "./live-audio";
 import { fractionAlong, LiveView, recVideo, scheduleStrip, whenRendered } from "./live.state";
 import { dayLabel, dayRange, DAY_SECONDS, decorateSegments, DecoratedSegment, segmentAt, thumbUrl } from "./recordings";

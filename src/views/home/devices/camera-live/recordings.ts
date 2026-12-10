@@ -1,5 +1,5 @@
 /** A day's recorded clips, decorated for the camera lightbox: labels, timeline geometry, who was seen. */
-import { recordingClipUrl, RecordingSegment } from "../../../../utils/server-handler";
+import { recordingClipUrl, RecordingSegment } from "../../../../utils/server/recordings";
 
 export const DAY_SECONDS = 86_400;
 

@@ -1,5 +1,5 @@
 import type { SessionUser } from "./household.service";
-import type { Person, MemberCluster, FaceCapture, FaceThreshold } from "../../utils/server-handler";
+import type { Person, MemberCluster, FaceCapture, FaceThreshold } from "../../utils/server/faces";
 import type { HouseGuest, Treatment } from "../../utils/guests";
 
 /**

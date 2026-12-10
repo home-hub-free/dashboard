@@ -1,4 +1,4 @@
-import { server, authedFetch } from "./server-handler";
+import { server, authedFetch } from "./server/base";
 
 /** Who is home, as the hub reads it (`GET /home`, server/src/home/): each member's phone on the Wi-Fi, confirmed by the
  * cameras and voices. `unknown` = no phone paired and nothing names them. */

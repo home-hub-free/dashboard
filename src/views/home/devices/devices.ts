@@ -3,7 +3,7 @@ import { bus } from "../../../core/bus";
 import { plainData } from "../../../core/plain-data";
 import { store } from "../../../store/store";
 import { showToaster } from "../../../components/popup-message/popup-message";
-import { setServerChannel } from "../../../utils/server-handler";
+import { setServerChannel } from "../../../utils/server/nodes";
 import { markSelfWrite } from "../../../utils/live-motion";
 import { startVisionOccupancy, stopVisionOccupancy } from "../../../utils/vision-handler";
 import { Sensor } from "../sensors/sensors.model";

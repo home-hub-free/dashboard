@@ -1,4 +1,4 @@
-import { server, authedFetch, headers } from "../../utils/server-handler";
+import { server, authedFetch, headers } from "../../utils/server/base";
 import type { AgendaForm, AgendaItem, AgendaItemView, AgendaKind, AgendaLook, DayCell, Person, UpcomingGroup } from "./agenda.model";
 
 /**

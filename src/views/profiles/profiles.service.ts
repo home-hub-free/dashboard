@@ -1,4 +1,4 @@
-import { server, authedFetch } from "../../utils/server-handler";
+import { server, authedFetch } from "../../utils/server/base";
 import type { HubProfile, HubWay, ProfileView, WayView } from "./profiles.model";
 
 /** Profiles API client (`/profiles` on the hub: the owner gets every card, any other member their own) + the pure

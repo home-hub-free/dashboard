@@ -33,7 +33,7 @@ npm run link      # link local bindrjs + dev (use for bindrjs development)
 - **`src/main.ts`** — entry: login gate, then NavBar + MainContent + WebSockets.
 - **`src/views/`** — the screens (home, agenda, automations, assistant, settings, more).
 - **`src/components/`** — shared pieces (nav bar, overlay modal, toasts, tabs, time-range track).
-- **`src/utils/server-handler.ts`** — every `fetch()` to the hub; the server URL lives here
+- **`src/utils/server/`** — every `fetch()` to the hub and the services, one module per domain; the server URLs live in `base.ts`
   (`VITE_SERVER_URL` override, else same-origin `/api/`).
 - **`src/utils/ws-handler.ts`** — Socket.IO client (device/sensor declare + update events).
 - **`src/styles/`** — layered `ui/` (generic library) + `views/` (per-screen).

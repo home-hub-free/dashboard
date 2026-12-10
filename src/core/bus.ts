@@ -1,7 +1,7 @@
 import type { Tab } from '../components/tabs/tabs.model';
 import type { Device } from '../views/home/devices/devices.model';
 import type { Sensor } from '../views/home/sensors/sensors.model';
-import type { ZoneOccupant, VisionCameraStatus } from '../utils/server-handler';
+import type { ZoneOccupant, VisionCameraStatus } from '../utils/server/vision';
 
 export type BusEvents = {
   'menu:change': { menuId: string; menuName: string; tabs: Tab[] };

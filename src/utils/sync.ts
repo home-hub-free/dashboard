@@ -1,4 +1,4 @@
-import { getEndPointData } from "./server-handler";
+import { getEndPointData } from "./server/base";
 import { DeviceActions, SensorActions, EffectActions } from "../store/actions";
 import { SensorsService } from "../views/home/sensors/sensors.service";
 import { loadZones } from "./zones.service";

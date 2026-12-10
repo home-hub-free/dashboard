@@ -1,13 +1,8 @@
 import { Component } from "../../../core/component";
 import { plainData } from "../../../core/plain-data";
 import template from "./discovery-review.html?raw";
-import {
-  acceptCandidate,
-  declineCandidate,
-  getCandidates,
-  getEndPointData,
-  saveEffect,
-} from "../../../utils/server-handler";
+import { acceptCandidate, declineCandidate, getCandidates, saveEffect } from "../../../utils/server/effects";
+import { getEndPointData } from "../../../utils/server/base";
 import { showToaster } from "../../../components/popup-message/popup-message";
 import { store } from "../../../store/store";
 import { EffectActions } from "../../../store/actions";

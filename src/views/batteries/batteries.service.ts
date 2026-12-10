@@ -1,4 +1,4 @@
-import { server, authedFetch } from "../../utils/server-handler";
+import { server, authedFetch } from "../../utils/server/base";
 import type { BarView, BoardView, HubBatteryBoard, MonthView } from "./batteries.model";
 import { batteryGlance } from "../../utils/battery";
 

@@ -10,7 +10,7 @@ import {
 import SensorEditView from "../overlay-views/sensors-edit.template.html?raw";
 import { SensorsService, SensorsServiceClass } from "./sensors.service";
 import { showToaster } from "../../../components/popup-message/popup-message";
-import * as serverHandler from "../../../utils/server-handler";
+import * as serverHandler from "../../../utils/server/nodes";
 import {
   addZone as svcAddZone,
   removeZone as svcRemoveZone,

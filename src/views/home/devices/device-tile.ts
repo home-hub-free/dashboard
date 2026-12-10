@@ -1,5 +1,5 @@
 /** How a device reads on its tile: which widget draws each channel, the tile's size, icon and status line. */
-import { visionStreamUrl } from "../../../utils/server-handler";
+import { visionStreamUrl } from "../../../utils/server/vision";
 import { Channel, deviceChannels, isKnownCategory } from "./channels";
 import { Device } from "./devices.model";
 import { printerActive, printerStatusLine } from "./printer.service";

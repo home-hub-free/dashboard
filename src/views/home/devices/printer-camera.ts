@@ -2,7 +2,7 @@
  * The printer sheet's camera: an <img> attached imperatively into an unbound
  * container (a bound :src would be re-set on re-render and restart the MJPEG stream).
  */
-import { printerCamUrl, printerGet } from "../../../utils/server-handler";
+import { printerCamUrl, printerGet } from "../../../utils/server/printer";
 
 export class PrinterCamera {
   private retry: ReturnType<typeof setTimeout> | null = null;

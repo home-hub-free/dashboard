@@ -1,5 +1,5 @@
 import { showToaster } from "../../../components/popup-message/popup-message";
-import { submitDataChange } from "../../../utils/server-handler";
+import { submitDataChange } from "../../../utils/server/nodes";
 import { ClimateCal, Sensor } from "./sensors.model";
 import { batteryGlance } from "../../../utils/battery";
 

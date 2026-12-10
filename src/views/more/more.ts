@@ -1,7 +1,7 @@
 import { Component } from "../../core/component";
 import { NavBar } from "../../components/nav-bar/nav-bar";
 import { authHeaders, currentUser } from "../../utils/auth";
-import { server } from "../../utils/server-handler";
+import { server } from "../../utils/server/base";
 import template from "./more.html?raw";
 
 type Page = { name: string; say: string; icon: string; url: string; halts?: "listen" };

@@ -10,7 +10,7 @@
 // stream per session, hand the live element to a session object once, and let it draw
 // directly to the DOM while the service flips interpolated copy around it.
 
-import { synthesizeSpeech } from "./server-handler";
+import { synthesizeSpeech } from "./server/voice";
 
 // ── Spanish enrollment script ────────────────────────────────────────────────
 // Each line is framed as a natural request to Catalina, so enrollment feels like a short

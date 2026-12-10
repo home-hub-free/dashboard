@@ -1,4 +1,4 @@
-import { server, authedFetch } from "../../utils/server-handler";
+import { server, authedFetch } from "../../utils/server/base";
 import type { GroupView, HubPattern, HubScore, RowView } from "./patterns.model";
 
 /** Patterns API client (`/patterns` on the hub, the owner's alone) + the pure view builder. The night job finds the

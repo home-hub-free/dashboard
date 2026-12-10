@@ -37,7 +37,7 @@ Do not redesign an area without reading DESIGN + UI-LIBRARY first.
 - **Styles** are layered: `src/styles/ui/` (generic library) + `src/styles/views/`
   (per-screen). Add a new primitive to `ui/` and document it in UI-LIBRARY; keep
   screen-specific rules in `views/`.
-- **Server calls** all go through `src/utils/server-handler.ts`; WS through
+- **Server calls** all go through the modules in `src/utils/server/` (one per service or domain; `base.ts` holds the URLs and fetch helpers); WS through
   `src/utils/ws-handler.ts`. Don't scatter `fetch()` across components.
 
 ## Validate visually

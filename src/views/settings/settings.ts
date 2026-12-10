@@ -6,10 +6,10 @@ import { GuestsService } from "./guests.service";
 import { PresenceService } from "./presence.service";
 import type { Treatment } from "../../utils/guests";
 import { currentUser } from "../../utils/auth";
-import type { Person } from "../../utils/server-handler";
+import type { Person } from "../../utils/server/faces";
 import { store } from "../../store/store";
 import { addZone, removeZone } from "../../utils/zones.service";
-import { setZones } from "../../utils/server-handler";
+import { setZones } from "../../utils/server/house";
 import { showToaster } from "../../components/popup-message/popup-message";
 import type { RoomRow } from "./settings.model";
 
