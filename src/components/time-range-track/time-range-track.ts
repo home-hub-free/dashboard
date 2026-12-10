@@ -48,84 +48,14 @@ export interface TimeRangeTrackOptions {
 
 type HandleKind = "from" | "to" | "at";
 
-const MINUTES_PER_DAY = 1440;
-const SNAP_MINUTES = 15;
-/** Smallest gap (px) two value bubbles keep between them before they merge into one. */
-const BUBBLE_GAP_PX = 6;
-
-function normalize(minutes: number): number {
-  return ((minutes % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
-}
-
-function snap(minutes: number): number {
-  return normalize(Math.round(minutes / SNAP_MINUTES) * SNAP_MINUTES);
-}
-
-/** Parse a strict 24h "HH:MM" — what a native `type="time"` input always sends
- * (sans seconds) when it has a value at all. Null for anything else, including
- * "" (a cleared field), so callers can tell "no value" from "bad value" apart
- * from a real 00:00. */
-function parseHHMM(text: string | null | undefined): number | null {
-  const match = /^(\d{2}):(\d{2})$/.exec(text || "");
-  if (!match) return null;
-  const hour = Number(match[1]);
-  const min = Number(match[2]);
-  if (hour > 23 || min > 59) return null;
-  return hour * 60 + min;
-}
-
-function formatHHMM(minutes: number): string {
-  const minute = normalize(minutes);
-  const hour = Math.floor(minute / 60);
-  const mm = minute % 60;
-  return `${String(hour).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
-}
-
-/** Forward (never-negative, wrap-aware) distance from `from` to `to` around the
- * 24h clock — 0 when equal, growing toward (but never reaching) 1440 "the long
- * way around." This is the same quantity `paintPositions` branches on to decide
- * whether a range wraps past midnight (there, `a <= b` is just `forwardDistance
- * (a, b) === b - a`) — so a valid wrapped window and this distance are the same
- * concept measured two ways. EFFECT_CREATION_FOLLOWUPS.md 1.3's min-gap guard is
- * simply "this must be >= SNAP_MINUTES." */
-function forwardDistance(from: number, to: number): number {
-  return normalize(to - from);
-}
-
-const RANGE_TEMPLATE = `
-  <div class="tt-rail">
-    <div class="tt-track" aria-hidden="true">
-      <div class="tt-fill" data-seg="a"></div>
-      <div class="tt-fill tt-fill--wrap" data-seg="b"></div>
-    </div>
-    <div class="tt-handle" data-kind="from" role="slider" tabindex="0"
-      aria-orientation="horizontal" aria-label="Hora de inicio"
-      aria-valuemin="0" aria-valuemax="1439"><span class="tt-bubble"></span></div>
-    <div class="tt-handle" data-kind="to" role="slider" tabindex="0"
-      aria-orientation="horizontal" aria-label="Hora de fin"
-      aria-valuemin="0" aria-valuemax="1439"><span class="tt-bubble"></span></div>
-  </div>
-  <div class="tt-inputs">
-    <div class="form-group"><label>Desde</label><input type="time" step="900" class="tt-input" data-kind="from" /></div>
-    <div class="form-group"><label>Hasta</label><input type="time" step="900" class="tt-input" data-kind="to" /></div>
-  </div>
-`;
-
-const POINT_TEMPLATE = `
-  <div class="tt-rail">
-    <div class="tt-track" aria-hidden="true"></div>
-    <div class="tt-handle" data-kind="at" role="slider" tabindex="0"
-      aria-orientation="horizontal" aria-label="Hora"
-      aria-valuemin="0" aria-valuemax="1439"><span class="tt-bubble"></span></div>
-  </div>
-  <div class="tt-inputs">
-    <div class="form-group"><label>A las</label><input type="time" step="900" class="tt-input" data-kind="at" /></div>
-  </div>
-`;
+import { MINUTES_PER_DAY, SNAP_MINUTES, clampFrom, clampTo, formatHHMM, normalize, parseHHMM, snap } from "./clock";
+import { pairFromValue } from "./value";
+import { TrackParts, paintBubbles, paintFill, paintTemplate, positionHandle } from "./paint";
 
 export class TimeRangeTrack {
   private readonly mount: HTMLElement;
   private readonly mode: TimeRangeTrackMode;
+  private readonly isRange: boolean;
   private readonly onChangeCb: (value: TimeRangeTrackValue) => void;
   private readonly primaryKind: HandleKind;
 
@@ -135,11 +65,7 @@ export class TimeRangeTrack {
   private aMinutes: number;
   private bMinutes: number;
 
-  private rail!: HTMLElement;
-  private handleA!: HTMLElement;
-  private handleB: HTMLElement | null = null;
-  private inputA!: HTMLInputElement;
-  private inputB: HTMLInputElement | null = null;
+  private parts!: TrackParts;
 
   /** Which handle (or, range mode, "window" for a window-body drag) is
    * currently pointer-captured. Null when nothing is being dragged. */
@@ -152,24 +78,15 @@ export class TimeRangeTrack {
   constructor(mountEl: HTMLElement, options: TimeRangeTrackOptions) {
     this.mount = mountEl;
     this.mode = options.mode;
+    this.isRange = this.mode === "range";
     this.onChangeCb = options.onChange;
     this.primaryKind = this.mode === "range" ? "from" : "at";
 
-    if (this.mode === "range") {
-      const range = options.value as TimeRangeTrackRangeValue;
-      // clampPair (1.3): a caller could in principle hand in an already-degenerate
-      // {from,to} (e.g. a stored effect with from===to) —
-      // the widget must never DISPLAY a from===to window, not just refuse to
-      // produce a new one, so the initial value is enforced the same as every
-      // other entry point.
-      const initial = this.clampPair(parseHHMM(range.from) ?? 0, parseHHMM(range.to) ?? 0);
-      this.aMinutes = initial.a;
-      this.bMinutes = initial.b;
-    } else {
-      const point = options.value as TimeRangeTrackPointValue;
-      this.aMinutes = parseHHMM(point.at) ?? 0;
-      this.bMinutes = this.aMinutes;
-    }
+    // A value the widget is handed is clamped like every other entry point, so
+    // it never DISPLAYS a from===to window (e.g. a stored effect with from===to).
+    const initial = pairFromValue(this.isRange, options.value, 0, 0);
+    this.aMinutes = initial.a;
+    this.bMinutes = initial.b;
 
     this.mount.classList.add("time-track");
     this.mount.dataset.mode = this.mode;
@@ -181,16 +98,9 @@ export class TimeRangeTrack {
    * the value it's pushing in; re-notifying it of its own write would be a
    * feedback loop. */
   setValue(value: TimeRangeTrackValue): void {
-    if (this.mode === "range") {
-      const range = value as TimeRangeTrackRangeValue;
-      const next = this.clampPair(parseHHMM(range.from) ?? this.aMinutes, parseHHMM(range.to) ?? this.bMinutes);
-      this.aMinutes = next.a;
-      this.bMinutes = next.b;
-    } else {
-      const point = value as TimeRangeTrackPointValue;
-      this.aMinutes = parseHHMM(point.at) ?? this.aMinutes;
-      this.bMinutes = this.aMinutes;
-    }
+    const next = pairFromValue(this.isRange, value, this.aMinutes, this.bMinutes);
+    this.aMinutes = next.a;
+    this.bMinutes = next.b;
     this.paintPositions();
     this.syncInputs();
   }
@@ -214,64 +124,17 @@ export class TimeRangeTrack {
     this.onChangeCb(this.currentValue());
   }
 
-  // ---- min-gap invariant (EFFECT_CREATION_FOLLOWUPS.md 1.3) -----------------
-  //
-  // Range mode only: `from` and `to` must stay >= SNAP_MINUTES apart by
-  // forwardDistance (the same forward/wrapped measure `paintPositions` already
-  // renders by), so a window that wraps past midnight (e.g. 23:45 -> 00:00, a
-  // valid 15-min window) is untouched — `from === to` (forwardDistance 0) is
-  // the one state this forbids, since it is the sole degenerate case: the
-  // server's `between` evaluator (`dynamic-evaluate.ts`) can never match an
-  // equal-endpoint window, making it a silently dead rule. Point mode has no
-  // second endpoint to compare against and is always passed through unchanged.
-  //
-  // Every clamp here moves the endpoint TOWARD its own last valid position —
-  // never swaps which value is `from` vs `to`. Once the gap sits at its floor,
-  // further movement toward the other handle simply has no further effect
-  // (like an ordinary min-gap range slider refusing to compress past its
-  // minimum) rather than letting one handle leapfrog its partner.
-
-  /** Clamp a candidate `from` against a FIXED `to` — used wherever `from` is
-   * the endpoint actively moving (its own drag/keyboard/input path). */
-  private clampA(candidateA: number, fixedB: number): number {
-    if (this.mode !== "range") return candidateA;
-    return forwardDistance(candidateA, fixedB) < SNAP_MINUTES ? normalize(fixedB - SNAP_MINUTES) : candidateA;
-  }
-
-  /** Clamp a candidate `to` against a FIXED `from` — used wherever `to` is the
-   * endpoint actively moving. */
-  private clampB(fixedA: number, candidateB: number): number {
-    if (this.mode !== "range") return candidateB;
-    return forwardDistance(fixedA, candidateB) < SNAP_MINUTES ? normalize(fixedA + SNAP_MINUTES) : candidateB;
-  }
-
-  /** Used only where `from`/`to` arrive TOGETHER as a fresh pair (the
-   * constructor's initial value, `setValue`'s programmatic update) rather than
-   * one endpoint moving against a fixed partner. `from` is treated as the
-   * anchor (it's the mode's primary handle — `primaryKind`) and `to` is pulled
-   * forward to close the gap if the incoming pair itself violates it, e.g. a
-   * stored effect with from===to. */
-  private clampPair(first: number, second: number): { a: number; b: number } {
-    return { a: first, b: this.clampB(first, second) };
-  }
-
   // ---- initial DOM + wiring -------------------------------------------------
 
   private paintDom(): void {
-    const isRange = this.mode === "range";
-    this.mount.innerHTML = isRange ? RANGE_TEMPLATE : POINT_TEMPLATE;
+    const isRange = this.isRange;
+    this.parts = paintTemplate(this.mount, isRange, this.primaryKind);
 
-    this.rail = this.mount.querySelector(".tt-rail")!;
-    this.handleA = this.mount.querySelector(`.tt-handle[data-kind="${this.primaryKind}"]`)!;
-    this.handleB = isRange ? this.mount.querySelector('.tt-handle[data-kind="to"]') : null;
-    this.inputA = this.mount.querySelector(`.tt-input[data-kind="${this.primaryKind}"]`)!;
-    this.inputB = isRange ? this.mount.querySelector('.tt-input[data-kind="to"]') : null;
-
-    this.wireHandle(this.handleA, this.primaryKind);
-    if (this.handleB) this.wireHandle(this.handleB, "to");
+    this.wireHandle(this.parts.handleA, this.primaryKind);
+    if (this.parts.handleB) this.wireHandle(this.parts.handleB, "to");
     if (isRange) this.wireWindowDrag();
-    this.wireInput(this.inputA, this.primaryKind);
-    if (this.inputB) this.wireInput(this.inputB, "to");
+    this.wireInput(this.parts.inputA, this.primaryKind);
+    if (this.parts.inputB) this.wireInput(this.parts.inputB, "to");
 
     this.paintPositions();
     this.syncInputs();
@@ -279,7 +142,7 @@ export class TimeRangeTrack {
     if (typeof ResizeObserver === "function") {
       this.resizeObserver?.disconnect();
       this.resizeObserver = new ResizeObserver(() => this.paintBubbles());
-      this.resizeObserver.observe(this.rail);
+      this.resizeObserver.observe(this.parts.rail);
     }
   }
 
@@ -289,8 +152,8 @@ export class TimeRangeTrack {
     // clamp (1.3) lands in both the drag and the keyboard-arrow mutation paths
     // from this one spot.
     const set = (minute: number) => {
-      if (kind === "to") this.bMinutes = this.clampB(this.aMinutes, minute);
-      else this.aMinutes = this.clampA(minute, this.bMinutes);
+      if (kind === "to") this.bMinutes = clampTo(this.isRange, this.aMinutes, minute);
+      else this.aMinutes = clampFrom(this.isRange, minute, this.bMinutes);
     };
 
     handle.addEventListener("pointerdown", (event) => {
@@ -390,8 +253,8 @@ export class TimeRangeTrack {
       // Min-gap clamp (1.3): a committed value that would collapse the window
       // below the floor snaps back to the nearest legal one — the input then
       // shows that clamped value (via syncInputs below), not what was typed.
-      if (kind === "to") this.bMinutes = this.clampB(this.aMinutes, snapped);
-      else this.aMinutes = this.clampA(snapped, this.bMinutes);
+      if (kind === "to") this.bMinutes = clampTo(this.isRange, this.aMinutes, snapped);
+      else this.aMinutes = clampFrom(this.isRange, snapped, this.bMinutes);
       this.paintPositions();
       this.syncInputs();
       this.commit();
@@ -401,96 +264,24 @@ export class TimeRangeTrack {
   // ---- geometry --------------------------------------------------------------
 
   private fracFromClientX(clientX: number): number {
-    const box = this.rail.getBoundingClientRect();
+    const box = this.parts.rail.getBoundingClientRect();
     if (box.width === 0) return 0;
     return Math.min(1, Math.max(0, (clientX - box.left) / box.width));
   }
 
   private paintPositions(): void {
-    if (this.mode === "range") {
-      const first = this.aMinutes;
-      const second = this.bMinutes;
-      const segA = this.mount.querySelector('.tt-fill[data-seg="a"]') as HTMLElement;
-      const segB = this.mount.querySelector('.tt-fill[data-seg="b"]') as HTMLElement;
-      if (first <= second) {
-        segA.style.left = `${(first / MINUTES_PER_DAY) * 100}%`;
-        segA.style.width = `${((second - first) / MINUTES_PER_DAY) * 100}%`;
-        segB.style.display = "none";
-      } else {
-        // Wraps past midnight: render as [a, 24:00) + [00:00, b].
-        segA.style.left = `${(first / MINUTES_PER_DAY) * 100}%`;
-        segA.style.width = `${((MINUTES_PER_DAY - first) / MINUTES_PER_DAY) * 100}%`;
-        segB.style.display = second > 0 ? "" : "none";
-        segB.style.left = "0%";
-        segB.style.width = `${(second / MINUTES_PER_DAY) * 100}%`;
-      }
-    }
-
-    this.positionHandle(this.handleA, this.aMinutes);
-    if (this.handleB) this.positionHandle(this.handleB, this.bMinutes);
+    if (this.isRange) paintFill(this.mount, this.aMinutes, this.bMinutes);
+    positionHandle(this.parts.handleA, this.aMinutes);
+    if (this.parts.handleB) positionHandle(this.parts.handleB, this.bMinutes);
     this.paintBubbles();
   }
 
-  private positionHandle(handle: HTMLElement, minutes: number): void {
-    const leftPct = (minutes / MINUTES_PER_DAY) * 100;
-    handle.style.left = `${leftPct}%`;
-    handle.setAttribute("aria-valuenow", String(minutes));
-    handle.setAttribute("aria-valuetext", formatHHMM(minutes));
-  }
-
-  /** Paint the floating value bubbles. Each handle carries its own bubble, clamped
-   * so it never spills past the rail's ends. In range mode two handles that sit
-   * close together (the default 08:00–09:00 window is ~4% of the rail) would stack
-   * their bubbles into one unreadable blob — so when they would collide, the `to`
-   * bubble is hidden and the `from` bubble becomes ONE merged label
-   * («08:00 – 09:00») centred between the two handles.
-   *
-   * Bubble geometry crosses a coordinate-space boundary: a handle sits at a
-   * percentage of the RAIL, but its bubble's `left` is relative to the HANDLE. So
-   * the wanted centre is computed in rail px (clamped into the rail), then
-   * re-expressed as an offset from the handle's own centre — 12px, half its 24px
-   * width. Skipped while unlaid-out (width 0, e.g. inside a hidden sheet): the CSS
-   * default centres each bubble on its handle until the next real paint. */
   private paintBubbles(): void {
-    const bubbleA = this.handleA.querySelector<HTMLElement>(".tt-bubble");
-    const bubbleB = this.handleB?.querySelector<HTMLElement>(".tt-bubble") ?? null;
-    if (!bubbleA) return;
-    const labelA = formatHHMM(this.aMinutes);
-    const labelB = formatHHMM(this.bMinutes);
-    bubbleA.textContent = labelA;
-    if (bubbleB) {
-      bubbleB.textContent = labelB;
-      bubbleB.hidden = false;
-    }
-    this.mount.classList.remove("tt-merged");
-
-    const railWidth = this.rail.getBoundingClientRect().width;
-    if (railWidth === 0) return;
-    const centerOf = (minutes: number) => (minutes / MINUTES_PER_DAY) * railWidth;
-    const place = (bubble: HTMLElement, handleCenter: number, wanted: number) => {
-      const half = (bubble.offsetWidth || 34) / 2;
-      const center = Math.min(railWidth - half, Math.max(half, wanted));
-      bubble.style.left = `${12 + (center - handleCenter)}px`;
-      bubble.style.transform = "translateX(-50%)";
-      return { center, half };
-    };
-
-    const cA = centerOf(this.aMinutes);
-    const first = place(bubbleA, cA, cA);
-    if (!bubbleB) return;
-    const cB = centerOf(this.bMinutes);
-    const second = place(bubbleB, cB, cB);
-    // Collision is judged on where the two bubbles actually LAND (after the edge
-    // clamp), with a small breathing gap between them.
-    if (Math.abs(first.center - second.center) >= first.half + second.half + BUBBLE_GAP_PX) return;
-    bubbleB.hidden = true;
-    bubbleA.textContent = `${labelA} – ${labelB}`;
-    this.mount.classList.add("tt-merged");
-    place(bubbleA, cA, (cA + cB) / 2);
+    paintBubbles(this.parts, this.aMinutes, this.bMinutes);
   }
 
   private syncInputs(): void {
-    this.inputA.value = formatHHMM(this.aMinutes);
-    if (this.inputB) this.inputB.value = formatHHMM(this.bMinutes);
+    this.parts.inputA.value = formatHHMM(this.aMinutes);
+    if (this.parts.inputB) this.parts.inputB.value = formatHHMM(this.bMinutes);
   }
 }
