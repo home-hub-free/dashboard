@@ -6,6 +6,7 @@
 // self-describe channels gets them derived them here from category + value (the same
 // way the server's projection does).
 
+import { channelSchema, PCT } from "./channel-schema";
 import { Device } from "./devices.model";
 
 export type ChannelRole = "actuator" | "sensor" | "setting";
@@ -48,76 +49,6 @@ export interface Channel extends ChannelSpec {
   control: "chip" | "slider" | "stepper" | "readout" | "none";
 }
 
-const PCT = { min: 0, max: 100, step: 1 };
-
-/** The static channel schema for a device category — kept in lockstep with the
- * server's channels.ts. Returns null for unknown categories. */
-export function channelSchema(category: string | undefined): ChannelSpec[] | null {
-  switch (category) {
-    case "light":
-    case "door":
-      return [{ key: "power", role: "actuator", kind: "boolean", writable: true }];
-    case "dimmable-light":
-      return [{ key: "brightness", role: "actuator", kind: "number", unit: "%", range: PCT, writable: true }];
-    case "blinds":
-      return [{ key: "position", role: "actuator", kind: "number", unit: "%", range: PCT, writable: true, precision: true }];
-    case "camera":
-      return [];
-    // PIR + relay combo board (mirrors server channels.ts).
-    case "presence-relay":
-      return [
-        { key: "presence", role: "sensor", kind: "boolean", writable: false },
-        { key: "relay", role: "actuator", kind: "boolean", writable: true },
-      ];
-    case "evap-cooler":
-      return [
-        { key: "fan", role: "actuator", kind: "boolean", writable: true },
-        { key: "water", role: "actuator", kind: "boolean", writable: true },
-        { key: "target", role: "setting", kind: "number", unit: "C", range: { min: 16, max: 30, step: 1 }, writable: true },
-        { key: "room-temp", role: "sensor", kind: "number", unit: "C", writable: false },
-        { key: "unit-temp", role: "sensor", kind: "number", unit: "C", writable: false },
-      ];
-    // Catalina's room speaker/mic — both `setting`s (never latch the manual lock), the
-    // device owns the values (NVS-persisted; keep in lockstep with server channels.ts).
-    case "voice-satellite":
-      return [
-        { key: "volume", role: "setting", kind: "number", unit: "%", range: PCT, writable: true, precision: true },
-        { key: "mic", role: "setting", kind: "boolean", writable: true, precision: true },
-        // Camera 180° rotation — the board mounts its DVP connector opposite the
-        // ESP32-CAM's, so a naturally-ribboned module films upside down. Only
-        // camera-equipped units report the key; decorateDevice drops the chip when
-        // the value blob doesn't carry it (audio-only satellites).
-        { key: "flip", role: "setting", kind: "boolean", writable: true, precision: true },
-        // Presence power-save: with the zone's presence sensors reporting it empty
-        // (hub-side grace-debounced), the satellite sheds camera/mic/WiFi/CPU draw.
-        // This is the enable switch; the hub pushes live occupancy separately.
-        { key: "eco", role: "setting", kind: "boolean", writable: true, precision: true },
-        // Master sleep-sound toggle (docs/plans/SATELLITE_SLEEP_SOUNDS.md). `setting`,
-        // not `actuator`, on purpose (R2): an actuator-role dashboard write latches the
-        // `manual` lock (device-write-policy.ts on the hub), which would freeze the
-        // node's OWN noise automations — an effect arming this toggle would immediately
-        // disable itself. The layer mix (which layers are on, at what level) is
-        // deliberately NOT a channel (R3) — it rides its own curation route,
-        // POST /device-noise-mix, the same family as /device-blinds-configure.
-        { key: "noise", role: "setting", kind: "boolean", writable: true, precision: true },
-        // Battery % self-reported by the board (VBAT divider). No range: -1 means
-        // "no battery plugged" — decorateDevice drops the readout entirely then.
-        { key: "battery", role: "sensor", kind: "number", unit: "%", writable: false },
-      ];
-    // 3D printer node (printer-node on a Pi). Read-only glance channels off its
-    // value blob; every action (print, pause, cancel, files) lives in the printer
-    // sheet (printer.service.ts), which talks to the hub's /printer/:id routes.
-    case "printer":
-      return [
-        { key: "progress", role: "sensor", kind: "number", unit: "%", writable: false },
-        { key: "nozzle", role: "sensor", kind: "number", unit: "C", writable: false },
-        { key: "bed", role: "sensor", kind: "number", unit: "C", writable: false },
-      ];
-    default:
-      return null;
-  }
-}
-
 const LABELS: { [key: string]: string } = {
   power: "Encendido",
   brightness: "Brillo",
@@ -139,29 +70,6 @@ const LABELS: { [key: string]: string } = {
   progress: "Avance",
   nozzle: "Boquilla",
   bed: "Cama",
-};
-
-/** Display labels for the firmware's fixed v1 layer roster (devices/voice-satellite/
- * src/noise.cpp — keep the two in lockstep). An id the dashboard doesn't recognize
- * (a future v2 pack layer) falls back to a title-cased raw id in buildNoiseRows
- * rather than disappearing from the sheet. */
-export const NOISE_LAYER_LABELS: Record<string, string> = {
-  white: "Ruido blanco",
-  pink: "Ruido rosa",
-  brown: "Ruido café",
-  rain: "Lluvia",
-  fan: "Ventilador",
-  ocean: "Mar",
-  "rain-drizzle": "Llovizna",
-  "rain-heavy": "Lluvia fuerte",
-  "ocean-calm": "Mar en calma",
-  "ocean-surf": "Olas",
-  wind: "Viento",
-  crickets: "Grillos",
-  stream: "Arroyo",
-  thunder: "Truenos",
-  seagulls: "Gaviotas",
-  birds: "Pájaros",
 };
 
 const ICONS: { [key: string]: string } = {
