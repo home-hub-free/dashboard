@@ -1,22 +1,24 @@
-import {
-  getOverlayData,
-  openOverlay,
-  updateOverlayData,
-} from "../../../components/overlay-modal/overlay-modal";
+import { openOverlay, updateOverlayData } from "../../../components/overlay-modal/overlay-modal";
 import { showToaster } from "../../../components/popup-message/popup-message";
 import { store } from "../../../store/store";
-import { BlindsConfigureActions, setSatelliteNoiseMix, setServerChannel, submitDataChange, toggleServerDevice } from "../../../utils/server/nodes";
+import { BlindsConfigureActions, setServerChannel, submitDataChange, toggleServerDevice } from "../../../utils/server/nodes";
 import { authedFetch, server } from "../../../utils/server/base";
-import { getListenRoom, ListenRoom, setListenRoom } from "../../../utils/server/listen";
-import { channelSchema, NOISE_LAYER_LABELS } from "./channels";
 import { getGlobalPosition } from "../../../utils/utils.service";
-import {
-  addZone as svcAddZone,
-  removeZone as svcRemoveZone,
-  zoneOptions,
-} from "../../../utils/zones.service";
+import { zoneOptions } from "../../../utils/zones.service";
 import DeviceEditView from "../overlay-views/devices-edit.template.html?raw";
+import { channelSchema } from "./channel-schema";
+import { addZone, removeZone, saveZone } from "./device-zone";
 import { Device } from "./devices.model";
+import { clearListenQuiet, loadListen, setListen, setListenQuiet } from "./listen-room";
+import { parseOperationalRanges, removeOperationalRange, saveOperationalRanges } from "./operational-ranges";
+import {
+  buildNoiseRows,
+  noiseTimerOptions,
+  setNoiseLayerLevel,
+  setNoiseLevel,
+  setNoiseTimer,
+  toggleNoiseLayer,
+} from "./sleep-sounds";
 
 const DeviceInputType: { [key in Device["deviceCategory"]]?: string } = {
   "evap-cooler": "button",
@@ -36,140 +38,68 @@ const SAVED_MESSAGES: Record<string, string> = {
  * the real value; this only seeds the first ± press. */
 const DEFAULT_TARGET = 26;
 
-/** Sleep-sound layer, the wire/blob shape (docs/plans/SATELLITE_SLEEP_SOUNDS.md
- * Data model & wire contract) — always the complete 6-entry roster, in order. */
-type NoiseLayer = { id: string; on: boolean; level: number };
-
-/** Title-case a raw id ("some-thing" -> "Some Thing") — the fallback label for a
- * layer NOISE_LAYER_LABELS doesn't recognize (a future v2 pack id), so an unknown
- * layer still shows a real word instead of disappearing from the sheet. */
-function titleCase(id: string): string {
-  return id
-    .split(/[-_]/)
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
-}
-
-/** Decorate the mix array with display labels for the sheet's layer rows — kept
- * BESIDE data.value (never inside it, M4): overlay-modal.ts wholesale-replaces
- * data.value from the store's blob on every WS echo, which would wipe a label
- * decorated into the value object the instant the device next reports. */
-function buildNoiseRows(device: any): (NoiseLayer & { label: string })[] {
-  const layers: NoiseLayer[] = device?.value?.noiseLayers ?? [];
-  return layers.map((layer) => ({
-    ...layer,
-    label: NOISE_LAYER_LABELS[layer.id] ?? titleCase(layer.id),
-  }));
-}
-
-// Sleep timer <select> options, minutes (0 = off).
-const NOISE_TIMER_MINUTES = [0, 15, 30, 45, 60, 90, 120];
-
-/** Options for the "Sleep timer" <select>, current-value-first — bindrjs can't
- * reliably drive :selected (§14 gotcha 2), so we lean on the browser
- * auto-selecting the first option instead (same trick as zoneOptions). An
- * off-roster current value (shouldn't happen; defensive) sorts to "Off". */
-function noiseTimerOptions(current: number): number[] {
-  const cur = NOISE_TIMER_MINUTES.includes(current) ? current : NOISE_TIMER_MINUTES[0];
-  return [cur, ...NOISE_TIMER_MINUTES.filter((minute) => minute !== cur)];
-}
-
-const pad2 = (hour: number) => (hour < 10 ? "0" + hour : "" + hour) + ":00";
-/** Hour options for a quiet-hours <select>, current value first (the same trick as
- * noiseTimerOptions: bindrjs can't drive :selected, the browser picks the first). */
-function hourOptions(current: number): { v: string; label: string }[] {
-  const hours = Array.from({ length: 24 }, (_, hour) => hour);
-  return [current, ...hours.filter((hour) => hour !== current)].map((hour) => ({ v: hour + "", label: pad2(hour) }));
-}
-
-const LISTEN_WHY: Record<string, string> = {
-  house_off: "La casa no está escuchando ningún cuarto.",
-  dev_mode: "En pausa mientras el modo desarrollo está encendido: «Catalina…» sí funciona.",
-  room_off: "La casa no está escuchando este cuarto.",
-  paused: "En pausa por un rato: alguien lo pidió por voz.",
-  quiet_hours: "Cerrado por ahora: son horas de silencio.",
-  sleep_sounds: "En silencio por ahora: están sonando los sonidos para dormir.",
-};
-
-/** The listen-mode block of the satellite sheet, as plain data the template reads:
- * the on/off state, a one-line note on what is happening now, and the two hour selects. */
-function listenView(room: ListenRoom) {
-  const [from, to] = room.quiet;
+/** What the device sheet's template reads beside the device itself. */
+function sheetData(device: Device) {
   return {
-    listen: {
-      on: room.on,
-      own: room.own_quiet,
-      note: room.why ? LISTEN_WHY[room.why] : "Escuchando. Solo habla cuando ayuda.",
-      quietNote: room.own_quiet
-        ? `De ${pad2(from)} a ${pad2(to)} no habla por su cuenta y el micrófono se cierra en este cuarto.`
-        : `Igual que la casa: de ${pad2(from)} a ${pad2(to)}.`,
-    },
-    listenFrom: hourOptions(from),
-    listenTo: hourOptions(to),
-    listenQuiet: [from, to],
+    ...device,
+    icon: device.icon || "iconoir-electronics-chip",
+    inputType: DeviceInputType[device.deviceCategory],
+    parsedRanges: parseOperationalRanges(device.operationalRanges),
+    // Options for the zone <select>, current value ordered first (see
+    // zoneOptions). Picks from the shared registry instead of free-typing.
+    zoneOptions: zoneOptions(device.zone, store.get("zones")),
+    // Sleep sounds (SATELLITE_SLEEP_SOUNDS 6.4): decorated layer rows +
+    // current-value-first timer options, kept beside value (M4).
+    noiseRows: buildNoiseRows(device),
+    noiseTimerOptions: noiseTimerOptions(Number((device.value ?? {}).noiseTimerMin) || 0),
   };
 }
 
 export class DevicesServiceClass {
   constructor() {}
 
-    /** The name / room block every device sheet shares: its data and its actions.
-     *  The printer's own sheet carries it too, so a printer has a single sheet. */
-    sheetSettings(device: Device) {
+  /** The name / room block every device sheet shares: its data and its actions.
+   *  The printer's own sheet carries it too, so a printer has a single sheet. */
+  sheetSettings(device: Device) {
     return {
       data: { zoneOptions: zoneOptions(device.zone, store.get("zones")) },
-      actions: {
-        saveProp: this.saveProp.bind(this),
-        saveZone: this.saveZone.bind(this),
-        addZone: this.addZone.bind(this),
-        removeZone: this.removeZone.bind(this),
-      },
+      actions: { saveProp: this.saveProp.bind(this), saveZone, addZone, removeZone },
+    };
+  }
+
+  /** Every handler the device sheet's template calls, by the name it calls it. */
+  private sheetActions() {
+    return {
+      saveProp: this.saveProp.bind(this),
+      updateDevice: this.updateDevice.bind(this),
+      configureBlinds: this.configureBlinds.bind(this),
+      updateEvapCoolerTarget: this.updateEvapCoolerTarget.bind(this),
+      setCoolerChannel: this.setCoolerChannel.bind(this),
+      setSatChannel: this.setSatChannel.bind(this),
+      setNoiseLevel,
+      toggleNoiseLayer,
+      setNoiseLayerLevel,
+      setNoiseTimer,
+      setListen,
+      setListenQuiet,
+      clearListenQuiet,
+      saveOperationalRanges,
+      removeOperationalRange,
+      saveZone,
+      addZone,
+      removeZone,
     };
   }
 
   editClick(event: any, device: Device) {
-    const parsedRanges = this.parseOperationalRanges(device.operationalRanges);
-    let rect = getGlobalPosition(event.target);
-    let inputType = DeviceInputType[device.deviceCategory];
-
-    this.loadListen(device);
+    const data = sheetData(device);
+    const startRect = getGlobalPosition(event.target);
+    loadListen(device);
     openOverlay({
       template: DeviceEditView,
-      data: {
-        ...device,
-        icon: device.icon || "iconoir-electronics-chip",
-        inputType,
-        parsedRanges,
-        // Options for the zone <select>, current value ordered first (see
-        // zoneOptions). Picks from the shared registry instead of free-typing.
-        zoneOptions: zoneOptions(device.zone, store.get("zones")),
-        // Sleep sounds (SATELLITE_SLEEP_SOUNDS 6.4): decorated layer rows +
-        // current-value-first timer options, kept beside value (M4).
-        noiseRows: buildNoiseRows(device),
-        noiseTimerOptions: noiseTimerOptions(Number((device.value ?? {}).noiseTimerMin) || 0),
-      },
-      actions: {
-        saveProp: this.saveProp.bind(this),
-        updateDevice: this.updateDevice.bind(this),
-        configureBlinds: this.configureBlinds.bind(this),
-        updateEvapCoolerTarget: this.updateEvapCoolerTarget.bind(this),
-        setCoolerChannel: this.setCoolerChannel.bind(this),
-        setSatChannel: this.setSatChannel.bind(this),
-        setNoiseLevel: this.setNoiseLevel.bind(this),
-        toggleNoiseLayer: this.toggleNoiseLayer.bind(this),
-        setNoiseLayerLevel: this.setNoiseLayerLevel.bind(this),
-        setNoiseTimer: this.setNoiseTimer.bind(this),
-        setListen: this.setListen.bind(this),
-        setListenQuiet: this.setListenQuiet.bind(this),
-        clearListenQuiet: this.clearListenQuiet.bind(this),
-        saveOperationalRanges: this.saveOperationalRanges.bind(this),
-        removeOperationalRange: this.removeOperationalRange.bind(this),
-        saveZone: this.saveZone.bind(this),
-        addZone: this.addZone.bind(this),
-        removeZone: this.removeZone.bind(this),
-      },
-      startRect: rect,
+      data,
+      actions: this.sheetActions(),
+      startRect,
       padding: { x: 6, y: 50 },
     });
   }
@@ -227,123 +157,6 @@ export class DevicesServiceClass {
     return this.writeOverlayChannel(device, channel, next);
   }
 
-  /** Listen mode (docs/plans/LISTEN_MODE.md): the satellite sheet shows whether the house
-   * hears this room and its quiet hours. Fetched after the sheet opens (the listen service
-   * is a separate process; when it is down the block simply never appears) and painted
-   * onto the CURRENT overlay blob, never the stale snapshot from before the await. */
-  loadListen(device: any) {
-    if (device?.deviceCategory !== "voice-satellite" || !device.zone) return;
-    getListenRoom(device.zone).then((room) => this.paintListen(device.id, room));
-  }
-
-  private paintListen(deviceId: string, room: ListenRoom | null) {
-    const live = getOverlayData();
-    if (!room || !live || live.id !== deviceId) return;
-    updateOverlayData({ ...live, ...listenView(room) });
-  }
-
-  private writeListen(device: any, body: { on?: boolean; quiet?: [number, number] | null }) {
-    return setListenRoom({ zone: device.zone, ...body }).then((room) => {
-      if (!room) showToaster({ message: "No se pudo cambiar la escucha de este cuarto", from: "bottom", timer: 2500 });
-      else this.paintListen(device.id, room);
-    });
-  }
-
-  setListen(device: any, on: boolean) {
-    return this.writeListen(device, { on });
-  }
-
-  /** One of the two hour selects changed; the other keeps its current value. */
-  setListenQuiet(device: any, which: "from" | "to", value: string) {
-    const cur = [...(device.listenQuiet ?? [21, 8])];
-    const next: [number, number] = which === "from" ? [Number(value), Number(cur[1])] : [Number(cur[0]), Number(value)];
-    return this.writeListen(device, { quiet: next });
-  }
-
-  clearListenQuiet(device: any) {
-    return this.writeListen(device, { quiet: null });
-  }
-
-  /** Sleep sounds — master loudness (0-100, a digital gain applied before the
-   * mixer's saturation stage — NOT the codec `volume`, locked decision 5 / R7).
-   * The range input hands us a string; coerce before sending. */
-  setNoiseLevel(device: any, value: string | number) {
-    return this.writeOverlayNoise(device, { level: Math.round(Number(value)) });
-  }
-
-  /** Sleep sounds — one layer's on/off switch. Negates the CURRENT on state
-   * INSIDE this action, not in the template (m11): the template passes the
-   * primitive `l.on` (bindrjs only substitutes a loop var before `.`/`)` — §14
-   * gotcha 1 — so `!l.on` inline in the handler call is exactly the substitution
-   * failure this signature avoids). Rebuilds the complete 6-entry roster with
-   * just that one entry changed, since /device-noise-mix replaces `noiseLayers`
-   * wholesale (R4 / 5.5) — a partial array would silently drop the rest. */
-  toggleNoiseLayer(device: any, id: string, currentOn: boolean, level: number) {
-    return this.writeOverlayNoise(device, { layers: this.nextLayers(device, id, !currentOn, level) });
-  }
-
-  /** Sleep sounds — one layer's level slider. Committing a level also forces
-   * that layer ON (dragging a muted layer's slider should audibly wake it). */
-  setNoiseLayerLevel(device: any, id: string, value: string | number) {
-    const level = Math.round(Number(value));
-    return this.writeOverlayNoise(device, { layers: this.nextLayers(device, id, true, level) });
-  }
-
-  /** Sleep sounds — the timer <select> (minutes; 0 = off). */
-  setNoiseTimer(device: any, value: string | number) {
-    return this.writeOverlayNoise(device, { timerMin: Math.round(Number(value)) });
-  }
-
-  /** The complete, roster-ordered layer array with exactly one entry changed —
-   * noiseLayers is authoritative-and-complete end to end (R4, 5.5's "replaces
-   * wholesale"), so every layer write must carry all six, never just the one
-   * that changed. */
-  private nextLayers(device: any, id: string, on: boolean, level: number) {
-    const current: { id: string; on: boolean; level: number }[] = device.value?.noiseLayers ?? [];
-    return current.map((layer) => (layer.id === id ? { id, on, level } : { ...layer }));
-  }
-
-  /** Sleep-sound mix write from the detail overlay (SATELLITE_SLEEP_SOUNDS 6.4):
-   * mirrors writeOverlayChannel's optimistic-fold/POST/revert shape, but rides
-   * the dedicated /device-noise-mix curation route (R3) instead of the channel
-   * bus — the layer mix is dashboard-curated only, never automation/voice-facing.
-   * Optimistic value is a NEWLY BUILT object with a NEW noiseLayers array (never
-   * mutate — the bindrjs clone rule / §14 gotcha 3), and noiseRows/
-   * noiseTimerOptions are rebuilt alongside it so the rows/select stay in sync. */
-  private writeOverlayNoise(
-    device: any,
-    patch: { layers?: NoiseLayer[]; level?: number; timerMin?: number },
-  ) {
-    const previous = device.value;
-    const paint = (value: any) =>
-      updateOverlayData({
-        ...device,
-        value,
-        noiseRows: buildNoiseRows({ value }),
-        noiseTimerOptions: noiseTimerOptions(Number(value?.noiseTimerMin) || 0),
-      });
-
-    const nextValue: any = { ...(previous ?? {}) };
-    if (patch.level !== undefined) nextValue.noiseLevel = patch.level;
-    if (patch.timerMin !== undefined) nextValue.noiseTimerMin = patch.timerMin;
-    if (patch.layers) nextValue.noiseLayers = patch.layers.map((layer) => ({ ...layer }));
-    paint(nextValue);
-
-    return setSatelliteNoiseMix(device.id, patch)
-      .then((res) => {
-        if (!res.success) {
-          paint(previous);
-          showToaster({ message: "Algo salió mal", from: "bottom", timer: 2000 });
-        }
-        return res;
-      })
-      .catch(() => {
-        paint(previous);
-        showToaster({ message: "No se pudo conectar con el dispositivo", from: "bottom", timer: 2000 });
-        return { success: false };
-      });
-  }
-
   /** Channel-addressed write from the detail overlay. Optimistically folds the one
    * channel into the overlay's value (so the UI reacts immediately), posts
    * {id, channel, value} to /device-update, and reverts on failure. The authoritative
@@ -364,37 +177,6 @@ export class DevicesServiceClass {
         showToaster({ message: "No se pudo conectar con el dispositivo", from: "bottom", timer: 2000 });
         return { success: false };
       });
-  }
-
-  /** Persist the dropdown's selected zone. Re-orders zoneOptions so the chosen
-   * value stays first (= selected) across the overlay re-render. */
-  saveZone(data: any) {
-    const el = document.getElementById(data.id + "_zone") as HTMLSelectElement | null;
-    const value = el?.value ?? "";
-    data.zone = value;
-    submitDataChange(data.id, "devices", "zone", value);
-    updateOverlayData({ ...data, zoneOptions: zoneOptions(value, store.get("zones")) });
-  }
-
-  /** Add a new zone to the shared registry and assign it to this device. */
-  async addZone(data: any) {
-    const input = document.getElementById(data.id + "_zoneNew") as HTMLInputElement | null;
-    const name = input?.value?.trim();
-    if (!name) return;
-    const zones = await svcAddZone(name);
-    if (input) input.value = "";
-    data.zone = name;
-    submitDataChange(data.id, "devices", "zone", name);
-    updateOverlayData({ ...data, zoneOptions: zoneOptions(name, zones) });
-  }
-
-  /** Remove this device's current zone from the shared registry, unassigning it. */
-  async removeZone(data: any) {
-    if (!data.zone) return;
-    const zones = await svcRemoveZone(data.zone);
-    data.zone = "";
-    submitDataChange(data.id, "devices", "zone", "");
-    updateOverlayData({ ...data, zoneOptions: zoneOptions("", zones) });
   }
 
   /** Debounce timers per `${id}:${prop}` — the rename field calls saveProp on
@@ -434,68 +216,6 @@ export class DevicesServiceClass {
     }
   }
 
-  saveOperationalRanges(device: Device) {
-    let elements: HTMLInputElement[] = [
-      document.getElementById(
-        device.id + "_operationalRangesFrom",
-      ) as HTMLInputElement,
-      document.getElementById(
-        device.id + "_operationalRangesTo",
-      ) as HTMLInputElement,
-    ];
-
-    const start = elements[0].value;
-    const end = elements[1].value;
-    const range = [start, end].join("-");
-
-    if (!start || !end) {
-      showToaster({
-        from: "bottom",
-        message: "Falta la hora de inicio o la de fin",
-        timer: 3000,
-      });
-      return;
-    }
-    const startValue = parseInt(start.split(":").join(""));
-    const endValue = parseInt(end.split(":").join(""));
-    if (startValue > endValue) {
-      showToaster({
-        from: "bottom",
-        message: "El horario no es válido: el inicio va antes que el fin",
-        timer: 3000,
-      });
-      return;
-    }
-
-    device.operationalRanges.push(range);
-    const parsedRanges = this.parseOperationalRanges(device.operationalRanges);
-    updateOverlayData({ ...device, parsedRanges });
-
-    submitDataChange(
-      device.id,
-      "devices",
-      "operationalRanges",
-      device.operationalRanges,
-    );
-  }
-
-  removeOperationalRange(device: Device, index: any) {
-    if (device.operationalRanges.length === 1) {
-      device.operationalRanges = [];
-    } else {
-      device.operationalRanges.splice(index, 1);
-    }
-
-    const parsedRanges = this.parseOperationalRanges(device.operationalRanges);
-    updateOverlayData({ ...device, parsedRanges });
-    submitDataChange(
-      device.id,
-      "devices",
-      "operationalRanges",
-      device.operationalRanges,
-    );
-  }
-
   configureBlinds(device: any, action: BlindsConfigureActions) {
     return new Promise((resolve, reject) => {
       return authedFetch(server + "device-blinds-configure", {
@@ -517,66 +237,6 @@ export class DevicesServiceClass {
           }
         });
     });
-  }
-
-  parseOperationalRanges(operationalRanges: string[]) {
-    const rangesForGraph: any = { am: [], pm: [] };
-
-    function to12hLabelAndDecimal(hour24: number) {
-      // Extract hour and minutes as integers
-      const hourInt = Math.floor(hour24) % 24; // 0-23
-      const minuteDecimal = hour24 - Math.floor(hour24);
-      const minutes = Math.round(minuteDecimal * 60);
-
-      // Convert to 12h hour for label
-      let hour12 = hourInt % 12;
-      if (hour12 === 0) hour12 = 12;
-
-      // Format label with zero-padded HH:MM
-      const labelHour = hour12.toString().padStart(2, "0");
-      const labelMinutes = minutes.toString().padStart(2, "0");
-      const label = `${labelHour}:${labelMinutes}`;
-
-      // Decimal hour for graph (0 to 12 scale)
-      const decimal = ((hourInt % 12) + minutes / 60).toFixed(2);
-
-      return { label, decimal };
-    }
-
-    operationalRanges.forEach((rangeStr) => {
-      const [startStr, endStr] = rangeStr.split("-");
-      const [startH, startM] = startStr.split(":").map(Number);
-      const [endH, endM] = endStr.split(":").map(Number);
-
-      const start24 = startH + startM / 60;
-      const end24 = endH + endM / 60;
-
-      if (end24 <= 12) {
-        // Fully AM
-        rangesForGraph.am.push({
-          start: to12hLabelAndDecimal(start24),
-          end: to12hLabelAndDecimal(end24),
-        });
-      } else if (start24 >= 12) {
-        // Fully PM
-        rangesForGraph.pm.push({
-          start: to12hLabelAndDecimal(start24),
-          end: to12hLabelAndDecimal(end24),
-        });
-      } else {
-        // Crosses noon - split into AM and PM parts
-        rangesForGraph.am.push({
-          start: to12hLabelAndDecimal(start24),
-          end: { label: "12:00", decimal: 12 },
-        });
-        rangesForGraph.pm.push({
-          start: { label: "12:00", decimal: 0 },
-          end: to12hLabelAndDecimal(end24),
-        });
-      }
-    });
-
-    return rangesForGraph;
   }
 }
 export const DevicesService = new DevicesServiceClass();
