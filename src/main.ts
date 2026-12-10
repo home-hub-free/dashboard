@@ -53,8 +53,8 @@ async function init() {
 }
 
 // If boot fails unexpectedly, drop the splash rather than spin forever.
-init().catch((e) => {
-  console.error("boot failed:", e);
+init().catch((error) => {
+  console.error("boot failed:", error);
   removeBootSplash();
 });
 

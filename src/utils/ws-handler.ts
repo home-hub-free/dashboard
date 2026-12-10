@@ -20,8 +20,8 @@ import {
  * genuine reading tick from an unrelated blob patch (manual lock, name, ranges). */
 function coolerReadout(device: { deviceCategory?: string; value?: any } | undefined): string | null {
   if (!device || device.deviceCategory !== "evap-cooler") return null;
-  const t = (device.value ?? {})["room-temp"];
-  return t == null ? null : String(t);
+  const roomTemp = (device.value ?? {})["room-temp"];
+  return roomTemp == null ? null : String(roomTemp);
 }
 
 /** Actuator-on state computed straight from the channel projection. The store's
@@ -30,10 +30,10 @@ function coolerReadout(device: { deviceCategory?: string; value?: any } | undefi
  * the on/off answer from the raw value itself. */
 function isDeviceOn(device: { deviceCategory?: string } | undefined): boolean | undefined {
   if (!device) return undefined;
-  const actuators = deviceChannels(device as any).filter((c) => c.role === "actuator");
+  const actuators = deviceChannels(device as any).filter((channel) => channel.role === "actuator");
   if (!actuators.length) return undefined;
-  return actuators.some((c) =>
-    c.kind === "boolean" ? c.value === true : (c.value as number) > 0,
+  return actuators.some((channel) =>
+    channel.kind === "boolean" ? channel.value === true : (channel.value as number) > 0,
   );
 }
 
@@ -95,7 +95,7 @@ export function initWebSockets() {
   });
 
   socket.on('device-declare', (device) => {
-    const isNew = !store.get('devices').some((d) => d.id === device.id);
+    const isNew = !store.get('devices').some((known) => known.id === device.id);
     DeviceActions.declare(device);
     // A genuinely-new device rises in; a device merely re-declaring on boot/ping
     // (already known) must not replay an entrance.
@@ -104,11 +104,11 @@ export function initWebSockets() {
 
   socket.on('device-update', (device) => {
     // Snapshot the pre-update on-state and reading, apply the patch, read back.
-    const before = store.get('devices').find((d) => d.id === device.id);
+    const before = store.get('devices').find((known) => known.id === device.id);
     const prevOn = isDeviceOn(before);
     const prevReadout = coolerReadout(before);
     DeviceActions.update(device);
-    const after = store.get('devices').find((d) => d.id === device.id);
+    const after = store.get('devices').find((known) => known.id === device.id);
     if (!after) return;
     // Per-device delta for the views: the store event above re-fires with the SAME
     // array (no way for a subscriber to tell one changed device from a full sync),
@@ -146,7 +146,7 @@ export function initWebSockets() {
   });
 
   socket.on('sensor-declare', (sensor) => {
-    const isNew = !store.get('sensors').some((s) => s.id === sensor.id);
+    const isNew = !store.get('sensors').some((known) => known.id === sensor.id);
     SensorActions.declare(sensor);
     if (isNew) entranceChip(sensor.id);
   });
@@ -158,12 +158,12 @@ export function initWebSockets() {
     // throwaway copy: the store kept the raw "t:h" string, the chip rendered
     // `undefined`, and the string-vs-object compare made this reseat fire on
     // every unchanged report).
-    const before = store.get('sensors').find((s) => s.id === sensor.id);
+    const before = store.get('sensors').find((known) => known.id === sensor.id);
     const prev = before ? JSON.stringify(before.value) : null;
     if (sensor.sensorType === undefined && before) sensor.sensorType = before.sensorType;
     SensorsService.formatSensorsValues([sensor]);
     SensorActions.update(sensor);
-    const after = store.get('sensors').find((s) => s.id === sensor.id);
+    const after = store.get('sensors').find((known) => known.id === sensor.id);
     if (!after) return;
     bus.emit('sensor:update', after);
     if (prev !== null && JSON.stringify(after.value) !== prev) {

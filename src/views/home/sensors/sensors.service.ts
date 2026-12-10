@@ -46,7 +46,7 @@ export class SensorsServiceClass {
   climateCalText(sensor: Sensor): { calText: string; accLine: string } {
     const cal: ClimateCal | undefined = sensor.cal;
     if (!cal) return { calText: "", accLine: "" };
-    const n = cal.n ?? 0;
+    const count = cal.n ?? 0;
     const of = cal.of ?? 3;
     const at = (ms?: number) =>
       ms ? new Date(ms).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" }) : "";
@@ -56,14 +56,14 @@ export class SensorsServiceClass {
         "Todavía sin calibrar: usa el calor típico de un sensor como este. Presiona “Ya está en su lugar” " +
         "cuando esté en su sitio (o empieza solo después de una hora encendido).",
       off: `Apagado por un ciclo de calibración. Regresa ${at(cal.backAt) ? `como a las ${at(cal.backAt)}` : "en unos 15 minutos"}.`,
-      measuring: `Calibrando: ciclo ${n + 1} de ${of}, calentándose otra vez después de estar apagado.`,
-      done: `Calibrado en este lugar (${n} ${n === 1 ? "ciclo" : "ciclos"}).`,
+      measuring: `Calibrando: ciclo ${count + 1} de ${of}, calentándose otra vez después de estar apagado.`,
+      done: `Calibrado en este lugar (${count} ${count === 1 ? "ciclo" : "ciclos"}).`,
       failed:
-        `La calibración se detuvo: la temperatura del cuarto no dejó de cambiar (${n} de ${of} ciclos). ` +
+        `La calibración se detuvo: la temperatura del cuarto no dejó de cambiar (${count} de ${of} ciclos). ` +
         "Presiona “Ya está en su lugar” para intentar otra vez a una hora más tranquila.",
     };
     const waiting: Record<string, string> = {
-      settling: `Calibrando: ${n} de ${of} ciclos, esperando a que el sensor se estabilice.`,
+      settling: `Calibrando: ${count} de ${of} ciclos, esperando a que el sensor se estabilice.`,
     };
     const calText =
       cal.state === "waiting" ? waiting[cal.why || "settling"] ?? waiting.settling : texts[cal.state] ?? "";
@@ -96,10 +96,10 @@ export class SensorsServiceClass {
     let battWhen = "";
     const at = Number(sensor.batteryAt);
     if (Number.isFinite(at) && at > 0) {
-      const d = new Date(at);
-      const time = d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false });
-      const sameDay = new Date(now).toDateString() === d.toDateString();
-      const day = sameDay ? "" : ` del ${d.toLocaleDateString("es-MX", { day: "numeric", month: "short" })}`;
+      const date = new Date(at);
+      const time = date.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false });
+      const sameDay = new Date(now).toDateString() === date.toDateString();
+      const day = sameDay ? "" : ` del ${date.toLocaleDateString("es-MX", { day: "numeric", month: "short" })}`;
       // Asleep for more than two wakes in a row: say so, the cell may be too low to report.
       const late = sensor.sleepS && now - at > 2.5 * sensor.sleepS * 1000;
       battWhen = `${late ? "Sin lectura desde las" : "Leída a las"} ${time}${day}`;

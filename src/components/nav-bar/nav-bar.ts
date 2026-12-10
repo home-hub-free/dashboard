@@ -23,7 +23,7 @@ class NavBarClass extends Component<NavBarState> {
         activeMenuItemId: this.activeMenuItemId,
         activeTabId: this.activeMenuItemId,
         items: this.items.filter((item) => !item.under),
-        setActiveNavBarItem: (i) => this.setActiveNavBarItem(i),
+        setActiveNavBarItem: (menu) => this.setActiveNavBarItem(menu),
         wsState: 'connected',
         refresh: () => refreshNow(),
       },

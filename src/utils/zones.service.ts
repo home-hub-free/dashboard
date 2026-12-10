@@ -18,9 +18,9 @@ export async function loadZones(): Promise<string[]> {
 
 /** Add a zone to the registry; no-op for blanks/dupes (server normalizes too). */
 export async function addZone(name: string): Promise<string[]> {
-  const z = name.trim();
-  if (!z) return store.get("zones");
-  const next = await setZones([...store.get("zones"), z]);
+  const trimmed = name.trim();
+  if (!trimmed) return store.get("zones");
+  const next = await setZones([...store.get("zones"), trimmed]);
   store.set("zones", next);
   return next;
 }
@@ -28,7 +28,7 @@ export async function addZone(name: string): Promise<string[]> {
 /** Drop a zone from the registry. Existing device/sensor assignments keep their
  *  stored value; the caller decides whether to also clear them. */
 export async function removeZone(name: string): Promise<string[]> {
-  const next = await setZones(store.get("zones").filter((z) => z !== name));
+  const next = await setZones(store.get("zones").filter((zone) => zone !== name));
   store.set("zones", next);
   return next;
 }
@@ -42,6 +42,6 @@ export async function removeZone(name: string): Promise<string[]> {
  */
 export function zoneOptions(current: string | undefined, zones: string[]): string[] {
   const cur = current || "";
-  const rest = zones.filter((z) => z !== cur);
+  const rest = zones.filter((zone) => zone !== cur);
   return cur ? [cur, "", ...rest] : ["", ...rest];
 }

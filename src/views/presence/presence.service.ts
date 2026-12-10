@@ -12,32 +12,32 @@ export function span(seconds: number): string {
   if (seconds < 60) return `${Math.round(seconds)} s`;
   const min = Math.round(seconds / 60);
   if (min < 60) return `${min} min`;
-  const h = Math.floor(min / 60), m = min % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  const hour = Math.floor(min / 60), minute = min % 60;
+  return minute ? `${hour} h ${minute} min` : `${hour} h`;
 }
 
-const kind = (g: PhoneGap, awayAfterS: number) => (g.seenInside ? "wrong" : g.seconds >= awayAfterS ? "out" : "blip");
+const kind = (gap: PhoneGap, awayAfterS: number) => (gap.seenInside ? "wrong" : gap.seconds >= awayAfterS ? "out" : "blip");
 const KIND_WORDS: Record<string, string> = { out: "fuera", wrong: "callado estando en casa", blip: "tardó en contestar" };
 
 /** Each of the last `days` days as a 24 h track with that phone's silences on it. */
 export function dayTracks(gaps: PhoneGap[], days: number, awayAfterS: number, now = new Date()): DayView[] {
   const out: DayView[] = [];
   const midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
-  for (let i = days - 1; i >= 0; i--) {
-    const from = midnight.getTime() - i * DAY_MS, to = from + DAY_MS;
-    const d = new Date(from);
+  for (let index = days - 1; index >= 0; index--) {
+    const from = midnight.getTime() - index * DAY_MS, to = from + DAY_MS;
+    const date = new Date(from);
     const segs: SegView[] = [];
-    gaps.forEach((g, n) => {
-      const a = Math.max(Date.parse(g.from), from), b = Math.min(g.to ? Date.parse(g.to) : now.getTime(), to);
-      if (b <= a) return;
-      const k = kind(g, awayAfterS);
+    gaps.forEach((gap, position) => {
+      const first = Math.max(Date.parse(gap.from), from), second = Math.min(gap.to ? Date.parse(gap.to) : now.getTime(), to);
+      if (second <= first) return;
+      const key = kind(gap, awayAfterS);
       segs.push({
-        key: `${n}-${i}`, cls: k,
-        style: { left: `${((a - from) / DAY_MS) * 100}%`, width: `${Math.max(((b - a) / DAY_MS) * 100, 0.6)}%` },
-        title: `${when(g.from, now)} · ${span(g.seconds)} · ${KIND_WORDS[k]}`,
+        key: `${position}-${index}`, cls: key,
+        style: { left: `${((first - from) / DAY_MS) * 100}%`, width: `${Math.max(((second - first) / DAY_MS) * 100, 0.6)}%` },
+        title: `${when(gap.from, now)} · ${span(gap.seconds)} · ${KIND_WORDS[key]}`,
       });
     });
-    out.push({ key: String(from), label: i === 0 ? "hoy" : `${WEEKDAYS[d.getDay()]} ${d.getDate()}`, segs });
+    out.push({ key: String(from), label: index === 0 ? "hoy" : `${WEEKDAYS[date.getDay()]} ${date.getDate()}`, segs });
   }
   return out;
 }
@@ -60,8 +60,8 @@ export function sentence(rec: PhoneRecord | undefined, awayAfterS: number, days:
   return `En ${days} días su teléfono ${slow}. ${tight ? `La espera de ${wait} antes de contar que salió queda justa.` : `La espera de ${wait} antes de contar que salió alcanza.`}`;
 }
 
-export function memberView(m: HomeMember, rec: PhoneRecord | undefined, awayAfterS: number, days: number, now = new Date()): MemberView {
-  const [pill, tone] = m.phone?.repair ? ["Vuelve a vincular", "bad"] : PILLS[m.where];
+export function memberView(member: HomeMember, rec: PhoneRecord | undefined, awayAfterS: number, days: number, now = new Date()): MemberView {
+  const [pill, tone] = member.phone?.repair ? ["Vuelve a vincular", "bad"] : PILLS[member.where];
   const stats = rec
     ? [
         { key: "blips", label: "Tardó en contestar", value: String(rec.blips) },
@@ -72,8 +72,8 @@ export function memberView(m: HomeMember, rec: PhoneRecord | undefined, awayAfte
     : [];
   const days_ = rec ? dayTracks(rec.gaps, Math.min(days, 14), awayAfterS, now) : [];
   return {
-    key: m.id, name: m.name, pill: m.where === "away" && !m.phone?.repair ? `Fuera desde ${when(m.since, now)}` : pill, tone,
-    phone: m.phone ? `${m.phone.label || "Teléfono"} vinculado el ${when(m.phone.pairedAt, now)}${m.phone.lastAnswer ? ` · contestó ${when(m.phone.lastAnswer, now)}` : ""}` : "",
+    key: member.id, name: member.name, pill: member.where === "away" && !member.phone?.repair ? `Fuera desde ${when(member.since, now)}` : pill, tone,
+    phone: member.phone ? `${member.phone.label || "Teléfono"} vinculado el ${when(member.phone.pairedAt, now)}${member.phone.lastAnswer ? ` · contestó ${when(member.phone.lastAnswer, now)}` : ""}` : "",
     sentence: sentence(rec, awayAfterS, days),
     stats, hasStats: stats.length > 0, days: days_, hasDays: days_.length > 0,
   };

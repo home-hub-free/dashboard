@@ -102,25 +102,25 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
     // board's mental model and each row's sentence already names the device.
     const devices: Device[] = store.get('devices') || [];
     const zoneOrder: string[] = store.get('zones') || [];
-    const f = this.filterText.trim().toLowerCase();
+    const needle = this.filterText.trim().toLowerCase();
     const groups: { [key: string]: EffectsGroup } = {};
     this.effects.forEach((effect: Effect) => {
       const targetId = effect.arms[0]?.set.nodeId ?? 'unknown';
-      const device = devices.find((d: Device) => d.id === targetId);
+      const device = devices.find((device: Device) => device.id === targetId);
       const zone = (device?.zone || '').trim() || NO_ROOM;
-      if (f) {
+      if (needle) {
         const plain = (effect.sentence || '').replace(/<[^>]+>/g, '').toLowerCase();
-        if (!plain.includes(f) && !zone.toLowerCase().includes(f) && !(device?.name || '').toLowerCase().includes(f)) return;
+        if (!plain.includes(needle) && !zone.toLowerCase().includes(needle) && !(device?.name || '').toLowerCase().includes(needle)) return;
       }
       if (!groups[zone]) groups[zone] = { effects: [], name: zone ? zone.charAt(0).toUpperCase() + zone.slice(1) : zone, icon: 'iconoir-home-simple-door' };
       groups[zone].effects.push(effect);
     });
-    const order = (z: string) => {
-      const i = zoneOrder.indexOf(z);
-      return z === NO_ROOM ? 1e9 : i === -1 ? 1e6 : i;
+    const order = (zone: string) => {
+      const index = zoneOrder.indexOf(zone);
+      return zone === NO_ROOM ? 1e9 : index === -1 ? 1e6 : index;
     };
     this.bind.total = this.effects.length;
-    this.bind.groups = Object.keys(groups).sort((a, b) => order(a) - order(b) || a.localeCompare(b)).map((z) => groups[z]);
+    this.bind.groups = Object.keys(groups).sort((first, second) => order(first) - order(second) || first.localeCompare(second)).map((zone) => groups[zone]);
   }
 
   // ── Manage existing rules (EFFECTS_DYNAMIC: /set-effect-enabled, /delete-effect) ─────
@@ -220,12 +220,12 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
       template: EditAutomationOverlay,
       data: edit,
       actions: {
-        setActionBool: (v: boolean, e: EditEffect) => { e.setTo = v; },
-        setSensorState: (v: boolean, e: EditEffect) => { e.sensorState = v; },
-        setOp: (v: 'gt' | 'lt', e: EditEffect) => { e.op = v; },
-        canSave: (e: EditEffect) => canSaveEdit(e),
-        preview: (e: EditEffect) => editPreview(data, e),
-        saveEdit: (e: EditEffect) => this.saveEditedEffect(e),
+        setActionBool: (value: boolean, effect: EditEffect) => { effect.setTo = value; },
+        setSensorState: (value: boolean, effect: EditEffect) => { effect.sensorState = value; },
+        setOp: (value: 'gt' | 'lt', effect: EditEffect) => { effect.op = value; },
+        canSave: (effect: EditEffect) => canSaveEdit(effect),
+        preview: (effect: EditEffect) => editPreview(data, effect),
+        saveEdit: (effect: EditEffect) => this.saveEditedEffect(effect),
         cancelEdit: () => closeOverlay(),
       },
       onClose: () => destroyEditTimeTrack(),
@@ -240,13 +240,13 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
     }
   }
 
-  private saveEditedEffect(e: EditEffect) {
-    if (e.saving || !canSaveEdit(e)) return;
-    e.saving = true;
+  private saveEditedEffect(effect: EditEffect) {
+    if (effect.saving || !canSaveEdit(effect)) return;
+    effect.saving = true;
     // Optimistic close (D5): the update POST resolving IS the save — close + confirm right
     // away rather than gating on a second round-trip that has nothing to do with whether the
     // edit itself succeeded.
-    this.replaceEffect(e.id, buildEditedEffect(e), () => { e.saving = false; });
+    this.replaceEffect(effect.id, buildEditedEffect(effect), () => { effect.saving = false; });
   }
 
   /** Replace rule `id` in place (hub /update-effect: same row id, same list position, arms
@@ -300,7 +300,7 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
         setTriggerMode, setSensor, setSensorBool, setValueToCheck, setComparison,
         setDevice, setBool, setChannel, setGuardType, setTimeOp, setDow, filterTargets,
         stageArm, editArm, removeArm, cancelArmEdit, canStageArm, computeHint, computePreview, reviewReady,
-        save: (s: CreateAutomationState) => this.saveCreateEffect(s),
+        save: (createAutomation: CreateAutomationState) => this.saveCreateEffect(createAutomation),
       },
       onClose: () => destroyCreateAutomationTracks(),
       startRect: rect,
@@ -317,7 +317,7 @@ class AutomationsListClass extends Component<AutomationsListTabState> {
     // that already exists) instantly, with zero round-trip — the server 409 below stays as the
     // belt for state the client's local store hasn't caught up with yet.
     // (When editing, the rule being replaced is not a duplicate of itself.)
-    const others: Effect[] = (store.get('effects') || []).filter((e: Effect) => editId == null || e.id !== editId);
+    const others: Effect[] = (store.get('effects') || []).filter((effect: Effect) => editId == null || effect.id !== editId);
     if (findDuplicateEffect(built, others)) {
       showToaster({ from: 'bottom', message: 'Esa rutina ya existe', timer: 2500 });
       return; // no POST; the modal stays open, `saving` was never set
@@ -378,12 +378,12 @@ function mountEditTimeTrack(edit: EditEffect): void {
   editTimeTrack = new TimeRangeTrack(el, {
     mode: 'point',
     value: { at: seed },
-    onChange: (v) => {
+    onChange: (trackValue) => {
       // Write through the LIVE overlay data: openOverlay binds a plain CLONE of
       // `edit`, so a write on the captured object would never reach the view
       // (and saveEdit reads the bound copy).
       const live = getOverlayData();
-      if (live && live.id === edit.id) live.time = (v as TimeRangeTrackPointValue).at;
+      if (live && live.id === edit.id) live.time = (trackValue as TimeRangeTrackPointValue).at;
     },
   });
 }
@@ -397,12 +397,12 @@ function destroyEditTimeTrack(): void {
 /** Coerce a form value (often a string) to the typed boolean | number. Still needed here for
  *  the focused-edit builder below (buildEditedEffect); the create-flow's own copy lives in
  *  create-automation.ts — see that file's header for why the two aren't shared. */
-function coerce(v: any): boolean | number {
-  if (typeof v === 'boolean' || typeof v === 'number') return v;
-  if (v === 'true') return true;
-  if (v === 'false') return false;
-  const n = Number(v);
-  return isNaN(n) ? (v as any) : n;
+function coerce(value: any): boolean | number {
+  if (typeof value === 'boolean' || typeof value === 'number') return value;
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  const number = Number(value);
+  return isNaN(number) ? (value as any) : number;
 }
 
 /** Whether a rule gets the ✎ at all (see Effect.editable). */
@@ -430,11 +430,11 @@ function whenOverlayReady(selector: string, isOurs: (live: any) => boolean, fn: 
 function isSimpleEditable(effect: Effect): boolean {
   if (effect.arms.length !== 1) return false;
   const arm = effect.arms[0];
-  const t = effect.trigger;
-  if (t.source === 'time') return arm.when.length === 0;
+  const trigger = effect.trigger;
+  if (trigger.source === 'time') return arm.when.length === 0;
   if (arm.when.length !== 1) return false;
-  const c = arm.when[0];
-  return c.kind === 'sensor' && c.nodeId === t.nodeId && c.channel === t.channel;
+  const condition = arm.when[0];
+  return condition.kind === 'sensor' && condition.nodeId === trigger.nodeId && condition.channel === trigger.channel;
 }
 
 /** Project a simple single-arm Effect into the focused edit overlay's working state. Returns null
@@ -442,12 +442,12 @@ function isSimpleEditable(effect: Effect): boolean {
 function buildEditState(effect: Effect, devices: Device[], sensors: Sensor[]): EditEffect | null {
   const arm = effect.arms[0];
   const set = arm.set;
-  const device = devices.find((d) => d.id === set.nodeId);
+  const device = devices.find((device) => device.id === set.nodeId);
   if (!device) return null;
 
   // The control follows the CHANNEL being set (its kind, range and unit), falling back to
   // the stored value's own type for a channel the device no longer reports.
-  const spec = deviceChannels(device).find((c) => c.key === set.channel);
+  const spec = deviceChannels(device).find((channel) => channel.key === set.channel);
   const valueKind: EditEffect['valueKind'] =
     spec?.kind === 'boolean' || (!spec && typeof set.value === 'boolean') ? 'boolean' : 'number';
   // A plain on/off or single-level device needs no channel name («Cocina»); a part of a
@@ -476,7 +476,7 @@ function buildEditState(effect: Effect, devices: Device[], sensors: Sensor[]): E
     return base;
   }
 
-  const sensor = sensors.find((s) => s.id === trigger.nodeId);
+  const sensor = sensors.find((sensor) => sensor.id === trigger.nodeId);
   const cond = arm.when[0] as Extract<ArmCondition, { kind: 'sensor' }>;
   base.sensor = sensor;
   base.sensorChannel = trigger.channel;
@@ -493,26 +493,26 @@ function buildEditState(effect: Effect, devices: Device[], sensors: Sensor[]): E
 }
 
 /** A number field that is empty or not a number can't be saved (it would silently store 0). */
-const isNumberLike = (v: unknown): boolean => v !== '' && v !== null && v !== undefined && !isNaN(Number(v));
+const isNumberLike = (value: unknown): boolean => value !== '' && value !== null && value !== undefined && !isNaN(Number(value));
 
 /** Whether the focused edit sheet holds a saveable rule (gates «Guardar cambios»). Every
  *  field is read before branching so bindrjs tracks them all (create-automation.ts note). */
-function canSaveEdit(e: EditEffect): boolean {
-  const setTo = e.setTo;
-  const threshold = e.threshold;
-  const kind = e.valueKind;
-  const triggerKind = e.triggerKind;
+function canSaveEdit(effect: EditEffect): boolean {
+  const setTo = effect.setTo;
+  const threshold = effect.threshold;
+  const kind = effect.valueKind;
+  const triggerKind = effect.triggerKind;
   if (kind === 'number' && !isNumberLike(setTo)) return false;
   if (triggerKind === 'sensorValue' && !isNumberLike(threshold)) return false;
   return true;
 }
 
 /** The rule as «Guardar cambios» would store it right now, as one plain sentence. */
-function editPreview(data: { devices: Device[]; sensors: Sensor[] }, e: EditEffect): string {
-  const reads = [e.setTo, e.time, e.sensorState, e.op, e.threshold]; // tracked unconditionally
-  if (!reads.length || !canSaveEdit(e)) return 'Escribe el número que falta.';
+function editPreview(data: { devices: Device[]; sensors: Sensor[] }, effect: EditEffect): string {
+  const reads = [effect.setTo, effect.time, effect.sensorState, effect.op, effect.threshold]; // tracked unconditionally
+  if (!reads.length || !canSaveEdit(effect)) return 'Escribe el número que falta.';
   try {
-    return effectSentence(data, buildEditedEffect(e), false);
+    return effectSentence(data, buildEditedEffect(effect), false);
   } catch {
     return '';
   }
@@ -522,18 +522,18 @@ function editPreview(data: { devices: Device[]; sensors: Sensor[] }, e: EditEffe
  *  Mirrors the single-arm shape create-automation.ts's buildCreateEffect also produces, so an
  *  edited rule is indistinguishable from a freshly authored one (only the values changed).
  *  `enabled` is carried through unchanged. */
-export function buildEditedEffect(e: EditEffect): Effect {
-  const set: SetAction = { nodeId: e.device.id, channel: e.channel, value: coerce(e.setTo) };
+export function buildEditedEffect(effect: EditEffect): Effect {
+  const set: SetAction = { nodeId: effect.device.id, channel: effect.channel, value: coerce(effect.setTo) };
 
-  if (e.triggerKind === 'time') {
-    return { trigger: { source: 'time', at: String(e.time ?? '') }, arms: [{ when: [], set }], enabled: e.enabled };
+  if (effect.triggerKind === 'time') {
+    return { trigger: { source: 'time', at: String(effect.time ?? '') }, arms: [{ when: [], set }], enabled: effect.enabled };
   }
 
-  const nodeId = e.sensor!.id;
-  const channel = e.sensorChannel || 'presence';
+  const nodeId = effect.sensor!.id;
+  const channel = effect.sensorChannel || 'presence';
   const condition: ArmCondition =
-    e.triggerKind === 'sensorBool'
-      ? { kind: 'sensor', nodeId, channel, op: 'eq', value: !!e.sensorState }
-      : { kind: 'sensor', nodeId, channel, op: e.op || 'gt', value: coerce(e.threshold) };
-  return { trigger: { source: 'sensor', nodeId, channel }, arms: [{ when: [condition], set }], enabled: e.enabled };
+    effect.triggerKind === 'sensorBool'
+      ? { kind: 'sensor', nodeId, channel, op: 'eq', value: !!effect.sensorState }
+      : { kind: 'sensor', nodeId, channel, op: effect.op || 'gt', value: coerce(effect.threshold) };
+  return { trigger: { source: 'sensor', nodeId, channel }, arms: [{ when: [condition], set }], enabled: effect.enabled };
 }

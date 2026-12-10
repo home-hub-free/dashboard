@@ -75,7 +75,7 @@ function tileOrder(device: Device): number {
 function sortTiles(devices: Device[]): Device[] {
   return devices
     .slice()
-    .sort((a, b) => tileOrder(a) - tileOrder(b) || a.name.localeCompare(b.name));
+    .sort((first, second) => tileOrder(first) - tileOrder(second) || first.name.localeCompare(second.name));
 }
 const TILE_ICON_OFF: { [cat: string]: string } = {
   light: "iconoir-light-bulb",
@@ -108,34 +108,34 @@ export function hasCamView(device: Device): boolean {
  * leaf-patch path) doesn't fire a change pipeline per untouched field.
  */
 function decorateDevice(device: Device): Device {
-  const put = <K extends keyof Device>(key: K, val: Device[K]) => {
+  const put = <Key extends keyof Device>(key: Key, val: Device[Key]) => {
     if (device[key] !== val) device[key] = val;
   };
   const channels = deviceChannels(device);
-  const actuators = channels.filter((c) => c.role === "actuator");
+  const actuators = channels.filter((channel) => channel.role === "actuator");
   const soleActuator = actuators.length === 1;
 
-  channels.forEach((c) => {
-    if (c.role === "sensor") c.control = "readout";
-    else if (c.kind === "enum") c.control = "readout";
+  channels.forEach((channel) => {
+    if (channel.role === "sensor") channel.control = "readout";
+    else if (channel.kind === "enum") channel.control = "readout";
     // A boolean setting is a switch, not a stepper (the stepper only makes sense
     // for a number — it was the cooler's target; a custom device may declare
     // boolean settings like "auto mode").
-    else if (c.role === "setting") c.control = c.kind === "boolean" ? "chip" : "stepper";
-    else if (c.kind === "boolean") c.control = soleActuator ? "none" : "chip";
+    else if (channel.role === "setting") channel.control = channel.kind === "boolean" ? "chip" : "stepper";
+    else if (channel.kind === "boolean") channel.control = soleActuator ? "none" : "chip";
     // Number actuator (dimmable brightness): the slider is on the tile only
     // while the light is ON — it's the live "how bright" control. Off, the tile
     // is just the switch (tap restores the last level); setting a level while
     // off lives in the detail sheet.
-    else c.control = c.precision || (c.value as number) <= 0 ? "none" : "slider";
+    else channel.control = channel.precision || (channel.value as number) <= 0 ? "none" : "slider";
   });
   // Satellite tile = the glance + the one immediate control: the mic chip
   // (privacy). Volume / camera flip / eco / battery are occasional or set-once —
   // they live in the detail sheet's Controls section (control: "none" here).
   if (device.deviceCategory === "voice-satellite") {
-    channels.forEach((c) => {
-      if (c.key === "mic") c.control = "chip";
-      else c.control = "none";
+    channels.forEach((channel) => {
+      if (channel.key === "mic") channel.control = "chip";
+      else channel.control = "none";
     });
   }
 
@@ -145,46 +145,46 @@ function decorateDevice(device: Device): Device {
   // demoted to the detail overlay, which already carries both.
   if (device.deviceCategory === "evap-cooler") {
     const target = Number((device.value ?? {}).target);
-    channels.forEach((c) => {
-      if (c.key === "unit-temp" || c.key === "target") c.control = "none";
-      if (c.key === "room-temp" && Number.isFinite(target)) c.label = `deseada ${Math.round(target)}°`;
+    channels.forEach((channel) => {
+      if (channel.key === "unit-temp" || channel.key === "target") channel.control = "none";
+      if (channel.key === "room-temp" && Number.isFinite(target)) channel.label = `deseada ${Math.round(target)}°`;
     });
   }
 
   // Printer: nozzle + bed readouts always (each labelled with its target while
   // heating), the progress % only while a job is on — it is the hero then.
   if (device.deviceCategory === "printer") {
-    const v = device.value ?? {};
-    const active = printerActive(v.state);
-    channels.forEach((c) => {
-      if (c.key === "progress") {
-        c.control = active ? "readout" : "none";
-        c.display = `${Math.round(Number(v.progress) || 0)}%`;
-        c.label = Number(v.layers) > 0 ? `capa ${Number(v.layer) || 0}/${v.layers}` : "avance";
+    const value = device.value ?? {};
+    const active = printerActive(value.state);
+    channels.forEach((channel) => {
+      if (channel.key === "progress") {
+        channel.control = active ? "readout" : "none";
+        channel.display = `${Math.round(Number(value.progress) || 0)}%`;
+        channel.label = Number(value.layers) > 0 ? `capa ${Number(value.layer) || 0}/${value.layers}` : "avance";
       }
-      if (c.key === "nozzle" && Number(v.nozzleTarget) > 0) c.label = `boquilla → ${Math.round(v.nozzleTarget)}°`;
-      if (c.key === "bed" && Number(v.bedTarget) > 0) c.label = `cama → ${Math.round(v.bedTarget)}°`;
-      if (c.key !== "progress") c.display = `${Math.round(Number(c.value) || 0)}°`;
+      if (channel.key === "nozzle" && Number(value.nozzleTarget) > 0) channel.label = `boquilla → ${Math.round(value.nozzleTarget)}°`;
+      if (channel.key === "bed" && Number(value.bedTarget) > 0) channel.label = `cama → ${Math.round(value.bedTarget)}°`;
+      if (channel.key !== "progress") channel.display = `${Math.round(Number(channel.value) || 0)}°`;
     });
   }
 
   // Battery readout only exists when the board actually has a cell: the blob key is
   // absent until the firmware's first report, and -1 means "slot empty". Same
   // presence rule for the camera Flip chip — audio-only satellites never report it.
-  device.channels = channels.filter((c) => {
-    if (c.key === "battery") return ((device.value ?? {}).battery ?? -1) >= 0;
-    if (c.key === "flip") return (device.value ?? {}).flip !== undefined;
+  device.channels = channels.filter((channel) => {
+    if (channel.key === "battery") return ((device.value ?? {}).battery ?? -1) >= 0;
+    if (channel.key === "flip") return (device.value ?? {}).flip !== undefined;
     // Eco appears once the firmware reports the key (pre-eco satellites don't).
-    if (c.key === "eco") return (device.value ?? {}).eco !== undefined;
+    if (channel.key === "eco") return (device.value ?? {}).eco !== undefined;
     // Sleep sounds: pre-noise firmware never reports the key (SATELLITE_SLEEP_SOUNDS 6.2).
-    if (c.key === "noise") return (device.value ?? {}).noise !== undefined;
+    if (channel.key === "noise") return (device.value ?? {}).noise !== undefined;
     return true;
   });
   // Size is earned by content. Known categories keep their tuned tier; a custom
   // device is sized from its channel shape — one switch/level = a compact plate,
   // three or more live controls/readouts = a wide band like the cooler.
   const known = isKnownCategory(device.deviceCategory);
-  const live = device.channels.filter((c) => c.control !== "none");
+  const live = device.channels.filter((channel) => channel.control !== "none");
   const generic = !known && !hasCamView(device);
   put(
     "wide",
@@ -219,7 +219,7 @@ function decorateDevice(device: Device): Device {
     "isOn",
     device.deviceCategory === "printer"
       ? printerActive((device.value ?? {}).state)
-      : actuators.some((c) => (c.kind === "boolean" ? c.value === true : (c.value as number) > 0)),
+      : actuators.some((channel) => (channel.kind === "boolean" ? channel.value === true : (channel.value as number) > 0)),
   );
   put("icon", (device.isOn ? TILE_ICON_ON : TILE_ICON_OFF)[device.deviceCategory]
     ?? TILE_ICON_OFF[device.deviceCategory]
@@ -242,26 +242,26 @@ function computeStatus(device: Device, actuators: Channel[]): string {
     case "light":
       return device.isOn ? "Encendida" : "Apagada";
     case "dimmable-light": {
-      const v = actuators[0]?.value as number;
-      return v > 0 ? `Encendida · ${Math.round(v)}%` : "Apagada";
+      const value = actuators[0]?.value as number;
+      return value > 0 ? `Encendida · ${Math.round(value)}%` : "Apagada";
     }
     case "blinds": {
-      const v = actuators[0]?.value as number;
-      return v > 0 ? `Abiertas · ${Math.round(v)}%` : "Cerradas";
+      const value = actuators[0]?.value as number;
+      return value > 0 ? `Abiertas · ${Math.round(value)}%` : "Cerradas";
     }
     case "voice-satellite": {
       // The mic chip shows its own state; the glance is the volume plus the one
       // battery fact that IS immediate — it's running low. Full % lives in the
       // detail sheet.
-      const vol = device.channels?.find((c) => c.key === "volume")?.value as number;
+      const vol = device.channels?.find((channel) => channel.key === "volume")?.value as number;
       const battery = Number((device.value ?? {}).battery ?? -1);
       const low = battery >= 0 && battery <= 25 ? " · Batería baja" : "";
       const sleeping = (device.value ?? {}).noise === true ? " · Sonidos para dormir" : "";
       return `Volumen ${Math.round(vol ?? 0)}%${sleeping}${low}`;
     }
     case "evap-cooler": {
-      const fan = actuators.find((c) => c.key === "fan")?.value === true;
-      const water = actuators.find((c) => c.key === "water")?.value === true;
+      const fan = actuators.find((channel) => channel.key === "fan")?.value === true;
+      const water = actuators.find((channel) => channel.key === "water")?.value === true;
       if (fan && water) return "Enfriando · ventilador + agua";
       if (fan) return "Ventilador encendido";
       if (water) return "Bomba de agua encendida";
@@ -277,7 +277,7 @@ function computeStatus(device: Device, actuators: Channel[]): string {
 /** Tile chrome icon for a category no table knows: a switch for a pure actuator,
  * a gauge when it also reports readings, a chip when it has nothing live. */
 function genericIcon(device: Device, actuators: Channel[]): string {
-  const hasReadings = (device.channels || []).some((c) => c.role === "sensor");
+  const hasReadings = (device.channels || []).some((channel) => channel.role === "sensor");
   if (hasReadings) return "iconoir-dashboard-speed";
   if (actuators.length) return device.isOn ? "iconoir-switch-on" : "iconoir-switch-off";
   return "iconoir-electronics-chip";
@@ -289,15 +289,15 @@ function genericIcon(device: Device, actuators: Channel[]): string {
 function genericStatus(device: Device, actuators: Channel[]): string {
   const channels = device.channels || [];
   if (actuators.length === 1) {
-    const a = actuators[0];
-    if (a.kind === "boolean") return a.value ? "Encendido" : "Apagado";
-    return (a.value as number) > 0 ? `Encendido · ${a.display}` : "Apagado";
+    const channel = actuators[0];
+    if (channel.kind === "boolean") return channel.value ? "Encendido" : "Apagado";
+    return (channel.value as number) > 0 ? `Encendido · ${channel.display}` : "Apagado";
   }
   if (actuators.length > 1) {
-    const on = actuators.filter((a) => (a.kind === "boolean" ? a.value === true : (a.value as number) > 0));
-    return on.length ? on.map((a) => a.label).join(" · ") : "En reposo";
+    const on = actuators.filter((channel) => (channel.kind === "boolean" ? channel.value === true : (channel.value as number) > 0));
+    return on.length ? on.map((channel) => channel.label).join(" · ") : "En reposo";
   }
-  const reading = channels.find((c) => c.role === "sensor" && c.control === "none");
+  const reading = channels.find((channel) => channel.role === "sensor" && channel.control === "none");
   return reading ? `${reading.label} ${reading.display}` : "";
 }
 
@@ -308,14 +308,14 @@ function genericStatus(device: Device, actuators: Channel[]): string {
  * with the unit the hub forwarded (declared channel unit, or the node's own).
  */
 export function decorateSensor(sensor: Sensor): Sensor {
-  const put = <K extends keyof Sensor>(key: K, val: Sensor[K]) => {
+  const put = <Key extends keyof Sensor>(key: Key, val: Sensor[Key]) => {
     if (sensor[key] !== val) sensor[key] = val;
   };
-  const v: any = sensor.value;
+  const value: any = sensor.value;
   const isTH =
     sensor.sensorType === "temp/humidity" ||
-    (isPlainObject(v) && "temperature" in v && "humidity" in v);
-  const isBool = sensor.type === "boolean" || typeof v === "boolean";
+    (isPlainObject(value) && "temperature" in value && "humidity" in value);
+  const isBool = sensor.type === "boolean" || typeof value === "boolean";
   put("icon", SENSOR_ICONS[sensor.sensorType] ?? (isBool ? "iconoir-running" : "iconoir-dashboard-speed"));
   put("chipKind", isBool ? "boolean" : isTH ? "th" : "generic");
   put("reading", isBool || isTH ? "" : sensorReading(sensor));
@@ -332,8 +332,8 @@ export function decorateSensor(sensor: Sensor): Sensor {
 /** A temperature's ± as reported by a self-calibrating sensor node ("±0.3"), or
  * "" for sensors that don't report one. */
 export function accText(acc: unknown): string {
-  const n = Number(acc);
-  return acc !== undefined && acc !== null && Number.isFinite(n) ? `±${n.toFixed(1)}` : "";
+  const number = Number(acc);
+  return acc !== undefined && acc !== null && Number.isFinite(number) ? `±${number.toFixed(1)}` : "";
 }
 
 /** What a boolean chip says. Presence and motion sensors answer "is someone
@@ -351,22 +351,22 @@ const SENSOR_ICONS: { [kind: string]: string } = {
 };
 
 function sensorReading(sensor: Sensor): string {
-  const v: any = sensor.value;
+  const value: any = sensor.value;
   const unitFor = (key?: string) =>
-    sensor.channels?.find((c) => c.key === key)?.unit ?? (key ? undefined : sensor.unit) ?? sensor.unit ?? "";
-  const fmt = (n: any, unit: string) => {
-    const num = Number(n);
-    const text = Number.isFinite(num) ? (Number.isInteger(num) ? String(num) : num.toFixed(1)) : String(n ?? "—");
+    sensor.channels?.find((channel) => channel.key === key)?.unit ?? (key ? undefined : sensor.unit) ?? sensor.unit ?? "";
+  const fmt = (raw: any, unit: string) => {
+    const num = Number(raw);
+    const text = Number.isFinite(num) ? (Number.isInteger(num) ? String(num) : num.toFixed(1)) : String(raw ?? "—");
     return unit === "%" || unit === "°" ? `${text}${unit}` : unit ? `${text} ${unit}` : text;
   };
-  if (isPlainObject(v)) {
-    const parts = Object.entries(v)
-      .filter(([, x]) => x !== null && x !== undefined && typeof x !== "object")
-      .map(([k, x]) => `${titleCaseKey(k)} ${typeof x === "boolean" ? (x ? "encendido" : "apagado") : fmt(x, unitFor(k))}`);
+  if (isPlainObject(value)) {
+    const parts = Object.entries(value)
+      .filter(([, reading]) => reading !== null && reading !== undefined && typeof reading !== "object")
+      .map(([key, reading]) => `${titleCaseKey(key)} ${typeof reading === "boolean" ? (reading ? "encendido" : "apagado") : fmt(reading, unitFor(key))}`);
     return parts.join(" · ") || "—";
   }
-  if (v === null || v === undefined || v === "") return "—";
-  return fmt(v, unitFor());
+  if (value === null || value === undefined || value === "") return "—";
+  return fmt(value, unitFor());
 }
 
 /** The camera tile's "who is here" headline (§6) — the high-value surface. Names the
@@ -383,13 +383,13 @@ const GUEST_CONF_FLOOR = 0.45;
 function summariseOccupants(occ: ZoneOccupant[] | undefined): string {
   if (!occ || occ.length === 0) return "Nadie a la vista";
   const names = occ
-    .filter((o) => o.class === "household" && o.name)
-    .map((o) => (o.assumed ? `${o.name}?` : (o.name as string)));
+    .filter((occupant) => occupant.class === "household" && occupant.name)
+    .map((occupant) => (occupant.assumed ? `${occupant.name}?` : (occupant.name as string)));
   // A guest is only counted as one when it's a confident read; weaker guest reads fold
   // into the neutral bucket rather than over-asserting a distinct visitor.
-  const guests = occ.filter((o) => o.class === "guest" && o.confidence >= GUEST_CONF_FLOOR).length;
+  const guests = occ.filter((occupant) => occupant.class === "guest" && occupant.confidence >= GUEST_CONF_FLOOR).length;
   const unknown = occ.filter(
-    (o) => o.class === "unknown" || (o.class === "guest" && o.confidence < GUEST_CONF_FLOOR),
+    (occupant) => occupant.class === "unknown" || (occupant.class === "guest" && occupant.confidence < GUEST_CONF_FLOOR),
   ).length;
   const parts: string[] = [];
   if (names.length) parts.push(names.join(", "));
@@ -450,8 +450,8 @@ function groupSummary(kind: DeviceGroup["kind"], devices: Device[]): string {
 
 /** A light's level in words for the room's sentence. */
 function lightPhrase(devices: Device[]): string {
-  const lights = devices.filter((d) => d.deviceCategory === "light" || d.deviceCategory === "dimmable-light");
-  const on = lights.filter((d) => d.isOn);
+  const lights = devices.filter((device) => device.deviceCategory === "light" || device.deviceCategory === "dimmable-light");
+  const on = lights.filter((device) => device.isOn);
   if (!on.length) return "";
   if (on.length > 1) return `${on.length} luces encendidas`;
   const level = on[0].deviceCategory === "dimmable-light" ? Number(on[0].value) : NaN;
@@ -464,27 +464,27 @@ function lightPhrase(devices: Device[]): string {
  * a room with no presence sensor and no camera says nothing about people.
  *   «Hay alguien · 18° · luz al 60%»   «No hay nadie»   «Ana · aire encendido»
  */
-function roomSentence(g: DeviceGroup, who?: string): string {
+function roomSentence(group: DeviceGroup, who?: string): string {
   const parts: string[] = [];
   if (who) parts.push(who);
-  else if (g.envMotion === true) parts.push("Hay alguien");
-  else if (g.envMotion === false) parts.push("No hay nadie");
-  const cooler = g.devices.find((d) => d.deviceCategory === "evap-cooler");
+  else if (group.envMotion === true) parts.push("Hay alguien");
+  else if (group.envMotion === false) parts.push("No hay nadie");
+  const cooler = group.devices.find((device) => device.deviceCategory === "evap-cooler");
   const roomTemp = cooler ? Number((cooler.value ?? {})["room-temp"]) : NaN;
-  if (g.envReading) parts.push(g.envReading);
+  if (group.envReading) parts.push(group.envReading);
   else if (Number.isFinite(roomTemp)) parts.push(`${Math.round(roomTemp)}°`);
-  const light = lightPhrase(g.devices);
+  const light = lightPhrase(group.devices);
   if (light) parts.push(light);
   if (cooler?.isOn) parts.push("aire encendido");
-  for (const d of g.devices) {
-    if (d.deviceCategory === "blinds" && d.isOn) parts.push("persiana abierta");
-    if (d.manual && (d.deviceCategory === "light" || d.deviceCategory === "dimmable-light")) parts.push("luz en manual");
+  for (const device of group.devices) {
+    if (device.deviceCategory === "blinds" && device.isOn) parts.push("persiana abierta");
+    if (device.manual && (device.deviceCategory === "light" || device.deviceCategory === "dimmable-light")) parts.push("luz en manual");
   }
   return parts.join(" · ");
 }
 
 function hasLights(devices: Device[]): boolean {
-  return devices.some((d) => d.deviceCategory === "light" || d.deviceCategory === "dimmable-light");
+  return devices.some((device) => device.deviceCategory === "light" || device.deviceCategory === "dimmable-light");
 }
 
 /** What kind of thing a tile is, in one word — its title when the name alone
@@ -510,31 +510,31 @@ const SENSOR_KIND_WORD: { [kind: string]: string } = {
  * same room) is titled by its kind — "Luz", "Bocina" — and anything with a name
  * of its own keeps it. */
 function titleTiles(devices: Device[], room: string): void {
-  const norm = (x?: string) => (x || "").trim().toLowerCase();
+  const norm = (text?: string) => (text || "").trim().toLowerCase();
   const counts = new Map<string, number>();
-  devices.forEach((d) => counts.set(norm(d.name), (counts.get(norm(d.name)) || 0) + 1));
-  for (const d of devices) {
-    const kind = KIND_WORD[d.deviceCategory];
-    const ambiguous = !!kind && (norm(d.name) === norm(room) || (counts.get(norm(d.name)) || 0) > 1);
-    const title = ambiguous ? kind : d.name;
-    if (d.title !== title) d.title = title;
+  devices.forEach((device) => counts.set(norm(device.name), (counts.get(norm(device.name)) || 0) + 1));
+  for (const device of devices) {
+    const kind = KIND_WORD[device.deviceCategory];
+    const ambiguous = !!kind && (norm(device.name) === norm(room) || (counts.get(norm(device.name)) || 0) > 1);
+    const title = ambiguous ? kind : device.name;
+    if (device.title !== title) device.title = title;
   }
 }
 
 /** A sensor chip's label inside its room's card: its own name, or the kind of
  * sensor when the name only repeats the room's. */
 function labelSensors(sensors: Sensor[], room: string): void {
-  const norm = (x?: string) => (x || "").trim().toLowerCase();
-  for (const s of sensors) {
-    const label = norm(s.name) === norm(room) ? SENSOR_KIND_WORD[s.sensorType] || s.name : s.name;
-    if (s.chipLabel !== label) s.chipLabel = label;
+  const norm = (text?: string) => (text || "").trim().toLowerCase();
+  for (const sensor of sensors) {
+    const label = norm(sensor.name) === norm(room) ? SENSOR_KIND_WORD[sensor.sensorType] || sensor.name : sensor.name;
+    if (sensor.chipLabel !== label) sensor.chipLabel = label;
   }
 }
 
 /** How many light/dimmable tiles in the list are on — gates "Lights off". */
 function countLightsOn(devices: Device[]): number {
   return devices.filter(
-    (d) => (d.deviceCategory === "light" || d.deviceCategory === "dimmable-light") && d.isOn,
+    (device) => (device.deviceCategory === "light" || device.deviceCategory === "dimmable-light") && device.isOn,
   ).length;
 }
 
@@ -546,31 +546,31 @@ function countLightsOn(devices: Device[]): number {
  * rather than a fake "clear".
  */
 function zoneEnv(sensors: Sensor[], zone: string): { reading?: string; acc?: string; humidity?: string; motion: boolean | null } {
-  const inZone = sensors.filter((s) => (s.zone || "").trim() === zone);
+  const inZone = sensors.filter((sensor) => (sensor.zone || "").trim() === zone);
   let reading: string | undefined;
   let acc: string | undefined;
   let humidity: string | undefined;
-  const th = inZone.find((s) => s.type === "value" && s.value != null);
+  const th = inZone.find((sensor) => sensor.type === "value" && sensor.value != null);
   if (th) {
-    const v: any = th.value;
-    let t = NaN;
-    let h = NaN;
-    if (typeof v === "string" && v.includes(":")) {
-      [t, h] = v.split(":").map(parseFloat);
-    } else if (typeof v === "object") {
-      t = parseFloat(v.temperature);
-      h = parseFloat(v.humidity);
+    const value: any = th.value;
+    let temp = NaN;
+    let moisture = NaN;
+    if (typeof value === "string" && value.includes(":")) {
+      [temp, moisture] = value.split(":").map(parseFloat);
+    } else if (typeof value === "object") {
+      temp = parseFloat(value.temperature);
+      moisture = parseFloat(value.humidity);
     }
     // The temperature, its ± (if any) and the humidity render as three pieces so
     // the ± sits right after the number it qualifies.
-    if (Number.isFinite(t)) {
-      reading = `${t}°`;
+    if (Number.isFinite(temp)) {
+      reading = `${temp}°`;
       acc = accText(th.acc) || undefined;
-      humidity = Number.isFinite(h) ? ` · ${h}%` : undefined;
+      humidity = Number.isFinite(moisture) ? ` · ${moisture}%` : undefined;
     }
   }
-  const booleans = inZone.filter((s) => s.type === "boolean");
-  const motion = booleans.length ? booleans.some((s) => s.value === true) : null;
+  const booleans = inZone.filter((sensor) => sensor.type === "boolean");
+  const motion = booleans.length ? booleans.some((sensor) => sensor.value === true) : null;
   return { reading, acc, humidity, motion };
 }
 
@@ -584,25 +584,25 @@ function zoneEnv(sensors: Sensor[], zone: string): { reading?: string; acc?: str
  */
 function buildGroups(devices: Device[], zoneOrder: string[], sensors: Sensor[], open = ""): DeviceGroup[] {
   const byZone = new Map<string, Device[]>();
-  for (const d of devices) {
-    const zoned = !!(d.zone && d.zone.trim());
-    if (!zoned && d.deviceCategory !== "camera") continue;
-    const zone = zoned ? d.zone! : UNASSIGNED;
-    (byZone.get(zone) ?? byZone.set(zone, []).get(zone)!).push(d);
+  for (const device of devices) {
+    const zoned = !!(device.zone && device.zone.trim());
+    if (!zoned && device.deviceCategory !== "camera") continue;
+    const zone = zoned ? device.zone! : UNASSIGNED;
+    (byZone.get(zone) ?? byZone.set(zone, []).get(zone)!).push(device);
   }
   const sensorsByZone = new Map<string, Sensor[]>();
-  for (const s of sensors) {
+  for (const sensor of sensors) {
     // «Ana en casa», «Alguien en casa» (the hub's who-is-home sensors) are about people, not a room: they are read
     // in Ajustes and «Presencia», and offered to the routines; Casa draws rooms.
-    if (s.sensorType === "home") continue;
-    const zone = (s.zone || "").trim() || UNASSIGNED;
-    (sensorsByZone.get(zone) ?? sensorsByZone.set(zone, []).get(zone)!).push(s);
+    if (sensor.sensorType === "home") continue;
+    const zone = (sensor.zone || "").trim() || UNASSIGNED;
+    (sensorsByZone.get(zone) ?? sensorsByZone.set(zone, []).get(zone)!).push(sensor);
   }
 
   const ordered: string[] = [];
-  const wants = (z: string) => byZone.has(z) || sensorsByZone.has(z);
-  for (const z of zoneOrder) if (wants(z) && z !== UNASSIGNED) ordered.push(z);
-  for (const z of [...byZone.keys(), ...sensorsByZone.keys()]) if (!ordered.includes(z) && z !== UNASSIGNED) ordered.push(z);
+  const wants = (zone: string) => byZone.has(zone) || sensorsByZone.has(zone);
+  for (const zone of zoneOrder) if (wants(zone) && zone !== UNASSIGNED) ordered.push(zone);
+  for (const zone of [...byZone.keys(), ...sensorsByZone.keys()]) if (!ordered.includes(zone) && zone !== UNASSIGNED) ordered.push(zone);
   if (wants(UNASSIGNED)) ordered.push(UNASSIGNED);
 
   return ordered.map((zone) => {
@@ -613,7 +613,7 @@ function buildGroups(devices: Device[], zoneOrder: string[], sensors: Sensor[], 
     titleTiles(list, room);
     labelSensors(sensorsByZone.get(zone) ?? [], room);
     const env = room ? zoneEnv(sensors, zone) : { reading: undefined, acc: undefined, humidity: undefined, motion: null };
-    const g: DeviceGroup = {
+    const group: DeviceGroup = {
       key: zone,
       label: room ? roomLabel(zone) : "Sin cuarto",
       kind: "zone",
@@ -629,17 +629,17 @@ function buildGroups(devices: Device[], zoneOrder: string[], sensors: Sensor[], 
       lightsOn: countLightsOn(list),
       hasLights: hasLights(list),
     };
-    g.sentence = roomSentence(g);
-    return g;
+    group.sentence = roomSentence(group);
+    return group;
   });
 }
 
 /** Devices that belong to no room, each titled and ready to be a row of its own. */
 function roomlessThings(devices: Device[]): Device[] {
-  const things = sortTiles(devices.filter((d) => !(d.zone && d.zone.trim()) && d.deviceCategory !== "camera"));
-  things.forEach((d) => {
-    const title = d.name && d.name.toLowerCase() !== d.deviceCategory ? d.name : KIND_WORD[d.deviceCategory] || d.name;
-    if (d.title !== title) d.title = title;
+  const things = sortTiles(devices.filter((device) => !(device.zone && device.zone.trim()) && device.deviceCategory !== "camera"));
+  things.forEach((device) => {
+    const title = device.name && device.name.toLowerCase() !== device.deviceCategory ? device.name : KIND_WORD[device.deviceCategory] || device.name;
+    if (device.title !== title) device.title = title;
   });
   return things;
 }
@@ -680,7 +680,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
   /** Plain clones of the store's sensors — everything bound (or embedded in the
    * bound groups) must be a fresh copy, never the store's own objects (audit D1). */
   private sensorsSnapshot(): Sensor[] {
-    return (store.get("sensors") || []).map((s) => decorateSensor(plainData(s)));
+    return (store.get("sensors") || []).map((sensor) => decorateSensor(plainData(sensor)));
   }
 
   /** Rebuild the room-grouped view from the flat `devices` array. Cheap + derived, so
@@ -689,7 +689,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
    * sensor ticks take the refreshZoneEnv leaf path instead. */
   private groups(): DeviceGroup[] {
     const groups = buildGroups(this.bind.devices || [], store.get("zones") || [], this.sensorsSnapshot(), this.openKey);
-    groups.forEach((g) => { g.sentence = this.sentenceFor(g); });
+    groups.forEach((group) => { group.sentence = this.sentenceFor(group); });
     return groups;
   }
 
@@ -708,19 +708,19 @@ class DevicesTabClass extends Component<DevicesTabState> {
    */
 /** The room's sentence with what the cameras add: who is there by name, or — in a
    * room that only has a camera — that nobody is in view. */
-  private sentenceFor(g: DeviceGroup): string {
-    const occ = this.zoneOccupants[g.key];
-    if (occ && occ.length) return roomSentence(g, summariseOccupants(occ));
-    const watched = g.envMotion == null && g.devices.some((d) => d.deviceCategory === "camera" && !d.privacy && this.camStatus[d.id]);
-    return roomSentence(g, watched ? "Nadie a la vista" : undefined);
+  private sentenceFor(group: DeviceGroup): string {
+    const occ = this.zoneOccupants[group.key];
+    if (occ && occ.length) return roomSentence(group, summariseOccupants(occ));
+    const watched = group.envMotion == null && group.devices.some((device) => device.deviceCategory === "camera" && !device.privacy && this.camStatus[device.id]);
+    return roomSentence(group, watched ? "Nadie a la vista" : undefined);
   }
 
   /** Leaf refresh of every row's sentence (lights flip, sensors tick, people move). */
   private refreshSentences() {
     if (!this.mounted) return;
-    (this.bind.groups || []).forEach((g) => {
-      const sentence = this.sentenceFor(g);
-      if (g.sentence !== sentence) g.sentence = sentence;
+    (this.bind.groups || []).forEach((group) => {
+      const sentence = this.sentenceFor(group);
+      if (group.sentence !== sentence) group.sentence = sentence;
     });
   }
 
@@ -729,7 +729,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
     setTimeout(() => {
       if (!this.mounted) return;
       const expected = (this.bind.groups || []).reduce(
-        (n, g) => n + (g.collapsed ? 0 : (g.devices || []).length),
+        (count, group) => count + (group.collapsed ? 0 : (group.devices || []).length),
         0,
       );
       const rendered = document.querySelectorAll("#devices .device-tile:not(.skeleton)").length;
@@ -742,7 +742,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
       let groups = this.groups();
       // A wide screen has room for the list AND a room: open the first one rather
       // than leaving half the screen empty. A phone opens on the list.
-      if (!groups.some((g) => !g.collapsed)) {
+      if (!groups.some((group) => !group.collapsed)) {
         this.openKey = groups.length && window.innerWidth >= WIDE_AT ? groups[0].key : "";
         if (this.openKey) groups = this.groups();
       }
@@ -762,7 +762,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
     if (this.mounted) this.unmount();
     // ONE decorated clone set feeds both the flat list and the groups — the
     // store's own objects never enter the bind (audit D1).
-    const initial = (store.get("devices") || []).map((d) => decorateDevice(plainData(d)));
+    const initial = (store.get("devices") || []).map((device) => decorateDevice(plainData(device)));
     this.lastDevicesRef = store.get("devices");
     this.lastSensorsRef = store.get("sensors");
     this.createBind({
@@ -796,14 +796,14 @@ class DevicesTabClass extends Component<DevicesTabState> {
         // all on (a dimmable returns to the level it had, or full the first time).
         onRoomPower: (event: Event, key: string) => {
           event.stopPropagation();
-          const group = (this.bind.groups || []).find((g) => g.key === key);
+          const group = (this.bind.groups || []).find((group) => group.key === key);
           if (!group) return;
           const lights = (this.bind.devices || []).filter(
-            (d) => (d.zone || "") === key && (d.deviceCategory === "light" || d.deviceCategory === "dimmable-light"),
+            (device) => (device.zone || "") === key && (device.deviceCategory === "light" || device.deviceCategory === "dimmable-light"),
           );
-          const turnOn = !lights.some((d) => d.isOn);
+          const turnOn = !lights.some((device) => device.isOn);
           for (const device of lights) {
-            const primary = (device.channels || []).find((c) => c.role === "actuator");
+            const primary = (device.channels || []).find((channel) => channel.role === "actuator");
             if (!primary || !!device.isOn === turnOn) continue;
             if (primary.kind === "boolean") this.writeChannel(device, primary, turnOn);
             else {
@@ -826,14 +826,14 @@ class DevicesTabClass extends Component<DevicesTabState> {
         // A roomless thing with one on/off actuator (a light with no room) gets the
         // same switch a tile would.
         onThingPower: (event: Event, id: string) => {
-          const device = (this.bind.devices || []).find((d) => d.id === id);
+          const device = (this.bind.devices || []).find((device) => device.id === id);
           if (device) this.bind.onTilePower(event, device);
           else event.stopPropagation();
         },
 
         // A roomless thing's row opens its own sheet.
         onThingClick: (id: string) => {
-          const device = (this.bind.devices || []).find((d) => d.id === id);
+          const device = (this.bind.devices || []).find((device) => device.id === id);
           if (!device) return;
           const target = document.getElementById(`thing-${id}`) || document.body;
           if (device.deviceCategory === "printer") openPrinterSheet({ target }, device, this.devicesService.sheetSettings(device));
@@ -843,11 +843,11 @@ class DevicesTabClass extends Component<DevicesTabState> {
         // Header action: every light in the room, off — one tap on the way out.
         onLightsOff: (event: Event, key: string) => {
           event.stopPropagation();
-          const group = (this.bind.groups || []).find((g) => g.key === key);
+          const group = (this.bind.groups || []).find((group) => group.key === key);
           if (!group) return;
           for (const device of group.devices) {
             if (device.deviceCategory !== "light" && device.deviceCategory !== "dimmable-light") continue;
-            const primary = (device.channels || []).find((c) => c.role === "actuator");
+            const primary = (device.channels || []).find((channel) => channel.role === "actuator");
             if (!primary || !device.isOn) continue;
             this.writeChannel(device, primary, primary.kind === "boolean" ? false : 0);
           }
@@ -878,14 +878,14 @@ class DevicesTabClass extends Component<DevicesTabState> {
         // light comes back at the level it had (or full the first time).
         onTilePower: (event: Event, device: Device) => {
           event.stopPropagation();
-          const primary = (device.channels || []).find((c) => c.role === "actuator");
+          const primary = (device.channels || []).find((channel) => channel.role === "actuator");
           if (!primary) return;
           if (primary.kind === "boolean") {
             this.writeChannel(device, primary, !primary.value);
           } else {
-            const v = primary.value as number;
-            if (v > 0) {
-              (device as any)._last = v;
+            const value = primary.value as number;
+            if (value > 0) {
+              (device as any)._last = value;
               this.writeChannel(device, primary, 0);
             } else {
               this.writeChannel(device, primary, (device as any)._last || primary.max);
@@ -933,7 +933,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
         // calibration / radar-debug actions.
         onSensorClick: (event: Event, sensorId: string) => {
           event.stopPropagation();
-          const sensor = (store.get("sensors") || []).find((s) => s.id === sensorId);
+          const sensor = (store.get("sensors") || []).find((sensor) => sensor.id === sensorId);
           if (sensor) SensorsTab.sensorTouchEnd(event, sensor);
         },
 
@@ -1034,7 +1034,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
     // and lazily fetches each ONVIF camera's control summary (D-pad/presets/image).
     this.unsubscribeCameras = bus.on("vision:cameras", (cameras) => {
       this.camStatus = {};
-      (cameras || []).forEach((c) => (this.camStatus[c.id] = c));
+      (cameras || []).forEach((camera) => (this.camStatus[camera.id] = camera));
       this.syncVisionTiles(cameras || []);
       this.fetchCamControls(cameras || []);
       this.applyOccupancy();
@@ -1057,7 +1057,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
    * re-merge vision-only tiles, rebuild the groups. */
   private rebuildFromStore(devices: Device[]) {
     if (!this.mounted) return;
-    this.bind.devices = devices.map((d) => decorateDevice(plainData(d)));
+    this.bind.devices = devices.map((device) => decorateDevice(plainData(device)));
     // A store sync replaces the array — re-merge the vision-only camera tiles.
     this.syncVisionTiles(this.lastCameras);
     this.bind.hasDevices = this.bind.devices.length > 0;
@@ -1072,9 +1072,9 @@ class DevicesTabClass extends Component<DevicesTabState> {
   private refreshZoneEnv() {
     if (!this.mounted) return;
     const sensors = store.get("sensors") || [];
-    (this.bind.groups || []).forEach((g) => {
-      g.sensors?.forEach((chip) => {
-        const src = sensors.find((s) => s.id === chip.id);
+    (this.bind.groups || []).forEach((group) => {
+      group.sensors?.forEach((chip) => {
+        const src = sensors.find((sensor) => sensor.id === chip.id);
         if (!src) return;
         if (
           JSON.stringify(chip.value) !== JSON.stringify(src.value) ||
@@ -1089,14 +1089,14 @@ class DevicesTabClass extends Component<DevicesTabState> {
           decorateSensor(chip);
         }
       });
-      if (g.kind !== "zone" || g.key === UNASSIGNED) return;
-      const env = zoneEnv(sensors, g.key);
-      if (g.envReading !== env.reading) g.envReading = env.reading;
-      if (g.envAcc !== env.acc) g.envAcc = env.acc;
-      if (g.envHumidity !== env.humidity) g.envHumidity = env.humidity;
-      if (g.envMotion !== env.motion) g.envMotion = env.motion;
+      if (group.kind !== "zone" || group.key === UNASSIGNED) return;
+      const env = zoneEnv(sensors, group.key);
+      if (group.envReading !== env.reading) group.envReading = env.reading;
+      if (group.envAcc !== env.acc) group.envAcc = env.acc;
+      if (group.envHumidity !== env.humidity) group.envHumidity = env.humidity;
+      if (group.envMotion !== env.motion) group.envMotion = env.motion;
       const presence = env.motion === null ? "" : env.motion ? "Hay alguien" : "No hay nadie";
-      if (g.presenceText !== presence) g.presenceText = presence;
+      if (group.presenceText !== presence) group.presenceText = presence;
     });
     this.refreshSentences();
   }
@@ -1106,13 +1106,13 @@ class DevicesTabClass extends Component<DevicesTabState> {
    * tile. group.devices share refs with bind.devices, so isOn is already fresh. */
   private refreshSummaries() {
     if (!this.mounted) return;
-    (this.bind.groups || []).forEach((g) => {
-      const summary = g.devices.length ? groupSummary(g.kind, g.devices) : "";
-      if (g.summary !== summary) g.summary = summary;
+    (this.bind.groups || []).forEach((group) => {
+      const summary = group.devices.length ? groupSummary(group.kind, group.devices) : "";
+      if (group.summary !== summary) group.summary = summary;
       // Leaf mutation: the header lamp / "Lights off" affordance track via
       // :class bindings (class bindings re-evaluate on leaf ticks; :if doesn't).
-      const lightsOn = countLightsOn(g.devices);
-      if (g.lightsOn !== lightsOn) g.lightsOn = lightsOn;
+      const lightsOn = countLightsOn(group.devices);
+      if (group.lightsOn !== lightsOn) group.lightsOn = lightsOn;
     });
     this.refreshSentences();
   }
@@ -1127,17 +1127,17 @@ class DevicesTabClass extends Component<DevicesTabState> {
     this.lastCameras = cameras;
     if (!this.mounted) return;
     const current: Device[] = this.bind.devices || [];
-    const wanted = new Map(cameras.map((c) => [c.id, c]));
+    const wanted = new Map(cameras.map((camera) => [camera.id, camera]));
     let changed = false;
 
     // Keep everything except synthetic tiles whose camera left the vision roster.
-    const next = current.filter((d) => {
-      const keep = !d.visionOnly || wanted.has(d.id);
+    const next = current.filter((device) => {
+      const keep = !device.visionOnly || wanted.has(device.id);
       if (!keep) changed = true;
       return keep;
     });
     for (const status of cameras) {
-      const existing = next.find((d) => d.id === status.id);
+      const existing = next.find((device) => device.id === status.id);
       if (existing) {
         if (existing.visionOnly && existing.zone !== status.zone) {
           existing.zone = status.zone;
@@ -1195,13 +1195,13 @@ class DevicesTabClass extends Component<DevicesTabState> {
    * stays fresh; the next rebuild renders it). */
   private renderedDevices(): Device[] {
     const seen = new Map<string, Device>();
-    (this.bind.groups || []).forEach((g) =>
-      (g.devices || []).forEach((d) => {
-        if (!seen.has(d.id)) seen.set(d.id, d);
+    (this.bind.groups || []).forEach((group) =>
+      (group.devices || []).forEach((device) => {
+        if (!seen.has(device.id)) seen.set(device.id, device);
       }),
     );
-    (this.bind.devices || []).forEach((d) => {
-      if (!seen.has(d.id)) seen.set(d.id, d);
+    (this.bind.devices || []).forEach((device) => {
+      if (!seen.has(device.id)) seen.set(device.id, device);
     });
     return [...seen.values()];
   }
@@ -1214,7 +1214,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
   }
 
   private findCamera(deviceId: string): Device | undefined {
-    return this.cameraTiles().find((d) => d.id === deviceId);
+    return this.cameraTiles().find((device) => device.id === deviceId);
   }
 
   /** Open the camera tune overlay (saved views + image). Fetches the control summary
@@ -1242,7 +1242,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
   private applyOccupancy() {
     if (!this.mounted) return;
     this.cameraTiles().forEach((device) => {
-      const put = <K extends keyof Device>(key: K, val: Device[K]) => {
+      const put = <Key extends keyof Device>(key: Key, val: Device[Key]) => {
         if (device[key] !== val) device[key] = val;
       };
       put("who", summariseOccupants(this.zoneOccupants[device.zone || "_"]));
@@ -1300,8 +1300,8 @@ class DevicesTabClass extends Component<DevicesTabState> {
   /** Resolve a (deviceId, channelKey) pair to the live RENDERED device + channel
    * (writes through the groups layer so the tile repaints — see renderedDevices). */
   private find(deviceId: string, channelKey: string): { device: Device; channel: Channel } | null {
-    const device = this.renderedDevices().find((d) => d.id === deviceId);
-    const channel = device?.channels?.find((c) => c.key === channelKey);
+    const device = this.renderedDevices().find((device) => device.id === deviceId);
+    const channel = device?.channels?.find((channel) => channel.key === channelKey);
     return device && channel ? { device, channel } : null;
   }
 
@@ -1349,7 +1349,7 @@ class DevicesTabClass extends Component<DevicesTabState> {
    * doesn't know yet (declare race) falls back to the full rebuild. */
   private onDeviceUpdate(updatedDevice: Device) {
     if (!this.mounted) return;
-    const device = this.renderedDevices().find((d) => d.id === updatedDevice.id);
+    const device = this.renderedDevices().find((device) => device.id === updatedDevice.id);
     if (!device) {
       this.rebuildFromStore(store.get("devices") || []);
       return;

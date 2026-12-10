@@ -43,9 +43,9 @@ class PatternsContentClass extends Component<PatternsState> {
   private async load() {
     const seq = ++this.loadSeq;
     try {
-      const r = await fetchPatterns();
+      const patternsRead = await fetchPatterns();
       if (!this.mounted || seq !== this.loadSeq) return;
-      this.patterns = r.patterns; this.score = r.score;
+      this.patterns = patternsRead.patterns; this.score = patternsRead.score;
       this.bind.error = "";
     } catch {
       if (!this.mounted || seq !== this.loadSeq) return;
@@ -67,7 +67,7 @@ class PatternsContentClass extends Component<PatternsState> {
     setTimeout(() => {
       if (!this.mounted) return;
       const drawn = document.querySelectorAll("#patterns .pat-row").length;
-      if (drawn !== groups.reduce((n, g) => n + g.rows.length, 0)) assign();
+      if (drawn !== groups.reduce((total, group) => total + group.rows.length, 0)) assign();
     }, 60);
   }
 
@@ -82,10 +82,10 @@ class PatternsContentClass extends Component<PatternsState> {
     try {
       await dismissPattern(id);
       this.bind.error = "";
-      const p = this.patterns.find((x) => x.id === id);
-      if (p) p.state = "dismissed";
-    } catch (e: any) {
-      if (this.mounted) this.bind.error = e?.message || "No se pudo descartar";
+      const pattern = this.patterns.find((other) => other.id === id);
+      if (pattern) pattern.state = "dismissed";
+    } catch (error: any) {
+      if (this.mounted) this.bind.error = error?.message || "No se pudo descartar";
     }
     if (!this.mounted) return;
     this.bind.busy = false;

@@ -66,7 +66,7 @@ export type SettingsState = {
   guestRelText: string
   addGuest: () => void
   removeGuest: (id: string) => void
-  setGuestTreatment: (id: string, t: Treatment) => void
+  setGuestTreatment: (id: string, treatment: Treatment) => void
   toggleGuestEdit: (id: string) => void
   saveGuestRelation: (id: string) => void
   dropGuestRelation: (id: string, memberId: string) => void

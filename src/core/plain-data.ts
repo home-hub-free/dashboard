@@ -12,14 +12,14 @@
  * primitives, functions, and non-plain instances (DOM nodes, class instances)
  * by reference — those must never be handed to a bind anyway.
  */
-export function plainData<T>(value: T): T {
+export function plainData<Value>(value: Value): Value {
   if (value === null || typeof value !== "object") return value;
-  if (Array.isArray(value)) return value.map(plainData) as unknown as T;
+  if (Array.isArray(value)) return value.map(plainData) as unknown as Value;
   const proto = Object.getPrototypeOf(value);
   if (proto !== Object.prototype && proto !== null) return value;
   const out: Record<string, unknown> = {};
   for (const key of Object.keys(value)) {
     out[key] = plainData((value as Record<string, unknown>)[key]);
   }
-  return out as T;
+  return out as Value;
 }

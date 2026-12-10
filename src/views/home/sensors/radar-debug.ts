@@ -42,53 +42,53 @@ let session: Session | null = null;
 export async function startRadarDebug(id: string, alive: () => boolean): Promise<void> {
   stopRadarDebug(); // one live view at a time
   await serverHandler.sensorDebug(id, true, WINDOW_S);
-  const s: Session = { id, alive, lastArmAt: Date.now(), stopped: false };
-  session = s;
-  void tick(s);
+  const running: Session = { id, alive, lastArmAt: Date.now(), stopped: false };
+  session = running;
+  void tick(running);
 }
 
 /** Stop the loop; tells the device to leave engineering mode unless the
  * session is being abandoned because the start itself failed. */
 export function stopRadarDebug(sendOff = true) {
-  const s = session;
-  if (!s) return;
+  const running = session;
+  if (!running) return;
   session = null;
-  s.stopped = true;
-  if (s.timer) clearTimeout(s.timer);
-  if (sendOff) serverHandler.sensorDebug(s.id, false).catch(() => {});
+  running.stopped = true;
+  if (running.timer) clearTimeout(running.timer);
+  if (sendOff) serverHandler.sensorDebug(running.id, false).catch(() => {});
 }
 
-async function tick(s: Session) {
-  if (s.stopped) return;
+async function tick(running: Session) {
+  if (running.stopped) return;
 
-  const canvas = document.getElementById(radarCanvasId(s.id)) as HTMLCanvasElement | null;
-  if (!canvas || !s.alive()) {
-    if (session === s) stopRadarDebug();
+  const canvas = document.getElementById(radarCanvasId(running.id)) as HTMLCanvasElement | null;
+  if (!canvas || !running.alive()) {
+    if (session === running) stopRadarDebug();
     return;
   }
 
-  if (Date.now() - s.lastArmAt > REARM_MS) {
-    s.lastArmAt = Date.now();
-    serverHandler.sensorDebug(s.id, true, WINDOW_S).catch(() => {});
+  if (Date.now() - running.lastArmAt > REARM_MS) {
+    running.lastArmAt = Date.now();
+    serverHandler.sensorDebug(running.id, true, WINDOW_S).catch(() => {});
   }
 
   try {
-    const frame = await serverHandler.fetchSensorBins(s.id);
-    if (s.stopped) return;
+    const frame = await serverHandler.fetchSensorBins(running.id);
+    if (running.stopped) return;
     if (frame.starting || (frame.debug && frame.age_ms < 0)) {
       drawStatus(canvas, "Abriendo el diagnóstico del radar…");
     } else if (!frame.debug) {
       // Window expired (or the device rebooted) — force a re-arm next tick.
-      s.lastArmAt = 0;
+      running.lastArmAt = 0;
       drawStatus(canvas, "Se cerró el diagnóstico del radar. Abriendo otra vez…");
     } else {
       drawBins(canvas, frame);
     }
   } catch {
-    if (!s.stopped) drawStatus(canvas, "El sensor no responde…");
+    if (!running.stopped) drawStatus(canvas, "El sensor no responde…");
   }
 
-  if (!s.stopped) s.timer = setTimeout(() => void tick(s), POLL_MS);
+  if (!running.stopped) running.timer = setTimeout(() => void tick(running), POLL_MS);
 }
 
 // ---- Canvas rendering -------------------------------------------------------
@@ -102,17 +102,17 @@ function toDb(raw: number): number {
 }
 
 function cssColor(el: HTMLElement, name: string, fallback: string): string {
-  const v = getComputedStyle(el).getPropertyValue(name).trim();
-  return v || fallback;
+  const value = getComputedStyle(el).getPropertyValue(name).trim();
+  return value || fallback;
 }
 
 function prepare(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
   const dpr = window.devicePixelRatio || 1;
-  const w = canvas.clientWidth || 300;
-  const h = canvas.clientHeight || 180;
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
+  const width = canvas.clientWidth || 300;
+  const height = canvas.clientHeight || 180;
+  if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
   }
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
@@ -123,19 +123,19 @@ function prepare(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
 function drawStatus(canvas: HTMLCanvasElement, message: string) {
   const ctx = prepare(canvas);
   if (!ctx) return;
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  ctx.clearRect(0, 0, w, h);
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  ctx.clearRect(0, 0, width, height);
   ctx.fillStyle = cssColor(canvas, "--color-text-tertiary", "#8d8578");
   ctx.font = "12px sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(message, w / 2, h / 2);
+  ctx.fillText(message, width / 2, height / 2);
 }
 
 function drawBins(canvas: HTMLCanvasElement, frame: SensorBins) {
   const ctx = prepare(canvas);
   if (!ctx) return;
-  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const width = canvas.clientWidth, height = canvas.clientHeight;
 
   const colQuiet = cssColor(canvas, "--color-secondary", "#7d9ab5"); // stone blue
   const colMicro = cssColor(canvas, "--color-warning", "#d98e36");  // honey
@@ -145,14 +145,14 @@ function drawBins(canvas: HTMLCanvasElement, frame: SensorBins) {
   const colFaint = cssColor(canvas, "--color-text-tertiary", "#8d8578");
   const colGrid = cssColor(canvas, "--color-border", "#322c26");
 
-  ctx.clearRect(0, 0, w, h);
+  ctx.clearRect(0, 0, width, height);
 
   const padL = 26, padR = 6, padT = 22, padB = 18;
-  const plotW = w - padL - padR;
-  const plotH = h - padT - padB;
-  const n = frame.bins.length || 14;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+  const count = frame.bins.length || 14;
   const gap = 3;
-  const barW = (plotW - gap * (n - 1)) / n;
+  const barW = (plotW - gap * (count - 1)) / count;
   const yFor = (db: number) => padT + plotH * (1 - db / MAX_DB);
 
   // dB gridlines
@@ -160,22 +160,22 @@ function drawBins(canvas: HTMLCanvasElement, frame: SensorBins) {
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
   for (const db of [0, 30, 60, 90]) {
-    const y = yFor(db);
+    const top = yFor(db);
     ctx.strokeStyle = colGrid;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(padL, y);
-    ctx.lineTo(w - padR, y);
+    ctx.moveTo(padL, top);
+    ctx.lineTo(width - padR, top);
     ctx.stroke();
     ctx.fillStyle = colFaint;
-    ctx.fillText(String(db), padL - 4, y);
+    ctx.fillText(String(db), padL - 4, top);
   }
 
-  for (let i = 0; i < n; i++) {
-    const x = padL + i * (barW + gap);
-    const energy = toDb(frame.bins[i]);
-    const thrMotion = toDb(frame.thr_motion[i]);
-    const thrMicro = toDb(frame.thr_micro[i]);
+  for (let index = 0; index < count; index++) {
+    const left = padL + index * (barW + gap);
+    const energy = toDb(frame.bins[index]);
+    const thrMotion = toDb(frame.thr_motion[index]);
+    const thrMicro = toDb(frame.thr_micro[index]);
 
     // Bar, colored by which threshold it clears (what the radar would act on).
     ctx.fillStyle =
@@ -183,7 +183,7 @@ function drawBins(canvas: HTMLCanvasElement, frame: SensorBins) {
       thrMicro && energy >= thrMicro ? colMicro :
       colQuiet;
     const yTop = yFor(energy);
-    ctx.fillRect(x, yTop, barW, padT + plotH - yTop);
+    ctx.fillRect(left, yTop, barW, padT + plotH - yTop);
 
     // Threshold marks: motion solid, micro-motion dashed.
     if (thrMotion) {
@@ -191,8 +191,8 @@ function drawBins(canvas: HTMLCanvasElement, frame: SensorBins) {
       ctx.setLineDash([]);
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(x, yFor(thrMotion));
-      ctx.lineTo(x + barW, yFor(thrMotion));
+      ctx.moveTo(left, yFor(thrMotion));
+      ctx.lineTo(left + barW, yFor(thrMotion));
       ctx.stroke();
     }
     if (thrMicro) {
@@ -200,8 +200,8 @@ function drawBins(canvas: HTMLCanvasElement, frame: SensorBins) {
       ctx.setLineDash([3, 2]);
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(x, yFor(thrMicro));
-      ctx.lineTo(x + barW, yFor(thrMicro));
+      ctx.moveTo(left, yFor(thrMicro));
+      ctx.lineTo(left + barW, yFor(thrMicro));
       ctx.stroke();
       ctx.setLineDash([]);
     }
@@ -212,9 +212,9 @@ function drawBins(canvas: HTMLCanvasElement, frame: SensorBins) {
   ctx.fillStyle = colFaint;
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  for (let i = 1; i < n; i += 2) {
-    const x = padL + i * (barW + gap) + barW / 2;
-    ctx.fillText(`${((i + 1) * gateM).toFixed(1)}m`, x, padT + plotH + 4);
+  for (let index = 1; index < count; index += 2) {
+    const left = padL + index * (barW + gap) + barW / 2;
+    ctx.fillText(`${((index + 1) * gateM).toFixed(1)}m`, left, padT + plotH + 4);
   }
 
   // Header: presence dot + target distance + frame age.

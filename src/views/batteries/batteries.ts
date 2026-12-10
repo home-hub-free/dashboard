@@ -50,7 +50,7 @@ class BatteriesContentClass extends Component<BatteriesState> {
       if (!this.mounted || seq !== this.loadSeq) return;
       this.bind.error = "No pude leer las baterías.";
     }
-    const views = boards.map((b) => boardView(b));
+    const views = boards.map((board) => boardView(board));
     this.bind.empty = views.length === 0;
     // Reassign the whole array; a keyed loop that shrinks can throw mid-rebind (DESIGN.md §7): assign inside
     // try/catch, check what was drawn, and assign once more when it disagrees.

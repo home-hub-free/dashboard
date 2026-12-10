@@ -10,8 +10,8 @@ import template from "./status.html?raw";
 import { HomeStatusState } from "./status.model";
 
 /** Date only — no clock time (the OS already shows the time; it was redundant here). */
-function dateLabel(d = new Date()): string {
-  return d.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
+function dateLabel(date = new Date()): string {
+  return date.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" });
 }
 
 /** Map a WMO weather-interpretation code to an iconoir glyph (the set we ship). Broad
@@ -53,12 +53,12 @@ function weatherText(code: number | null): string {
  * the write set for "All off". */
 function litLights(devices: Device[]): { device: Device; key: string; off: boolean | number }[] {
   const out: { device: Device; key: string; off: boolean | number }[] = [];
-  for (const d of devices) {
-    if (d.deviceCategory !== "light" && d.deviceCategory !== "dimmable-light") continue;
-    const primary = deviceChannels(d).find((c) => c.role === "actuator");
+  for (const device of devices) {
+    if (device.deviceCategory !== "light" && device.deviceCategory !== "dimmable-light") continue;
+    const primary = deviceChannels(device).find((channel) => channel.role === "actuator");
     if (!primary) continue;
     const on = primary.kind === "boolean" ? primary.value === true : (primary.value as number) > 0;
-    if (on) out.push({ device: d, key: primary.key, off: primary.kind === "boolean" ? false : 0 });
+    if (on) out.push({ device: device, key: primary.key, off: primary.kind === "boolean" ? false : 0 });
   }
   return out;
 }
@@ -136,9 +136,9 @@ class HomeStatusClass extends Component<HomeStatusState> {
       const key = dateKey(now);
       const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
       const items = (await fetchAgenda(key, key))
-        .filter((i) => i.status !== "cancelled" && i.start.slice(0, 10) === key)
-        .filter((i) => i.all_day || i.start.length <= 10 || i.start.slice(11, 16) >= hhmm)
-        .sort((a, b) => a.start.localeCompare(b.start));
+        .filter((agenda) => agenda.status !== "cancelled" && agenda.start.slice(0, 10) === key)
+        .filter((agenda) => agenda.all_day || agenda.start.length <= 10 || agenda.start.slice(11, 16) >= hhmm)
+        .sort((first, second) => first.start.localeCompare(second.start));
       if (!this.mounted) return;
       const next = items[0];
       const more = items.length > 1 ? ` · y ${items.length - 1} más` : "";
@@ -151,9 +151,9 @@ class HomeStatusClass extends Component<HomeStatusState> {
 
   private applyLights(devices: Device[]) {
     if (!this.mounted) return;
-    const n = litLights(devices).length;
-    this.bind.lightsOn = n;
-    this.bind.lightsLabel = n === 0 ? "Todas las luces apagadas" : n === 1 ? "1 luz encendida" : `${n} luces encendidas`;
+    const count = litLights(devices).length;
+    this.bind.lightsOn = count;
+    this.bind.lightsLabel = count === 0 ? "Todas las luces apagadas" : count === 1 ? "1 luz encendida" : `${count} luces encendidas`;
   }
 
   /** One tap on the way out. Fires the same channel-addressed writes the tiles
@@ -165,7 +165,7 @@ class HomeStatusClass extends Component<HomeStatusState> {
       targets.map(({ device, key, off }) => setServerChannel(device.id, key, off)),
     );
     const failed = results.filter(
-      (r) => r.status === "rejected" || (r.status === "fulfilled" && !(r.value as any)?.success),
+      (promiseSettledResult) => promiseSettledResult.status === "rejected" || (promiseSettledResult.status === "fulfilled" && !(promiseSettledResult.value as any)?.success),
     ).length;
     if (failed) {
       showToaster({
@@ -177,18 +177,18 @@ class HomeStatusClass extends Component<HomeStatusState> {
   }
 
   private async refreshWeather() {
-    const w = await getWeather();
-    if (!this.mounted || !w) return;
-    this.applyWeather(w);
+    const weather = await getWeather();
+    if (!this.mounted || !weather) return;
+    this.applyWeather(weather);
   }
 
   /** Push the forecast onto the bind (scalar reassignment — leaf interpolations +
    * the :if gate re-render on assignment). */
-  private applyWeather(w: Weather) {
-    this.bind.weatherIcon = weatherIcon(w.code);
-    this.bind.temp = `${w.currentTemp}°`;
-    this.bind.conditions = weatherText(w.code) || w.description;
-    this.bind.range = `Máx. ${w.maxTemp}° · Mín. ${w.minTemp}°`;
+  private applyWeather(weather: Weather) {
+    this.bind.weatherIcon = weatherIcon(weather.code);
+    this.bind.temp = `${weather.currentTemp}°`;
+    this.bind.conditions = weatherText(weather.code) || weather.description;
+    this.bind.range = `Máx. ${weather.maxTemp}° · Mín. ${weather.minTemp}°`;
     this.bind.hasWeather = true;
   }
 }

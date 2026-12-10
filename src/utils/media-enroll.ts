@@ -60,8 +60,8 @@ export const FACE_POSES: FacePose[] = [
 
 /** Read a design token off :root so canvas drawing honours the theme (DESIGN §1). */
 function token(name: string, fallback: string): string {
-  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return v || fallback;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
 }
 
 /** Play Catalina's reply in her real voice (tts-service); fall back to the browser's own
@@ -110,14 +110,14 @@ function browserSpeak(text: string): Promise<void> {
     try {
       const synth = window.speechSynthesis;
       if (!synth) return resolve();
-      const u = new SpeechSynthesisUtterance(text);
-      const es = synth.getVoices().find((v) => /^es(-|_|$)/i.test(v.lang));
-      if (es) u.voice = es;
-      u.lang = es?.lang || "es-MX";
-      u.onend = () => resolve();
-      u.onerror = () => resolve();
+      const utterance = new SpeechSynthesisUtterance(text);
+      const es = synth.getVoices().find((voice) => /^es(-|_|$)/i.test(voice.lang));
+      if (es) utterance.voice = es;
+      utterance.lang = es?.lang || "es-MX";
+      utterance.onend = () => resolve();
+      utterance.onerror = () => resolve();
       synth.cancel();
-      synth.speak(u);
+      synth.speak(utterance);
     } catch {
       resolve();
     }
@@ -173,9 +173,9 @@ export class VoiceSession {
   level(): number {
     this.analyser.getByteTimeDomainData(this.buf as any);
     let sum = 0;
-    for (let i = 0; i < this.buf.length; i++) {
-      const v = (this.buf[i] - 128) / 128;
-      sum += v * v;
+    for (let index = 0; index < this.buf.length; index++) {
+      const level = (this.buf[index] - 128) / 128;
+      sum += level * level;
     }
     return Math.sqrt(sum / this.buf.length);
   }
@@ -184,38 +184,38 @@ export class VoiceSession {
     const canvas = this.canvas;
     if (!canvas) return;
     const dpr = window.devicePixelRatio || 1;
-    const w = canvas.clientWidth || 280;
-    const h = canvas.clientHeight || 56;
-    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
+    const width = canvas.clientWidth || 280;
+    const height = canvas.clientHeight || 56;
+    if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
     }
-    const g = canvas.getContext("2d")!;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, w, h);
+    const context = canvas.getContext("2d")!;
+    context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    context.clearRect(0, 0, width, height);
 
     this.analyser.getByteTimeDomainData(this.buf as any);
     const bars = 40;
     const gap = 3;
-    const bw = (w - gap * (bars - 1)) / bars;
+    const bw = (width - gap * (bars - 1)) / bars;
     const accent = this.recording ? token("--color-primary", "#9caf88") : token("--color-text-tertiary", "#b0a89c");
-    g.fillStyle = accent;
+    context.fillStyle = accent;
     const step = Math.floor(this.buf.length / bars);
-    for (let i = 0; i < bars; i++) {
+    for (let index = 0; index < bars; index++) {
       // peak amplitude of this bucket → a centered, mirrored bar
       let peak = 0;
-      for (let j = 0; j < step; j++) {
-        const v = Math.abs((this.buf[i * step + j] - 128) / 128);
-        if (v > peak) peak = v;
+      for (let inner = 0; inner < step; inner++) {
+        const level = Math.abs((this.buf[index * step + inner] - 128) / 128);
+        if (level > peak) peak = level;
       }
       const idle = this.recording ? 0.04 : 0.02;
       const amp = Math.max(idle, Math.min(1, peak * 1.6));
-      const bh = amp * (h - 4);
-      const x = i * (bw + gap);
-      const y = (h - bh) / 2;
-      const r = Math.min(bw / 2, 3);
-      roundRect(g, x, y, bw, bh, r);
-      g.fill();
+      const bh = amp * (height - 4);
+      const left = index * (bw + gap);
+      const top = (height - bh) / 2;
+      const radius = Math.min(bw / 2, 3);
+      roundRect(context, left, top, bw, bh, radius);
+      context.fill();
     }
   }
 
@@ -238,8 +238,8 @@ export class VoiceSession {
       let recorder: MediaRecorder;
       try {
         recorder = new MediaRecorder(this.stream);
-      } catch (e) {
-        return reject(e);
+      } catch (error) {
+        return reject(error);
       }
       const chunks: Blob[] = [];
       let peak = 0;
@@ -267,17 +267,17 @@ export class VoiceSession {
         window.clearInterval(tick);
         if (recorder.state === "recording") recorder.stop();
       };
-      recorder.ondataavailable = (e) => {
-        if (e.data.size) chunks.push(e.data);
+      recorder.ondataavailable = (event) => {
+        if (event.data.size) chunks.push(event.data);
       };
       recorder.onstop = () => {
         this.setRecording(false);
         resolve({ blob: new Blob(chunks, { type: recorder.mimeType || "audio/webm" }), mimeType: recorder.mimeType, peak });
       };
-      recorder.onerror = (e: any) => {
+      recorder.onerror = (error: any) => {
         window.clearInterval(tick);
         this.setRecording(false);
-        reject(e?.error || new Error("recorder error"));
+        reject(error?.error || new Error("recorder error"));
       };
       recorder.start();
     });
@@ -288,7 +288,7 @@ export class VoiceSession {
     this.raf = 0;
     this.canvas = null;
     try {
-      this.stream?.getTracks().forEach((t) => t.stop());
+      this.stream?.getTracks().forEach((track) => track.stop());
     } catch {}
     try {
       this.ctx?.close();
@@ -376,52 +376,52 @@ export class FaceSession {
 
   /** Average luminance of a downscaled frame, 0..1 — a cheap "is it too dark" gauge. */
   private brightness(): number {
-    const c = document.createElement("canvas");
-    c.width = 32;
-    c.height = 24;
-    const g = c.getContext("2d")!;
+    const element = document.createElement("canvas");
+    element.width = 32;
+    element.height = 24;
+    const context = element.getContext("2d")!;
     try {
-      g.drawImage(this.video, 0, 0, c.width, c.height);
+      context.drawImage(this.video, 0, 0, element.width, element.height);
     } catch {
       return 1;
     }
-    const { data } = g.getImageData(0, 0, c.width, c.height);
+    const { data } = context.getImageData(0, 0, element.width, element.height);
     let sum = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      sum += (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) / 255;
+    for (let index = 0; index < data.length; index += 4) {
+      sum += (data[index] * 0.299 + data[index + 1] * 0.587 + data[index + 2] * 0.114) / 255;
     }
     return sum / (data.length / 4);
   }
 
   /** Snapshot the current preview frame as a JPEG to enroll. */
   capture(): Promise<Blob> {
-    const w = this.video.videoWidth || 640;
-    const h = this.video.videoHeight || 480;
-    const c = document.createElement("canvas");
-    c.width = w;
-    c.height = h;
-    c.getContext("2d")!.drawImage(this.video, 0, 0, w, h);
+    const width = this.video.videoWidth || 640;
+    const height = this.video.videoHeight || 480;
+    const element = document.createElement("canvas");
+    element.width = width;
+    element.height = height;
+    element.getContext("2d")!.drawImage(this.video, 0, 0, width, height);
     return new Promise<Blob>((resolve, reject) =>
-      c.toBlob((b) => (b ? resolve(b) : reject(new Error("No se pudo tomar la foto"))), "image/jpeg", 0.92),
+      element.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("No se pudo tomar la foto"))), "image/jpeg", 0.92),
     );
   }
 
   close() {
     try {
-      this.stream?.getTracks().forEach((t) => t.stop());
+      this.stream?.getTracks().forEach((track) => track.stop());
     } catch {}
     if (this.video) this.video.srcObject = null;
   }
 }
 
 // Small canvas helper — rounded rect path (older Safari lacks roundRect()).
-function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  const rr = Math.min(r, w / 2, h / 2);
-  g.beginPath();
-  g.moveTo(x + rr, y);
-  g.arcTo(x + w, y, x + w, y + h, rr);
-  g.arcTo(x + w, y + h, x, y + h, rr);
-  g.arcTo(x, y + h, x, y, rr);
-  g.arcTo(x, y, x + w, y, rr);
-  g.closePath();
+function roundRect(context: CanvasRenderingContext2D, left: number, top: number, width: number, height: number, radius: number) {
+  const rr = Math.min(radius, width / 2, height / 2);
+  context.beginPath();
+  context.moveTo(left + rr, top);
+  context.arcTo(left + width, top, left + width, top + height, rr);
+  context.arcTo(left + width, top + height, left, top + height, rr);
+  context.arcTo(left, top + height, left, top, rr);
+  context.arcTo(left, top, left + width, top, rr);
+  context.closePath();
 }

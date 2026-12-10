@@ -250,7 +250,7 @@ class SensorsTabClass extends Component<SensorsTabState> {
   private syncOverlayCalibration(sensors: Sensor[]) {
     const data: any = (OverlayModal.bind as any)?.data;
     if (!(OverlayModal.bind as any)?.visible || !data?.id) return;
-    const sensor: any = sensors.find((s) => s.id === data.id);
+    const sensor: any = sensors.find((sensor) => sensor.id === data.id);
     if (!sensor) return;
 
     // Battery board: each wake brings a new reading of its cell.

@@ -23,33 +23,33 @@ import type { Arm, ArmCondition, Effect, Trigger } from "./automations.model";
  * Form fields may arrive JSON-encoded ("true"/"80"); decode when they do, otherwise pass
  * the value through unchanged. Same implementation as the server's `parseMaybe`.
  */
-export function parseMaybe(v: any): any {
-  if (typeof v !== "string") return v;
+export function parseMaybe(value: any): any {
+  if (typeof value !== "string") return value;
   try {
-    return JSON.parse(v);
+    return JSON.parse(value);
   } catch {
-    return v;
+    return value;
   }
 }
 
-function canonicalTrigger(t: Trigger): { source: string; [k: string]: unknown } {
-  return t.source === "time"
-    ? { source: "time", at: t.at }
-    : { source: "sensor", nodeId: t.nodeId, channel: t.channel };
+function canonicalTrigger(trigger: Trigger): { source: string; [key: string]: unknown } {
+  return trigger.source === "time"
+    ? { source: "time", at: trigger.at }
+    : { source: "sensor", nodeId: trigger.nodeId, channel: trigger.channel };
 }
 
 /** Fixed-key-order, value-coerced projection of one condition — shared by the sort key
  *  and the final canonical string so both see identical data. */
-function canonicalCondition(c: ArmCondition): { kind: string; [k: string]: unknown } {
-  switch (c.kind) {
+function canonicalCondition(condition: ArmCondition): { kind: string; [key: string]: unknown } {
+  switch (condition.kind) {
     case "time":
-      return { kind: "time", op: c.op, from: c.from, to: c.to ?? null };
+      return { kind: "time", op: condition.op, from: condition.from, to: condition.to ?? null };
     case "dow":
-      return { kind: "dow", days: [...c.days].map(Number).sort((a, b) => a - b) };
+      return { kind: "dow", days: [...condition.days].map(Number).sort((first, second) => first - second) };
     case "sensor":
-      return { kind: "sensor", nodeId: c.nodeId, channel: c.channel, op: c.op, value: parseMaybe(c.value) };
+      return { kind: "sensor", nodeId: condition.nodeId, channel: condition.channel, op: condition.op, value: parseMaybe(condition.value) };
     case "state":
-      return { kind: "state", nodeId: c.nodeId, channel: c.channel, op: c.op, value: parseMaybe(c.value) };
+      return { kind: "state", nodeId: condition.nodeId, channel: condition.channel, op: condition.op, value: parseMaybe(condition.value) };
   }
 }
 
@@ -57,15 +57,15 @@ function canonicalCondition(c: ArmCondition): { kind: string; [k: string]: unkno
  *  value) — every field stringified so heterogeneous condition kinds compare consistently
  *  and a missing field collapses to the same empty slot on both sides of a comparison. */
 function conditionSortKey(cc: ReturnType<typeof canonicalCondition>): string {
-  const field = (k: string) => (cc[k] === undefined || cc[k] === null ? "" : JSON.stringify(cc[k]));
+  const field = (key: string) => (cc[key] === undefined || cc[key] === null ? "" : JSON.stringify(cc[key]));
   return ["kind", "nodeId", "channel", "op", "from", "to", "days", "value"].map(field).join(" ");
 }
 
-function canonicalArm(a: Arm): unknown {
-  const when = a.when
+function canonicalArm(arm: Arm): unknown {
+  const when = arm.when
     .map(canonicalCondition)
-    .sort((x, y) => conditionSortKey(x).localeCompare(conditionSortKey(y)));
-  return { when, set: { nodeId: a.set.nodeId, channel: a.set.channel, value: parseMaybe(a.set.value) } };
+    .sort((first, second) => conditionSortKey(first).localeCompare(conditionSortKey(second)));
+  return { when, set: { nodeId: arm.set.nodeId, channel: arm.set.channel, value: parseMaybe(arm.set.value) } };
 }
 
 /**
@@ -73,10 +73,10 @@ function canonicalArm(a: Arm): unknown {
  * deliberately excluded — they are not part of an automation's identity (D2). Arms stay IN
  * ORDER; only the conditions WITHIN each arm are order-independent.
  */
-export function canonicalEffect(e: Effect): string {
+export function canonicalEffect(effect: Effect): string {
   return JSON.stringify({
-    trigger: canonicalTrigger(e.trigger),
-    arms: e.arms.map(canonicalArm),
+    trigger: canonicalTrigger(effect.trigger),
+    arms: effect.arms.map(canonicalArm),
   });
 }
 
@@ -89,5 +89,5 @@ export function canonicalEffect(e: Effect): string {
  */
 export function findDuplicateEffect(effect: Effect, existing: Effect[]): Effect | undefined {
   const key = canonicalEffect(effect);
-  return existing.find((e) => canonicalEffect(e) === key);
+  return existing.find((effect) => canonicalEffect(effect) === key);
 }

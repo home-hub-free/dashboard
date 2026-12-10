@@ -75,8 +75,8 @@ export class GuestsServiceClass {
 
   async setTreatment(id: string, treatment: Treatment) {
     try {
-      const g = await updateHouseGuest(id, { treatment });
-      this.replace(g);
+      const guest = await updateHouseGuest(id, { treatment });
+      this.replace(guest);
     } catch (err: any) {
       this.state.guestsError = err?.message || "No se pudo guardar el cambio";
     }
@@ -90,7 +90,7 @@ export class GuestsServiceClass {
     this.state.guestRelMember = chosen;
     // bindrjs can't drive :selected — order the chosen member first so the browser picks it.
     this.state.guestRelOptions = opening
-      ? [...this.state.households.filter((u) => u.id === chosen), ...this.state.households.filter((u) => u.id !== chosen)]
+      ? [...this.state.households.filter((user) => user.id === chosen), ...this.state.households.filter((user) => user.id !== chosen)]
       : [];
     this.state.guestRelText = "";
   }
@@ -103,8 +103,8 @@ export class GuestsServiceClass {
       return;
     }
     try {
-      const g = await setGuestRelation(id, memberId, relation);
-      this.replace(g);
+      const guest = await setGuestRelation(id, memberId, relation);
+      this.replace(guest);
       this.state.guestEditId = "";
       this.state.guestRelText = "";
       this.state.guestsError = "";
@@ -115,21 +115,21 @@ export class GuestsServiceClass {
 
   async dropRelation(id: string, memberId: string) {
     try {
-      const g = await removeGuestRelation(id, memberId);
-      this.replace(g);
+      const guest = await removeGuestRelation(id, memberId);
+      this.replace(guest);
     } catch (err: any) {
       this.state.guestsError = err?.message || "No se pudo quitar el parentesco";
     }
   }
 
-  private replace(g: HouseGuest) {
-    this.state.guests = this.state.guests.map((x) => (x.id === g.id ? g : x));
+  private replace(guest: HouseGuest) {
+    this.state.guests = this.state.guests.map((other) => (other.id === guest.id ? guest : other));
   }
 
   private firstMemberWithout(guestId: string): string {
-    const g = this.state.guests.find((x) => x.id === guestId);
-    const taken = new Set((g?.relations ?? []).map((r) => r.memberId));
-    const free = this.state.households.find((u) => !taken.has(u.id));
+    const guest = this.state.guests.find((other) => other.id === guestId);
+    const taken = new Set((guest?.relations ?? []).map((guestRelation) => guestRelation.memberId));
+    const free = this.state.households.find((user) => !taken.has(user.id));
     return (free ?? this.state.households[0])?.id ?? "";
   }
 }

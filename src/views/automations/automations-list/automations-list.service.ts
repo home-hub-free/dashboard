@@ -64,8 +64,8 @@ const CHANNEL_NOUN: Record<string, [string, string]> = {
 /** Capitalized channel name for a form control ("Ventilador"), or "" when the key is not a
  *  known one (the caller keeps the device's own declared label). */
 export function channelName(key: string): string {
-  const n = CHANNEL_NOUN[key];
-  return n ? cap(n[1]) : "";
+  const noun = CHANNEL_NOUN[key];
+  return noun ? cap(noun[1]) : "";
 }
 
 /** Rooms whose article we know. Anything else is said as written, without an article. */
@@ -79,10 +79,10 @@ const ROOM_ARTICLE: Record<string, string> = {
 
 const DAY_PLURAL = ["domingos", "lunes", "martes", "miércoles", "jueves", "viernes", "sábados"];
 
-const cap = (s: string): string => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-const norm = (s: string | undefined): string => (s || "").trim().toLowerCase();
-const esc = (s: string): string =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const cap = (text: string): string => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text);
+const norm = (text: string | undefined): string => (text || "").trim().toLowerCase();
+const esc = (text: string): string =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 /** A name or value, bold + escaped in html mode, as-is in plain mode. */
 const strong = (text: string, html: boolean): string => (html ? `<strong>${esc(text)}</strong>` : text);
 /** «de» + a phrase, contracting «de el» → «del». */
@@ -110,12 +110,12 @@ export function sensorPlace(sensor: Sensor | undefined): string {
 /** The device as a noun phrase. Says the kind («la luz Cocina») only when the bare name
  *  would be ambiguous: a sensor, a room or another device carries the same name. */
 export function deviceText(data: SentenceData, nodeId: string, html: boolean): string {
-  const device = data.devices.find((d) => d.id === nodeId);
+  const device = data.devices.find((device) => device.id === nodeId);
   if (!device) return "un dispositivo que ya no existe";
   const name = norm(device.name);
   const clash =
-    data.sensors.some((s) => norm(s.name) === name || norm(s.zone) === name) ||
-    data.devices.some((d) => norm(d.zone) === name || (d.id !== device.id && norm(d.name) === name));
+    data.sensors.some((sensor) => norm(sensor.name) === name || norm(sensor.zone) === name) ||
+    data.devices.some((other) => norm(other.zone) === name || (other.id !== device.id && norm(other.name) === name));
   const kind = KIND[device.deviceCategory];
   const bold = strong(device.name, html);
   return clash && kind ? `${kind.art} ${kind.noun} ${bold}` : bold;
@@ -123,8 +123,8 @@ export function deviceText(data: SentenceData, nodeId: string, html: boolean): s
 
 function isPresenceLike(sensor: Sensor | undefined, channel: string): boolean {
   if (channel === "presence") return true;
-  const t = sensor?.sensorType || sensor?.deviceCategory;
-  return t === "motion" || t === "presence";
+  const type = sensor?.sensorType || sensor?.deviceCategory;
+  return type === "motion" || type === "presence";
 }
 
 /** A sensor reading's quantity + unit for a numeric channel. */
@@ -132,7 +132,7 @@ function quantity(sensor: Sensor | undefined, channel: string): { what: string; 
   const place = sensorPlace(sensor);
   if (channel === "temperature") return { what: `la temperatura en ${place}`, unit: "°" };
   if (channel === "humidity") return { what: `la humedad en ${place}`, unit: "%" };
-  const declared = sensor?.channels?.find((c) => c.key === channel);
+  const declared = sensor?.channels?.find((spec) => spec.key === channel);
   const unit = declared?.unit || sensor?.unit || "";
   const label = declared?.label || (channel && channel !== "value" && channel !== "sensor" ? channel : "");
   const name = sensor?.name || "un sensor que ya no existe";
@@ -156,87 +156,87 @@ function homeText(sensor: Sensor | undefined, value: boolean, edge: boolean): st
 
 /** A sensor predicate. `edge` = it is what starts the rule («sube de 28°»); otherwise it is
  *  a standing condition on an action («está arriba de 28°»). */
-function sensorCondText(data: SentenceData, c: SensorCond, edge: boolean, html: boolean): string {
-  const sensor = data.sensors.find((s) => s.id === c.nodeId);
-  if (typeof c.value === "boolean") {
-    const home = homeText(sensor, c.value, edge);
+function sensorCondText(data: SentenceData, condition: SensorCond, edge: boolean, html: boolean): string {
+  const sensor = data.sensors.find((sensor) => sensor.id === condition.nodeId);
+  if (typeof condition.value === "boolean") {
+    const home = homeText(sensor, condition.value, edge);
     if (home) return home;
-    if (isPresenceLike(sensor, c.channel)) {
-      return c.value ? `hay alguien en ${sensorPlace(sensor)}` : `no hay nadie en ${sensorPlace(sensor)}`;
+    if (isPresenceLike(sensor, condition.channel)) {
+      return condition.value ? `hay alguien en ${sensorPlace(sensor)}` : `no hay nadie en ${sensorPlace(sensor)}`;
     }
     const name = sensor?.name || "un sensor que ya no existe";
-    if (edge) return `${name} ${c.value ? "se enciende" : "se apaga"}`;
-    return `${name} ${c.value ? "está encendido" : "está apagado"}`;
+    if (edge) return `${name} ${condition.value ? "se enciende" : "se apaga"}`;
+    return `${name} ${condition.value ? "está encendido" : "está apagado"}`;
   }
-  const q = quantity(sensor, c.channel);
-  const value = strong(`${c.value}${q.unit}`, html);
+  const measure = quantity(sensor, condition.channel);
+  const value = strong(`${condition.value}${measure.unit}`, html);
   const verb = edge
-    ? c.op === "gt" ? "sube de" : c.op === "lt" ? "baja de" : "llega a"
-    : c.op === "gt" ? "está arriba de" : c.op === "lt" ? "está abajo de" : "es de";
-  return `${q.what} ${verb} ${value}`;
+    ? condition.op === "gt" ? "sube de" : condition.op === "lt" ? "baja de" : "llega a"
+    : condition.op === "gt" ? "está arriba de" : condition.op === "lt" ? "está abajo de" : "es de";
+  return `${measure.what} ${verb} ${value}`;
 }
 
 /** A sensor trigger with no predicate of its own: it fires on every change. */
-function bareTriggerText(data: SentenceData, t: Extract<Trigger, { source: "sensor" }>): string {
-  const sensor = data.sensors.find((s) => s.id === t.nodeId);
+function bareTriggerText(data: SentenceData, trigger: Extract<Trigger, { source: "sensor" }>): string {
+  const sensor = data.sensors.find((sensor) => sensor.id === trigger.nodeId);
   if (sensor?.sensorType === "home") return sensor.id === "home-anyone" ? "la casa se queda sola o alguien llega" : `${sensor.name.replace(/ en casa$/, "")} llega o sale`;
-  if (isPresenceLike(sensor, t.channel)) return `alguien entra o sale ${de(sensorPlace(sensor))}`;
-  if (t.channel === "temperature" || t.channel === "humidity") return `cambia ${quantity(sensor, t.channel).what}`;
+  if (isPresenceLike(sensor, trigger.channel)) return `alguien entra o sale ${de(sensorPlace(sensor))}`;
+  if (trigger.channel === "temperature" || trigger.channel === "humidity") return `cambia ${quantity(sensor, trigger.channel).what}`;
   return `cambia ${sensor?.name || "un sensor que ya no existe"}`;
 }
 
-function parseTime(t: string): { h: number; m: string } | null {
-  const m = /^(\d{1,2}):(\d{2})$/.exec((t || "").trim());
-  return m ? { h: Number(m[1]), m: m[2] } : null;
+function parseTime(time: string): { h: number; m: string } | null {
+  const match = /^(\d{1,2}):(\d{2})$/.exec((time || "").trim());
+  return match ? { h: Number(match[1]), m: match[2] } : null;
 }
 
 /** «A las 7:00» (24 h, no leading zero) — the moment a time rule fires. */
 export function timeTriggerText(at: string): string {
   if (at === "sunrise") return "Al amanecer";
   if (at === "sunset") return "Al atardecer";
-  const p = parseTime(at);
-  if (!p) return `A las ${at}`;
-  return `${p.h === 1 ? "A la" : "A las"} ${p.h}:${p.m}`;
+  const parsed = parseTime(at);
+  if (!parsed) return `A las ${at}`;
+  return `${parsed.h === 1 ? "A la" : "A las"} ${parsed.h}:${parsed.m}`;
 }
 
 /** «las 10:00» / «la 01:30» — a clock time inside a guard. */
-function clock(t: string): string {
-  const p = parseTime(t);
-  return `${p && p.h === 1 ? "la" : "las"} ${t}`;
+function clock(time: string): string {
+  const parsed = parseTime(time);
+  return `${parsed && parsed.h === 1 ? "la" : "las"} ${time}`;
 }
 
 /** One guard on an action: «de 06:00 a 10:00», «entre semana», «si hay alguien en la sala». */
-export function guardText(data: SentenceData, c: ArmCondition, html = true): string {
-  switch (c.kind) {
+export function guardText(data: SentenceData, condition: ArmCondition, html = true): string {
+  switch (condition.kind) {
     case "time":
-      if (c.op === "between") return c.to ? `de ${c.from} a ${c.to}` : `después de ${clock(c.from)}`;
-      return c.op === "before" ? `antes de ${clock(c.from)}` : `después de ${clock(c.from)}`;
+      if (condition.op === "between") return condition.to ? `de ${condition.from} a ${condition.to}` : `después de ${clock(condition.from)}`;
+      return condition.op === "before" ? `antes de ${clock(condition.from)}` : `después de ${clock(condition.from)}`;
     case "dow": {
-      const days = [...new Set(c.days.map(Number))].sort((a, b) => a - b);
+      const days = [...new Set(condition.days.map(Number))].sort((first, second) => first - second);
       const key = days.join(",");
       if (key === "1,2,3,4,5") return "entre semana";
       if (key === "0,6") return "en fin de semana";
       if (days.length === 7) return "todos los días";
       // Monday first, Sunday last — the order the week is said in.
-      const ordered = [...days.filter((d) => d !== 0), ...days.filter((d) => d === 0)];
-      return `los ${listEs(ordered.map((d) => DAY_PLURAL[d] ?? String(d)))}`;
+      const ordered = [...days.filter((day) => day !== 0), ...days.filter((day) => day === 0)];
+      return `los ${listEs(ordered.map((day) => DAY_PLURAL[day] ?? String(day)))}`;
     }
     case "sensor":
-      return `si ${sensorCondText(data, c, false, html)}`;
+      return `si ${sensorCondText(data, condition, false, html)}`;
     case "state": {
-      const device = data.devices.find((d) => d.id === c.nodeId);
-      const ref = deviceText(data, c.nodeId, html);
-      const noun = CHANNEL_NOUN[c.channel];
+      const device = data.devices.find((device) => device.id === condition.nodeId);
+      const ref = deviceText(data, condition.nodeId, html);
+      const noun = CHANNEL_NOUN[condition.channel];
       const subject = noun ? `${noun[0]} ${noun[1]} ${de(ref)}` : ref;
-      if (typeof c.value === "boolean") {
+      if (typeof condition.value === "boolean") {
         const fem = noun ? noun[0] === "la" : !!(device && KIND[device.deviceCategory]?.fem);
         const plural = noun?.[0] === "los";
-        const word = c.value ? "encendid" : "apagad";
+        const word = condition.value ? "encendid" : "apagad";
         return `si ${subject} ${plural ? "están" : "está"} ${word}${fem ? "a" : "o"}${plural ? "s" : ""}`;
       }
-      const unit = channelUnit(device, c.channel);
-      const verb = c.op === "gt" ? "está arriba de" : c.op === "lt" ? "está abajo de" : "está en";
-      return `si ${subject} ${verb} ${strong(`${c.value}${unit}`, html)}`;
+      const unit = channelUnit(device, condition.channel);
+      const verb = condition.op === "gt" ? "está arriba de" : condition.op === "lt" ? "está abajo de" : "está en";
+      return `si ${subject} ${verb} ${strong(`${condition.value}${unit}`, html)}`;
     }
   }
 }
@@ -250,7 +250,7 @@ function channelUnit(device: Device | undefined, channel: string): string {
 /** What the rule does, as an infinitive phrase: «apagar la luz Cocina», «poner Luz sala al
  *  80%», «abrir Persiana al 40%», «encender el ventilador de Aire oficina». */
 export function actionText(data: SentenceData, set: SetAction, html = true): string {
-  const device = data.devices.find((d) => d.id === set.nodeId);
+  const device = data.devices.find((device) => device.id === set.nodeId);
   const ref = deviceText(data, set.nodeId, html);
   const category = device?.deviceCategory;
   const primary = set.channel === "power" || set.channel === "value";
@@ -279,38 +279,38 @@ export function actionText(data: SentenceData, set: SetAction, html = true): str
  *  Several actions → the trigger once, then one short line per action (html), in the order
  *  they are tried. Plain text cannot break lines, so there the actions are counted. */
 export function effectSentence(data: SentenceData, effect: Effect, html = true): string {
-  const t = effect.trigger;
+  const trigger = effect.trigger;
   const arms = effect.arms || [];
 
   // A condition restating the trigger's own sensor, shared by every arm, IS the trigger's
   // predicate («Cuando hay alguien en…») — say it once in the head, not once per action.
-  const restates = (c: ArmCondition): c is SensorCond =>
-    t.source === "sensor" && c.kind === "sensor" && c.nodeId === t.nodeId && c.channel === t.channel;
+  const restates = (condition: ArmCondition): condition is SensorCond =>
+    trigger.source === "sensor" && condition.kind === "sensor" && condition.nodeId === trigger.nodeId && condition.channel === trigger.channel;
   let hoisted: SensorCond | undefined;
-  if (t.source === "sensor" && arms.length) {
+  if (trigger.source === "sensor" && arms.length) {
     const first = arms[0].when.find(restates);
-    const same = (c: ArmCondition) => restates(c) && c.op === first!.op && c.value === first!.value;
-    if (first && arms.every((a) => a.when.some(same))) hoisted = first;
+    const same = (condition: ArmCondition) => restates(condition) && condition.op === first!.op && condition.value === first!.value;
+    if (first && arms.every((arm) => arm.when.some(same))) hoisted = first;
   }
 
   const head =
-    t.source === "time"
-      ? timeTriggerText(t.at)
-      : `Cuando ${hoisted ? sensorCondText(data, hoisted, true, html) : bareTriggerText(data, t)}`;
+    trigger.source === "time"
+      ? timeTriggerText(trigger.at)
+      : `Cuando ${hoisted ? sensorCondText(data, hoisted, true, html) : bareTriggerText(data, trigger)}`;
 
-  const lines = arms.map((arm, i) => {
+  const lines = arms.map((arm, index) => {
     const guards = arm.when
-      .filter((c) => !(hoisted && restates(c) && c.op === hoisted.op && c.value === hoisted.value))
-      .map((c) => guardText(data, c, html));
+      .filter((condition) => !(hoisted && restates(condition) && condition.op === hoisted.op && condition.value === hoisted.value))
+      .map((condition) => guardText(data, condition, html));
     // First match wins: an unguarded action after guarded ones is the "otherwise".
-    if (!guards.length && arms.length > 1 && i > 0) guards.push("en cualquier otro caso");
+    if (!guards.length && arms.length > 1 && index > 0) guards.push("en cualquier otro caso");
     return `${actionText(data, arm.set, html)}${guards.length ? ` (${guards.join(", ")})` : ""}`;
   });
 
   if (!lines.length) return `${head}, no hace nada.`;
   if (lines.length === 1) return `${head}, ${lines[0]}.`;
   if (!html) return `${head}, se usa la primera de ${lines.length} acciones que cumpla.`;
-  return `${head}:${lines.map((l) => `<br>• ${l}`).join("")}`;
+  return `${head}:${lines.map((line) => `<br>• ${line}`).join("")}`;
 }
 
 export class AutomationsListTabServiceClass {

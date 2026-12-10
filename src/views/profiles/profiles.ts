@@ -34,9 +34,9 @@ class ProfilesContentClass extends Component<ProfilesState> {
   private async load() {
     const seq = ++this.loadSeq;
     try {
-      const r = await fetchProfiles();
+      const result = await fetchProfiles();
       if (!this.mounted || seq !== this.loadSeq) return;
-      this.profiles = r.profiles; this.need = r.need;
+      this.profiles = result.profiles; this.need = result.need;
       this.bind.error = "";
     } catch {
       if (!this.mounted || seq !== this.loadSeq) return;
@@ -55,7 +55,7 @@ class ProfilesContentClass extends Component<ProfilesState> {
     setTimeout(() => {
       if (!this.mounted) return;
       const drawn = document.querySelectorAll("#profiles .profile-note, #profiles .profile-name").length;
-      if (drawn !== view.reduce((n, p) => n + p.notes.length + p.names.length + (p.hasBirthday ? 1 : 0), 0)) assign();
+      if (drawn !== view.reduce((total, profile) => total + profile.notes.length + profile.names.length + (profile.hasBirthday ? 1 : 0), 0)) assign();
     }, 60);
   }
 
@@ -65,8 +65,8 @@ class ProfilesContentClass extends Component<ProfilesState> {
     try {
       await forgetNoted(kind, id);
       this.bind.error = "";
-    } catch (e: any) {
-      if (this.mounted) this.bind.error = e?.message || "No se pudo quitar";
+    } catch (error: any) {
+      if (this.mounted) this.bind.error = error?.message || "No se pudo quitar";
     }
     if (!this.mounted) return;
     this.bind.busy = false;

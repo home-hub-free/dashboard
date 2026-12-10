@@ -56,7 +56,7 @@ function titleCase(id: string): string {
   return id
     .split(/[-_]/)
     .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 }
 
@@ -66,9 +66,9 @@ function titleCase(id: string): string {
  * decorated into the value object the instant the device next reports. */
 function buildNoiseRows(device: any): (NoiseLayer & { label: string })[] {
   const layers: NoiseLayer[] = device?.value?.noiseLayers ?? [];
-  return layers.map((l) => ({
-    ...l,
-    label: NOISE_LAYER_LABELS[l.id] ?? titleCase(l.id),
+  return layers.map((layer) => ({
+    ...layer,
+    label: NOISE_LAYER_LABELS[layer.id] ?? titleCase(layer.id),
   }));
 }
 
@@ -81,15 +81,15 @@ const NOISE_TIMER_MINUTES = [0, 15, 30, 45, 60, 90, 120];
  * off-roster current value (shouldn't happen; defensive) sorts to "Off". */
 function noiseTimerOptions(current: number): number[] {
   const cur = NOISE_TIMER_MINUTES.includes(current) ? current : NOISE_TIMER_MINUTES[0];
-  return [cur, ...NOISE_TIMER_MINUTES.filter((m) => m !== cur)];
+  return [cur, ...NOISE_TIMER_MINUTES.filter((minute) => minute !== cur)];
 }
 
-const pad2 = (h: number) => (h < 10 ? "0" + h : "" + h) + ":00";
+const pad2 = (hour: number) => (hour < 10 ? "0" + hour : "" + hour) + ":00";
 /** Hour options for a quiet-hours <select>, current value first (the same trick as
  * noiseTimerOptions: bindrjs can't drive :selected, the browser picks the first). */
 function hourOptions(current: number): { v: string; label: string }[] {
-  const hours = Array.from({ length: 24 }, (_, h) => h);
-  return [current, ...hours.filter((h) => h !== current)].map((h) => ({ v: h + "", label: pad2(h) }));
+  const hours = Array.from({ length: 24 }, (_, hour) => hour);
+  return [current, ...hours.filter((hour) => hour !== current)].map((hour) => ({ v: hour + "", label: pad2(hour) }));
 }
 
 const LISTEN_WHY: Record<string, string> = {
@@ -211,7 +211,7 @@ export class DevicesServiceClass {
    * drop a sibling channel — and a `setting` channel doesn't latch `manual`, so the
    * closed loop keeps tracking the new setpoint. */
   updateEvapCoolerTarget(device: any, operator: -1 | 1) {
-    const range = channelSchema("evap-cooler")?.find((s) => s.key === "target")?.range;
+    const range = channelSchema("evap-cooler")?.find((channel) => channel.key === "target")?.range;
     const min = range?.min ?? 16;
     const max = range?.max ?? 30;
     const step = range?.step ?? 1;
@@ -309,7 +309,7 @@ export class DevicesServiceClass {
    * that changed. */
   private nextLayers(device: any, id: string, on: boolean, level: number) {
     const current: { id: string; on: boolean; level: number }[] = device.value?.noiseLayers ?? [];
-    return current.map((l) => (l.id === id ? { id, on, level } : { ...l }));
+    return current.map((layer) => (layer.id === id ? { id, on, level } : { ...layer }));
   }
 
   /** Sleep-sound mix write from the detail overlay (SATELLITE_SLEEP_SOUNDS 6.4):
@@ -335,7 +335,7 @@ export class DevicesServiceClass {
     const nextValue: any = { ...(previous ?? {}) };
     if (patch.level !== undefined) nextValue.noiseLevel = patch.level;
     if (patch.timerMin !== undefined) nextValue.noiseTimerMin = patch.timerMin;
-    if (patch.layers) nextValue.noiseLayers = patch.layers.map((l) => ({ ...l }));
+    if (patch.layers) nextValue.noiseLayers = patch.layers.map((layer) => ({ ...layer }));
     paint(nextValue);
 
     return setSatelliteNoiseMix(device.id, patch)

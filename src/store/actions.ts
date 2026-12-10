@@ -11,13 +11,13 @@ export const DeviceActions = {
   },
   declare(device: Device) {
     const devices = store.get('devices');
-    if (!devices.find(d => d.id === device.id)) {
+    if (!devices.find(known => known.id === device.id)) {
       store.set('devices', [...devices, device]);
     }
   },
   update(update: Partial<Device> & { id: string }) {
     const devices = store.get('devices');
-    const device = devices.find(d => d.id === update.id);
+    const device = devices.find(device => device.id === update.id);
     if (device) {
       Object.assign(device, update);
       store.set('devices', devices);
@@ -31,13 +31,13 @@ export const SensorActions = {
   },
   declare(sensor: Sensor) {
     const sensors = store.get('sensors');
-    if (!sensors.find(s => s.id === sensor.id)) {
+    if (!sensors.find(known => known.id === sensor.id)) {
       store.set('sensors', [...sensors, sensor]);
     }
   },
   update(update: Partial<Sensor> & { id: string }) {
     const sensors = store.get('sensors');
-    const sensor = sensors.find(s => s.id === update.id);
+    const sensor = sensors.find(sensor => sensor.id === update.id);
     if (sensor) {
       Object.assign(sensor, update);
       store.set('sensors', sensors);
@@ -60,7 +60,7 @@ export const NavActions = {
     store.set('activeMenuId', menuId);
     // Restore the last active tab for this menu, or default to the first tab
     const savedTabs = storageGet('activeMenuTabs') || {};
-    const menuItem = NavBarItems.find(m => m.id === menuId);
+    const menuItem = NavBarItems.find(menu => menu.id === menuId);
     const firstTabId = menuItem?.tabs?.[0]?.id || '';
     const tabId = savedTabs[menuId] || firstTabId;
     store.set('activeTabId', tabId);

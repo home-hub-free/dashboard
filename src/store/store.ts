@@ -11,7 +11,7 @@ export type AppState = {
   activeTabId: string;
 };
 
-type Listener<T> = (value: T) => void;
+type Listener<Value> = (value: Value) => void;
 
 class Store {
   private state: AppState = {
@@ -24,16 +24,16 @@ class Store {
   };
   private listeners = new Map<keyof AppState, Set<Listener<any>>>();
 
-  get<K extends keyof AppState>(key: K): AppState[K] {
+  get<Key extends keyof AppState>(key: Key): AppState[Key] {
     return this.state[key];
   }
 
-  set<K extends keyof AppState>(key: K, value: AppState[K]) {
+  set<Key extends keyof AppState>(key: Key, value: AppState[Key]) {
     this.state[key] = value;
     this.listeners.get(key)?.forEach(fn => fn(value));
   }
 
-  subscribe<K extends keyof AppState>(key: K, listener: Listener<AppState[K]>): () => void {
+  subscribe<Key extends keyof AppState>(key: Key, listener: Listener<AppState[Key]>): () => void {
     if (!this.listeners.has(key)) this.listeners.set(key, new Set());
     this.listeners.get(key)!.add(listener);
     return () => this.listeners.get(key)!.delete(listener);

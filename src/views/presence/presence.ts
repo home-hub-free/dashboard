@@ -62,10 +62,10 @@ class PresenceContentClass extends Component<PresenceState> {
     }
     this.bind.watching = !!home;
     if (home) {
-      const h = houseView(home);
-      this.bind.house = h.house; this.bind.houseTone = h.tone; this.bind.houseSay = h.say;
+      const house = houseView(home);
+      this.bind.house = house.house; this.bind.houseTone = house.tone; this.bind.houseSay = house.say;
     }
-    const views = (home?.members ?? []).map((m) => memberView(m, record.phones.find((p) => p.user === m.id), record.awayAfterS, this.days));
+    const views = (home?.members ?? []).map((member) => memberView(member, record.phones.find((phoneRecord) => phoneRecord.user === member.id), record.awayAfterS, this.days));
     // Reassign the whole array; a keyed loop that shrinks can throw mid-rebind (DESIGN.md §7).
     const assign = () => { try { this.bind.members = views; } catch { /* corrected below */ } };
     assign();

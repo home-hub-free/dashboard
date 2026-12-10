@@ -19,13 +19,13 @@ function buildRooms(): RoomRow[] {
   const zones: string[] = store.get("zones") || [];
   const devices = store.get("devices") || [];
   const sensors = store.get("sensors") || [];
-  return zones.map((name, i) => {
-    const d = devices.filter((x: any) => (x.zone || "").trim() === name).length;
-    const s = sensors.filter((x: any) => (x.zone || "").trim() === name).length;
+  return zones.map((name, index) => {
+    const deviceCount = devices.filter((node: any) => (node.zone || "").trim() === name).length;
+    const sensorCount = sensors.filter((node: any) => (node.zone || "").trim() === name).length;
     const parts: string[] = [];
-    if (d) parts.push(`${d} dispositivo${d === 1 ? "" : "s"}`);
-    if (s) parts.push(`${s} sensor${s === 1 ? "" : "es"}`);
-    return { name, label: name.charAt(0).toUpperCase() + name.slice(1), summary: parts.join(" · ") || "vacío", first: i === 0, last: i === zones.length - 1 };
+    if (deviceCount) parts.push(`${deviceCount} dispositivo${deviceCount === 1 ? "" : "s"}`);
+    if (sensorCount) parts.push(`${sensorCount} sensor${sensorCount === 1 ? "" : "es"}`);
+    return { name, label: name.charAt(0).toUpperCase() + name.slice(1), summary: parts.join(" · ") || "vacío", first: index === 0, last: index === zones.length - 1 };
   });
 }
 
@@ -90,7 +90,7 @@ class SettingsContentClass extends Component<SettingsState> {
         guestRelText: "",
         addGuest: () => GuestsService.add(),
         removeGuest: (id: string) => GuestsService.remove(id),
-        setGuestTreatment: (id: string, t: Treatment) => GuestsService.setTreatment(id, t),
+        setGuestTreatment: (id: string, treatment: Treatment) => GuestsService.setTreatment(id, treatment),
         toggleGuestEdit: (id: string) => GuestsService.toggleEdit(id),
         saveGuestRelation: (id: string) => GuestsService.saveRelation(id),
         dropGuestRelation: (id: string, memberId: string) => GuestsService.dropRelation(id, memberId),
@@ -298,10 +298,10 @@ class SettingsContentClass extends Component<SettingsState> {
 
   private async moveRoom(name: string, dir: number) {
     const zones: string[] = [...(store.get("zones") || [])];
-    const i = zones.indexOf(name);
-    const j = i + dir;
-    if (i === -1 || j < 0 || j >= zones.length) return;
-    [zones[i], zones[j]] = [zones[j], zones[i]];
+    const index = zones.indexOf(name);
+    const inner = index + dir;
+    if (index === -1 || inner < 0 || inner >= zones.length) return;
+    [zones[index], zones[inner]] = [zones[inner], zones[index]];
     try {
       const next = await setZones(zones);
       store.set("zones", next);
@@ -316,7 +316,7 @@ class SettingsContentClass extends Component<SettingsState> {
   // be released here or it outlives the view — the leaked keydown handler even
   // kept answering arrow keys with real promote/reject POSTs.
   unmount() {
-    this.unsubscribeRooms.forEach((u) => u());
+    this.unsubscribeRooms.forEach((unsubscribe) => unsubscribe());
     this.unsubscribeRooms = [];
     PresenceService.detach();
     this.householdService.detach();

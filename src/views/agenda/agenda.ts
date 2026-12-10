@@ -82,7 +82,7 @@ class AgendaContentClass extends Component<AgendaState> {
     const fallback: Person[] = me ? [{ id: me.id, name: me.displayName }] : [];
     try {
       const users = await listUsers();
-      this.people = users.map((u) => ({ id: u.id, name: u.displayName }));
+      this.people = users.map((user) => ({ id: user.id, name: user.displayName }));
     } catch {
       this.people = fallback;
     }
@@ -97,7 +97,7 @@ class AgendaContentClass extends Component<AgendaState> {
       if (!this.mounted || seq !== this.loadSeq) return; // a newer load (month flip) superseded this one
       this.items = decorate(raw, this.people);
       this.bind.error = "";
-    } catch (e: any) {
+    } catch (error: any) {
       if (!this.mounted || seq !== this.loadSeq) return;
       this.items = [];
       this.bind.error = "No se pudo cargar la agenda.";
@@ -119,9 +119,9 @@ class AgendaContentClass extends Component<AgendaState> {
   // ── navigation ─────────────────────────────────────────────────────────────────────────────
 
   private shiftMonth(delta: number) {
-    const d = new Date(this.year, this.month + delta, 1);
-    this.year = d.getFullYear();
-    this.month = d.getMonth();
+    const date = new Date(this.year, this.month + delta, 1);
+    this.year = date.getFullYear();
+    this.month = date.getMonth();
     this.bind.pendingDeleteId = null;
     this.render(); // repaint the grid immediately (counts refill when the fetch lands)
     this.load();
@@ -142,10 +142,10 @@ class AgendaContentClass extends Component<AgendaState> {
     this.selectedKey = key;
     this.bind.pendingDeleteId = null;
     // A day from the leading/trailing week belongs to the neighbouring month — follow it.
-    const d = new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1);
-    if (d.getFullYear() !== this.year || d.getMonth() !== this.month) {
-      this.year = d.getFullYear();
-      this.month = d.getMonth();
+    const date = new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1);
+    if (date.getFullYear() !== this.year || date.getMonth() !== this.month) {
+      this.year = date.getFullYear();
+      this.month = date.getMonth();
       this.render();
       this.load();
       return;
@@ -163,16 +163,16 @@ class AgendaContentClass extends Component<AgendaState> {
       template: AgendaItemOverlay,
       data,
       actions: {
-        hint: (f: AgendaForm) => formHint(f),
-        setKind: (k: AgendaKind, f: AgendaForm) => { f.kind = k; if (k === "reminder") f.allDay = false; },
-        toggleAllDay: (f: AgendaForm) => { f.allDay = !f.allDay; },
-        setRepeat: (r: string, f: AgendaForm) => { if (f.repeat !== r) f.every = 1; f.repeat = r; },
-        toggleDay: (day: number, f: AgendaForm) => {
+        hint: (form: AgendaForm) => formHint(form),
+        setKind: (agendaKind: AgendaKind, form: AgendaForm) => { form.kind = agendaKind; if (agendaKind === "reminder") form.allDay = false; },
+        toggleAllDay: (form: AgendaForm) => { form.allDay = !form.allDay; },
+        setRepeat: (repeat: string, form: AgendaForm) => { if (form.repeat !== repeat) form.every = 1; form.repeat = repeat; },
+        toggleDay: (day: number, form: AgendaForm) => {
           // Reassign (never mutate in place) so the chips' :class re-evaluates (DESIGN.md §7).
-          f.weeklyDays = f.weeklyDays.includes(day) ? f.weeklyDays.filter((d) => d !== day) : [...f.weeklyDays, day];
+          form.weeklyDays = form.weeklyDays.includes(day) ? form.weeklyDays.filter((other) => other !== day) : [...form.weeklyDays, day];
         },
-        setRemind: (r: string, f: AgendaForm) => { f.remind = r; },
-        setPerson: (id: string, f: AgendaForm) => { f.forPerson = id; },
+        setRemind: (remind: string, form: AgendaForm) => { form.remind = remind; },
+        setPerson: (id: string, form: AgendaForm) => { form.forPerson = id; },
         save: () => this.save(),
         cancel: () => closeOverlay(),
       },
@@ -202,15 +202,15 @@ class AgendaContentClass extends Component<AgendaState> {
       showToaster({ from: "bottom", message: live.id ? "Guardado" : live.kind === "reminder" ? "Recordatorio guardado" : "Evento agregado", timer: 2000 });
       // The hub also mirrors the change over the socket; load now so the grid never lags a tap.
       this.selectedKey = live.kind && body.start ? String(body.start).slice(0, 10) : this.selectedKey;
-      const d = new Date(Number(this.selectedKey.slice(0, 4)), Number(this.selectedKey.slice(5, 7)) - 1, 1);
-      this.year = d.getFullYear();
-      this.month = d.getMonth();
+      const date = new Date(Number(this.selectedKey.slice(0, 4)), Number(this.selectedKey.slice(5, 7)) - 1, 1);
+      this.year = date.getFullYear();
+      this.month = date.getMonth();
       await this.load();
-    } catch (e: any) {
+    } catch (error: any) {
       const still: AgendaForm = getOverlayData();
       if (still) {
         still.saving = false;
-        still.error = e?.message || "No se pudo guardar";
+        still.error = error?.message || "No se pudo guardar";
       }
     }
   }
@@ -221,8 +221,8 @@ class AgendaContentClass extends Component<AgendaState> {
       await deleteAgendaItem(id);
       showToaster({ from: "bottom", message: "Eliminado", timer: 1800 });
       await this.load();
-    } catch (e: any) {
-      showToaster({ from: "bottom", message: e?.message || "No se pudo eliminar", timer: 2500 });
+    } catch (error: any) {
+      showToaster({ from: "bottom", message: error?.message || "No se pudo eliminar", timer: 2500 });
     }
   }
 }

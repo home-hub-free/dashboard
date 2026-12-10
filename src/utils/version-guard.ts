@@ -56,13 +56,13 @@ async function hardReload(): Promise<void> {
   try {
     if ("caches" in window) {
       const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
+      await Promise.all(keys.map((key) => caches.delete(key)));
     }
     if ("serviceWorker" in navigator) {
       const regs = await navigator.serviceWorker.getRegistrations();
       // Unregister so the reload navigation hits the network directly (fresh
       // shell + fresh assets); main.ts re-registers a clean worker afterwards.
-      await Promise.all(regs.map((r) => r.unregister()));
+      await Promise.all(regs.map((serviceWorkerRegistration) => serviceWorkerRegistration.unregister()));
     }
   } catch {
     /* best-effort — reload regardless */

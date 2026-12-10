@@ -15,22 +15,22 @@ export const RANGES: [number, string][] = [[7, "7 días"], [30, "30 días"], [36
 /** How many days the chart draws, whatever the range (the months table covers the rest). */
 const CHART_DAYS = 14;
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-const pct = (n: number) => `${Math.round(n)}%`;
-const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.round(Math.abs(n))}%`;
+const cap = (text: string) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text);
+const pct = (amount: number) => `${Math.round(amount)}%`;
+const signed = (amount: number) => `${amount > 0 ? "+" : amount < 0 ? "−" : ""}${Math.round(Math.abs(amount))}%`;
 const time = (iso: string) => new Date(iso).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false });
-const dayLabel = (date: string) => { const [, m, d] = date.split("-").map(Number); return `${d} ${MONTHS[m - 1]}`; };
-const localDate = (iso: string) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const dayLabel = (date: string) => { const [, month, day] = date.split("-").map(Number); return `${day} ${MONTHS[month - 1]}`; };
+const localDate = (iso: string) => { const date = new Date(iso); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`; };
 
 function heardWords(iso: string, now: Date): string {
-  const d = new Date(iso);
-  const sameDay = d.toDateString() === now.toDateString();
+  const date = new Date(iso);
+  const sameDay = date.toDateString() === now.toDateString();
   return `${sameDay ? "" : `${dayLabel(localDate(iso))}, `}${time(iso)}`;
 }
 
 /** A wake interval as said: «10 min», «1 h», «2 h». */
-function wakeWords(s: number): string {
-  const min = Math.round(s / 60);
+function wakeWords(seconds: number): string {
+  const min = Math.round(seconds / 60);
   return min >= 60 && min % 60 === 0 ? `${min / 60} h` : `${min} min`;
 }
 
@@ -41,10 +41,10 @@ const WANT_WHY: Record<NonNullable<HubBatteryBoard["wantWhy"]>, string> = {
 };
 
 /** What the hub asks of the board and why, and whether its cell keeps up. */
-function wakeLine(b: HubBatteryBoard): string {
-  if (!b.wantS || !b.wantWhy) return "";
-  const asked = `Se le pide cada ${wakeWords(b.wantS)}: ${WANT_WHY[b.wantWhy]}.`;
-  return b.wakeS && b.wakeS > b.wantS ? `${asked} Su pila alcanza para cada ${wakeWords(b.wakeS)}.` : asked;
+function wakeLine(board: HubBatteryBoard): string {
+  if (!board.wantS || !board.wantWhy) return "";
+  const asked = `Se le pide cada ${wakeWords(board.wantS)}: ${WANT_WHY[board.wantWhy]}.`;
+  return board.wakeS && board.wakeS > board.wantS ? `${asked} Su pila alcanza para cada ${wakeWords(board.wakeS)}.` : asked;
 }
 
 const PILLS: Record<HubBatteryBoard["verdict"], [string, string]> = {
@@ -56,84 +56,84 @@ const PILLS: Record<HubBatteryBoard["verdict"], [string, string]> = {
 };
 
 /** The one sentence a board's card says, in the family's words. */
-export function sentence(b: HubBatteryBoard, now = new Date()): string {
-  const a = b.avg;
-  const full = b.months.reduce((n, m) => n + m.daysFull, 0);
-  switch (b.verdict) {
+export function sentence(board: HubBatteryBoard, now = new Date()): string {
+  const first = board.avg;
+  const full = board.months.reduce((total, month) => total + month.daysFull, 0);
+  switch (board.verdict) {
     case "silent":
-      return b.now ? `No se ha reportado desde ${heardWords(b.now.at, now)}: la pila puede estar bajo su límite o perdió la conexión.` : "No se ha reportado.";
+      return board.now ? `No se ha reportado desde ${heardWords(board.now.at, now)}: la pila puede estar bajo su límite o perdió la conexión.` : "No se ha reportado.";
     case "learning":
       return "Todavía midiendo. Un día cuenta desde antes del amanecer hasta después del anochecer, y luego su noche.";
     case "short":
-      return `Su sol no alcanza: de día gana ${pct(a!.dayGainPct)} y de noche pierde ${pct(a!.nightDrainPct)}, le falta ${pct(Math.abs(a!.netPct))} al día. Necesita un lugar con más sol.`;
+      return `Su sol no alcanza: de día gana ${pct(first!.dayGainPct)} y de noche pierde ${pct(first!.nightDrainPct)}, le falta ${pct(Math.abs(first!.netPct))} al día. Necesita un lugar con más sol.`;
     case "watch":
-      return `Un día midió corto: ganó ${pct(a!.dayGainPct)} de día y perdió ${pct(a!.nightDrainPct)} de noche. Un día nublado se ve igual; hay que ver más días.`;
+      return `Un día midió corto: ganó ${pct(first!.dayGainPct)} de día y perdió ${pct(first!.nightDrainPct)} de noche. Un día nublado se ve igual; hay que ver más días.`;
     default:
-      return full * 2 >= b.cycles
-        ? `Termina lleno ${full} de ${b.cycles} días: le sobra sol.`
-        : `De día gana ${pct(a!.dayGainPct)} y de noche pierde ${pct(a!.nightDrainPct)}: le alcanza.`;
+      return full * 2 >= board.cycles
+        ? `Termina lleno ${full} de ${board.cycles} días: le sobra sol.`
+        : `De día gana ${pct(first!.dayGainPct)} y de noche pierde ${pct(first!.nightDrainPct)}: le alcanza.`;
   }
 }
 
 /** The last CHART_DAYS measured days: each day's sun (up when it added charge, down when it lost) and the night
  * after it (down). Heights are shares of the largest change drawn, so the bars compare within one board. */
-export function bars(b: HubBatteryBoard): BarView[] {
-  const nights = new Map((b.nights || []).map((n) => [localDate(n.from), n]));
-  const days = (b.days || []).filter((d) => d.gainPct !== null || nights.has(d.date)).slice(-CHART_DAYS);
-  const max = Math.max(1, ...days.flatMap((d) => [Math.abs(d.gainPct ?? 0), Math.abs(nights.get(d.date)?.drainPct ?? 0)]));
-  const mark = (n: number | null) => ({
-    cls: n === null || n === 0 ? "none" : n > 0 ? "up" : "down",
+export function bars(board: HubBatteryBoard): BarView[] {
+  const nights = new Map((board.nights || []).map((night) => [localDate(night.from), night]));
+  const days = (board.days || []).filter((day) => day.gainPct !== null || nights.has(day.date)).slice(-CHART_DAYS);
+  const max = Math.max(1, ...days.flatMap((day) => [Math.abs(day.gainPct ?? 0), Math.abs(nights.get(day.date)?.drainPct ?? 0)]));
+  const mark = (percent: number | null) => ({
+    cls: percent === null || percent === 0 ? "none" : percent > 0 ? "up" : "down",
     // A share of half the plot: up marks grow from the middle line to the top, down marks to the bottom.
-    style: { height: `${n ? Math.max(2, Math.round((Math.abs(n) / max) * 50)) : 0}%` },
+    style: { height: `${percent ? Math.max(2, Math.round((Math.abs(percent) / max) * 50)) : 0}%` },
   });
-  return days.map((d) => {
-    const night = nights.get(d.date);
+  return days.map((day) => {
+    const night = nights.get(day.date);
     const drain = night ? -night.drainPct : null;
     const parts = [
-      d.gainPct !== null ? `de día ${signed(d.gainPct)}` : "día sin medir",
+      day.gainPct !== null ? `de día ${signed(day.gainPct)}` : "día sin medir",
       drain !== null ? `de noche ${signed(drain)}` : "noche sin medir",
     ];
     return {
-      key: d.date, label: dayLabel(d.date), day: mark(d.gainPct), night: mark(drain),
-      title: `${dayLabel(d.date)}: ${parts.join(" · ")}${d.endedFull ? " · terminó lleno" : ""}`,
+      key: day.date, label: dayLabel(day.date), day: mark(day.gainPct), night: mark(drain),
+      title: `${dayLabel(day.date)}: ${parts.join(" · ")}${day.endedFull ? " · terminó lleno" : ""}`,
     };
   });
 }
 
-function months(b: HubBatteryBoard): MonthView[] {
-  return b.months.map((m) => {
-    const [y, mo] = m.month.split("-").map(Number);
+function months(board: HubBatteryBoard): MonthView[] {
+  return board.months.map((month) => {
+    const [year, mo] = month.month.split("-").map(Number);
     return {
-      key: m.month, label: `${cap(MONTHS[mo - 1])} ${y}`,
-      day: signed(m.dayGainPct), night: signed(-m.nightDrainPct), net: signed(m.netPct),
-      full: m.daysFull ? `${m.daysFull} de ${m.cycles}` : "—",
+      key: month.month, label: `${cap(MONTHS[mo - 1])} ${year}`,
+      day: signed(month.dayGainPct), night: signed(-month.nightDrainPct), net: signed(month.netPct),
+      full: month.daysFull ? `${month.daysFull} de ${month.cycles}` : "—",
     };
   });
 }
 
-export function boardView(b: HubBatteryBoard, now = new Date()): BoardView {
-  const [pill, tone] = PILLS[b.verdict];
-  const a = b.avg;
-  const stats = a
+export function boardView(board: HubBatteryBoard, now = new Date()): BoardView {
+  const [pill, tone] = PILLS[board.verdict];
+  const first = board.avg;
+  const stats = first
     ? [
-        { key: "day", label: "De día", value: signed(a.dayGainPct) },
-        { key: "night", label: "De noche", value: signed(-a.nightDrainPct) },
-        { key: "net", label: "Al día", value: signed(a.netPct) },
-        ...(b.daysWithoutSun !== null ? [{ key: "nosun", label: "Sin sol", value: b.daysWithoutSun >= 365 ? "más de un año" : `${Math.floor(b.daysWithoutSun)} días` }] : []),
+        { key: "day", label: "De día", value: signed(first.dayGainPct) },
+        { key: "night", label: "De noche", value: signed(-first.nightDrainPct) },
+        { key: "net", label: "Al día", value: signed(first.netPct) },
+        ...(board.daysWithoutSun !== null ? [{ key: "nosun", label: "Sin sol", value: board.daysWithoutSun >= 365 ? "más de un año" : `${Math.floor(board.daysWithoutSun)} días` }] : []),
       ]
     : [];
-  const barList = bars(b);
-  const monthList = months(b);
+  const barList = bars(board);
+  const monthList = months(board);
   return {
-    key: b.board,
-    room: b.zone ? cap(b.zone.replace(/[-_]/g, " ")) : "Sin cuarto",
-    id: b.board,
+    key: board.board,
+    room: board.zone ? cap(board.zone.replace(/[-_]/g, " ")) : "Sin cuarto",
+    id: board.board,
     pill, tone,
-    now: b.now ? pct(b.now.pct) : "—",
-    icon: b.now ? batteryGlance({ battery: b.now.pct }).icon : "iconoir-battery-empty",
-    heard: b.now ? `Última lectura ${heardWords(b.now.at, now)}${b.wakeS ? ` · despierta cada ${wakeWords(b.wakeS)}` : ""}` : "",
-    wake: wakeLine(b),
-    sentence: sentence(b, now),
+    now: board.now ? pct(board.now.pct) : "—",
+    icon: board.now ? batteryGlance({ battery: board.now.pct }).icon : "iconoir-battery-empty",
+    heard: board.now ? `Última lectura ${heardWords(board.now.at, now)}${board.wakeS ? ` · despierta cada ${wakeWords(board.wakeS)}` : ""}` : "",
+    wake: wakeLine(board),
+    sentence: sentence(board, now),
     stats, hasStats: stats.length > 0,
     bars: barList, hasBars: barList.length > 0,
     months: monthList, hasMonths: monthList.length > 1,

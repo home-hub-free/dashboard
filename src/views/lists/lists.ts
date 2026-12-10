@@ -72,7 +72,7 @@ class ListsContentClass extends Component<ListsState> {
     setTimeout(() => {
       if (!this.mounted) return;
       const drawn = document.querySelectorAll("#lists .list-item").length;
-      if (drawn !== view.reduce((n, l) => n + l.items.length, 0)) assign();
+      if (drawn !== view.reduce((total, list) => total + list.items.length, 0)) assign();
     }, 60);
   }
 
@@ -82,8 +82,8 @@ class ListsContentClass extends Component<ListsState> {
     try {
       await action();
       this.bind.error = "";
-    } catch (e: any) {
-      if (this.mounted) this.bind.error = e?.message || "No se pudo guardar";
+    } catch (error: any) {
+      if (this.mounted) this.bind.error = error?.message || "No se pudo guardar";
     }
     if (!this.mounted) return;
     this.bind.busy = false;
@@ -93,7 +93,7 @@ class ListsContentClass extends Component<ListsState> {
   private add(listId: string) {
     const input = document.getElementById(`list-add-${listId}`) as HTMLInputElement | null;
     const text = (input?.value || "").trim();
-    const list = this.lists.find((l) => l.id === listId);
+    const list = this.lists.find((list) => list.id === listId);
     if (!text || !list) return;
     if (input) input.value = "";
     this.run(() => addItem(list.name, text));
@@ -101,10 +101,10 @@ class ListsContentClass extends Component<ListsState> {
 
   private create() {
     const name = document.getElementById("list-new-name") as HTMLInputElement | null;
-    const n = (name?.value || "").trim();
-    if (!n) { this.bind.error = "Ponle nombre a la lista."; return; }
+    const typed = (name?.value || "").trim();
+    if (!typed) { this.bind.error = "Ponle nombre a la lista."; return; }
     if (name) name.value = "";
-    this.run(() => makeList(n));
+    this.run(() => makeList(typed));
   }
 }
 

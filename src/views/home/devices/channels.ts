@@ -186,17 +186,17 @@ const ICONS: { [key: string]: string } = {
   bed: "iconoir-square",
 };
 
-function toBoolean(v: any): boolean {
-  return v === true || v === 1 || v === "true" || v === "1";
+function toBoolean(value: any): boolean {
+  return value === true || value === 1 || value === "true" || value === "1";
 }
-function toNumber(v: any): number {
-  const n = typeof v === "boolean" ? (v ? 1 : 0) : Number(v);
-  return Number.isFinite(n) ? n : 0;
+function toNumber(value: any): number {
+  const number = typeof value === "boolean" ? (value ? 1 : 0) : Number(value);
+  return Number.isFinite(number) ? number : 0;
 }
 
 /** A plain `{...}` value blob (not null, not an array). */
-export function isPlainObject(v: any): v is Record<string, any> {
-  return v !== null && typeof v === "object" && !Array.isArray(v);
+export function isPlainObject(value: any): value is Record<string, any> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
 /** The value blob is keyed per channel: a known blob category OR any device whose
@@ -213,7 +213,7 @@ export function titleCaseKey(key: string): string {
   return key
     .split(/[-_]/)
     .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 }
 
@@ -256,9 +256,9 @@ function normalizeSpec(raw: any, value: any): ChannelSpec | null {
 function inferSpecs(value: any): ChannelSpec[] {
   if (isPlainObject(value)) {
     return Object.entries(value)
-      .filter(([, v]) => v !== null && v !== undefined && typeof v !== "object")
-      .map(([key, v]) =>
-        typeof v === "boolean"
+      .filter(([, value]) => value !== null && value !== undefined && typeof value !== "object")
+      .map(([key, value]) =>
+        typeof value === "boolean"
           ? { key, role: "actuator" as const, kind: "boolean" as const, writable: true }
           : { key, role: "sensor" as const, kind: "number" as const, writable: false },
       );
@@ -279,7 +279,7 @@ function inferSpecs(value: any): ChannelSpec[] {
  */
 export function specsFor(device: Device): ChannelSpec[] {
   const declared = Array.isArray(device.channels) ? device.channels : [];
-  const normalizedDeclared = declared.map((c) => normalizeSpec(c, device.value)).filter((c): c is ChannelSpec => !!c);
+  const normalizedDeclared = declared.map((channel) => normalizeSpec(channel, device.value)).filter((channel): channel is ChannelSpec => !!channel);
   if (device.channelAware && normalizedDeclared.length) return normalizedDeclared;
   const known = channelSchema(device.deviceCategory);
   if (known) return known;
@@ -306,10 +306,10 @@ function readChannelValue(category: string | undefined, spec: ChannelSpec, value
 /** Format a channel value for display (units, rounding). */
 function formatValue(spec: ChannelSpec, value: boolean | number): string {
   if (spec.kind === "boolean") return value ? "Encendido" : "Apagado";
-  const n = value as number;
-  if (spec.unit === "C") return `${n.toFixed(1)}°`;
-  if (spec.unit === "%") return `${Math.round(n)}%`;
-  const rounded = Number.isInteger(n) ? String(n) : n.toFixed(1);
+  const number = value as number;
+  if (spec.unit === "C") return `${number.toFixed(1)}°`;
+  if (spec.unit === "%") return `${Math.round(number)}%`;
+  const rounded = Number.isInteger(number) ? String(number) : number.toFixed(1);
   return spec.unit ? `${rounded} ${spec.unit}` : rounded;
 }
 

@@ -51,14 +51,14 @@ export const clock = (iso: string) => new Date(iso).toLocaleTimeString("es-MX", 
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 /** «10:42» today, «8 dic, 10:42» any other day. */
 export function when(iso: string, now = new Date()): string {
-  const d = new Date(iso);
-  return d.toDateString() === now.toDateString() ? clock(iso) : `${d.getDate()} ${MONTHS[d.getMonth()]}, ${clock(iso)}`;
+  const date = new Date(iso);
+  return date.toDateString() === now.toDateString() ? clock(iso) : `${date.getDate()} ${MONTHS[date.getMonth()]}, ${clock(iso)}`;
 }
 
 /** A member's reading as a chip: «En casa», «Fuera desde las 14:10»; nothing when the house cannot tell. */
-export function whereChip(m: HomeMember | undefined, now = new Date()): { label: string; cls: string } {
-  if (!m || m.where === "unknown") return { label: "", cls: "" };
-  return m.where === "home" ? { label: "En casa", cls: "pill-success" } : { label: `Fuera desde ${when(m.since, now)}`, cls: "pill-outline" };
+export function whereChip(member: HomeMember | undefined, now = new Date()): { label: string; cls: string } {
+  if (!member || member.where === "unknown") return { label: "", cls: "" };
+  return member.where === "home" ? { label: "En casa", cls: "pill-success" } : { label: `Fuera desde ${when(member.since, now)}`, cls: "pill-outline" };
 }
 
 /** Is this page open on a phone? Only a phone is offered the pairing. */

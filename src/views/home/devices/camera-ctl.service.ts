@@ -164,27 +164,27 @@ export function openCameraLive(event: any, device: Device) {
   const stopLiveAudio = () => {
     hlsPlayer?.destroy();
     hlsPlayer = null;
-    const v = document.querySelector(".cam-live-hls") as HTMLVideoElement | null;
-    if (v) {
-      v.removeAttribute("src"); // native-HLS path (Safari): drop the stream
-      v.load();
+    const element = document.querySelector(".cam-live-hls") as HTMLVideoElement | null;
+    if (element) {
+      element.removeAttribute("src"); // native-HLS path (Safari): drop the stream
+      element.load();
     }
   };
 
   const startLiveAudio = async () => {
     // The <video> is created by the :if that just flipped — normally it's in the
     // DOM already, but give the render a frame or two before giving up.
-    let v: HTMLVideoElement | null = null;
-    for (let tries = 0; tries < 3 && !v; tries++) {
-      v = document.querySelector(".cam-live-hls") as HTMLVideoElement | null;
-      if (!v) await new Promise((r) => requestAnimationFrame(r));
+    let element: HTMLVideoElement | null = null;
+    for (let tries = 0; tries < 3 && !element; tries++) {
+      element = document.querySelector(".cam-live-hls") as HTMLVideoElement | null;
+      if (!element) await new Promise((resolve) => requestAnimationFrame(resolve));
     }
-    if (!v) return;
+    if (!element) return;
     const url = visionHlsUrl(device.id);
-    v.muted = false;
-    if (v.canPlayType("application/vnd.apple.mpegurl")) {
-      v.src = url; // iOS/macOS Safari: native HLS (hls.js is unsupported there)
-      v.play().catch(() => undefined);
+    element.muted = false;
+    if (element.canPlayType("application/vnd.apple.mpegurl")) {
+      element.src = url; // iOS/macOS Safari: native HLS (hls.js is unsupported there)
+      element.play().catch(() => undefined);
       return;
     }
     const { default: Hls } = await import("hls.js");
@@ -204,9 +204,9 @@ export function openCameraLive(event: any, device: Device) {
       }
     });
     hls.loadSource(url);
-    hls.attachMedia(v);
+    hls.attachMedia(element);
     hlsPlayer = hls;
-    v.play().catch(() => undefined);
+    element.play().catch(() => undefined);
   };
 
   // ── Timeline zoom/pan state — closure + imperative DOM, never bind data
@@ -276,10 +276,10 @@ export function openCameraLive(event: any, device: Device) {
     if (!scroll || zoom === 1 || playheadFrac < 0) return;
     if (performance.now() - userScrollTs < 4000) return;
     const viewW = scroll.clientWidth || 1;
-    const x = playheadFrac * viewW * zoom;
-    if (x < scroll.scrollLeft || x > scroll.scrollLeft + viewW) {
+    const left = playheadFrac * viewW * zoom;
+    if (left < scroll.scrollLeft || left > scroll.scrollLeft + viewW) {
       progScrollTs = performance.now();
-      scroll.scrollLeft = Math.max(0, x - viewW * 0.3);
+      scroll.scrollLeft = Math.max(0, left - viewW * 0.3);
     }
   };
 
@@ -315,17 +315,17 @@ export function openCameraLive(event: any, device: Device) {
       const live = getOverlayData();
       if (live?.mode !== "rec") return;
       const segs: DecoratedSegment[] = live.segments || [];
-      const i = segs.findIndex((s) => s.clip === clip);
-      if (i === -1) return;
-      for (const n of [segs[i + 1], segs[i - 1]]) {
-        if (!n || prefetched.has(n.clip)) continue;
-        prefetched.add(n.clip);
+      const index = segs.findIndex((segment) => segment.clip === clip);
+      if (index === -1) return;
+      for (const segment of [segs[index + 1], segs[index - 1]]) {
+        if (!segment || prefetched.has(segment.clip)) continue;
+        prefetched.add(segment.clip);
         try {
-          const r = await fetch(n.clip);
-          if (!r.ok) throw new Error(String(r.status));
-          await r.blob(); // drain → the cache entry is complete + range-servable
+          const response = await fetch(segment.clip);
+          if (!response.ok) throw new Error(String(response.status));
+          await response.blob(); // drain → the cache entry is complete + range-servable
         } catch {
-          prefetched.delete(n.clip);
+          prefetched.delete(segment.clip);
         }
       }
     }, 1500);
@@ -357,34 +357,34 @@ export function openCameraLive(event: any, device: Device) {
     const winSpan = 1 / zoom;
     const cells = Math.max(4, Math.min(14, Math.floor(viewW / 84)));
     const frag = document.createDocumentFragment();
-    for (let c = 0; c < cells; c++) {
+    for (let column = 0; column < cells; column++) {
       // A cell shows a frame from ANY segment overlapping its slice of the
       // window (center-clamped into the segment) — a short clip inside a wide
       // cell still surfaces; truly empty stretches stay placeholders.
-      const cellStart = dayStart + (winStart + winSpan * (c / cells)) * 86_400;
-      const cellEnd = dayStart + (winStart + winSpan * ((c + 1) / cells)) * 86_400;
+      const cellStart = dayStart + (winStart + winSpan * (column / cells)) * 86_400;
+      const cellEnd = dayStart + (winStart + winSpan * ((column + 1) / cells)) * 86_400;
       const center = (cellStart + cellEnd) / 2;
       const seg = segs.find(
-        (s) => s.start < cellEnd && (s.end ?? Number.MAX_SAFE_INTEGER) > cellStart);
-      const t = seg
+        (segment) => segment.start < cellEnd && (segment.end ?? Number.MAX_SAFE_INTEGER) > cellStart);
+      const time = seg
         ? Math.max(seg.start, Math.min(center, (seg.end ?? seg.start + 1) - 1))
         : center;
       const cell = document.createElement("button");
       cell.type = "button";
       cell.className = "cam-strip-cell";
       const label = document.createElement("span");
-      label.textContent = timeFmt.format(new Date(t * 1000));
+      label.textContent = timeFmt.format(new Date(time * 1000));
       if (seg) {
         const img = document.createElement("img");
-        img.src = thumbUrl(seg, t - seg.start);
+        img.src = thumbUrl(seg, time - seg.start);
         img.alt = "";
         cell.append(img, label);
         cell.addEventListener("click", () => {
           // A filmstrip tap is "found it, go" — attach immediately, no settle.
           const now = getOverlayData();
-          const cur = (now?.segments || []).find((s: DecoratedSegment) => s.clip === seg.clip);
+          const cur = (now?.segments || []).find((segment: DecoratedSegment) => segment.clip === seg.clip);
           if (now?.mode === "rec" && cur) {
-            playSegment(now, cur, Math.max(0, t - cur.start));
+            playSegment(now, cur, Math.max(0, time - cur.start));
           }
         });
       } else {
@@ -436,12 +436,12 @@ export function openCameraLive(event: any, device: Device) {
     }
     // Still-frame preview: unload the element (stops the old clip's audio and
     // buffering immediately) and paint the target frame as its poster.
-    const v = recVideo();
-    if (v) {
+    const element = recVideo();
+    if (element) {
       loadedClip = "";
-      v.removeAttribute("src");
-      v.load();
-      v.poster = thumbUrl(seg, seekS);
+      element.removeAttribute("src");
+      element.load();
+      element.poster = thumbUrl(seg, seekS);
     }
     attachDebounce = window.setTimeout(() => {
       attachDebounce = null;
@@ -452,16 +452,16 @@ export function openCameraLive(event: any, device: Device) {
 
   const attachClip = async (seg: DecoratedSegment, seekS: number) => {
     // The :if may have just created the element — give the render a frame or two.
-    let v = recVideo();
-    for (let tries = 0; tries < 3 && !v; tries++) {
-      await new Promise((r) => requestAnimationFrame(r));
-      v = recVideo();
+    let element = recVideo();
+    for (let tries = 0; tries < 3 && !element; tries++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      element = recVideo();
     }
-    if (!v) return;
+    if (!element) return;
     if (loadedClip === seg.clip) {
       pendingSeekS = 0;
-      v.currentTime = seekS;
-      v.play().catch(() => undefined);
+      element.currentTime = seekS;
+      element.play().catch(() => undefined);
       return;
     }
     // #t= media fragment: the browser fetches AT the target offset right away,
@@ -470,9 +470,9 @@ export function openCameraLive(event: any, device: Device) {
     // — applySeek only corrects if the fragment didn't take.
     pendingSeekS = seekS;
     loadedClip = seg.clip;
-    v.poster = thumbUrl(seg, seekS); // instant visual while the bytes arrive
-    v.src = seekS > 0 ? `${seg.clip}#t=${Math.floor(seekS)}` : seg.clip;
-    v.play().catch(() => undefined);
+    element.poster = thumbUrl(seg, seekS); // instant visual while the bytes arrive
+    element.src = seekS > 0 ? `${seg.clip}#t=${Math.floor(seekS)}` : seg.clip;
+    element.play().catch(() => undefined);
   };
 
   /** Load one day's segments (+ timeline geometry); optionally auto-play the
@@ -530,12 +530,12 @@ export function openCameraLive(event: any, device: Device) {
       // Hour ruler — ticks live INSIDE the scrolling track so they pan with
       // it; CSS (keyed on [data-zoom]) decides which granularity shows (h6 =
       // 00/06/12/18/24, h2 = other even hours, h1 = the rest). Static data.
-      hourTicks: Array.from({ length: 25 }, (_, h) => ({
-        label: String(h).padStart(2, "0"),
-        cls: h % 6 === 0 ? "h6" : h % 2 === 0 ? "h2" : "h1",
+      hourTicks: Array.from({ length: 25 }, (_, hour) => ({
+        label: String(hour).padStart(2, "0"),
+        cls: hour % 6 === 0 ? "h6" : hour % 2 === 0 ? "h2" : "h1",
         style: {
-          left: `${((h / 24) * 100).toFixed(3)}%`,
-          transform: h === 0 ? "translateX(0)" : h === 24 ? "translateX(-100%)" : "translateX(-50%)",
+          left: `${((hour / 24) * 100).toFixed(3)}%`,
+          transform: hour === 0 ? "translateX(0)" : hour === 24 ? "translateX(-100%)" : "translateX(-50%)",
         },
       })),
       activeClip: "",
@@ -580,7 +580,7 @@ export function openCameraLive(event: any, device: Device) {
         data = { ...data, audio: false };
         updateOverlayData({ ...data, mode: "rec", recLoading: true, recEmpty: false });
         const cams = await fetchRecordingCameras();
-        const days = cams.find((c) => c.id === device.id)?.days || [];
+        const days = cams.find((recordingCamera) => recordingCamera.id === device.id)?.days || [];
         if (!days.length) {
           updateOverlayData({ ...data, mode: "rec", recLoading: false, recEmpty: true });
           return;
@@ -606,11 +606,11 @@ export function openCameraLive(event: any, device: Device) {
         if (!el || !data.selectedDay) return;
         const box = el.getBoundingClientRect();
         const frac = Math.min(1, Math.max(0, (ev!.clientX - box.left) / box.width));
-        const t = dayRange(data.selectedDay).start + frac * 86400;
+        const time = dayRange(data.selectedDay).start + frac * 86400;
         const segs: DecoratedSegment[] = data.segments || [];
-        const inside = segs.find((s) => t >= s.start && t <= (s.end ?? t));
-        if (inside) return playSegment(data, inside, t - inside.start, true);
-        const after = segs.find((s) => s.start > t);
+        const inside = segs.find((segment) => time >= segment.start && time <= (segment.end ?? time));
+        if (inside) return playSegment(data, inside, time - inside.start, true);
+        const after = segs.find((segment) => segment.start > time);
         if (after) playSegment(data, after, 0, true);
       },
 
@@ -625,9 +625,9 @@ export function openCameraLive(event: any, device: Device) {
         const track = tlTrack();
         if (!ev || !scroll || !track) return;
         ev.preventDefault();
-        const i = TL_ZOOMS.indexOf(zoom);
-        const ni = ev.deltaY < 0 ? Math.min(i + 1, TL_ZOOMS.length - 1) : Math.max(i - 1, 0);
-        if (ni === i) return;
+        const index = TL_ZOOMS.indexOf(zoom);
+        const ni = ev.deltaY < 0 ? Math.min(index + 1, TL_ZOOMS.length - 1) : Math.max(index - 1, 0);
+        if (ni === index) return;
         const box = track.getBoundingClientRect();
         const frac = Math.min(1, Math.max(0, (ev.clientX - box.left) / box.width));
         applyZoom(TL_ZOOMS[ni], frac, ev.clientX - scroll.getBoundingClientRect().left);
@@ -652,18 +652,18 @@ export function openCameraLive(event: any, device: Device) {
         if (!ev || !track || !scroll || !bubble || !data.selectedDay) return;
         const box = track.getBoundingClientRect();
         const frac = Math.min(1, Math.max(0, (ev.clientX - box.left) / box.width));
-        const t = dayRange(data.selectedDay).start + frac * 86_400;
+        const time = dayRange(data.selectedDay).start + frac * 86_400;
         const timeEl = bubble.querySelector(".cam-tl-bubble-time") as HTMLElement | null;
-        if (timeEl) timeEl.textContent = timeFmt.format(new Date(t * 1000));
+        if (timeEl) timeEl.textContent = timeFmt.format(new Date(time * 1000));
         // Preview frame for the segment under the pointer. Throttled — the server
         // snaps offsets to a 15s grid anyway, so finer updates buy nothing; a gap
         // under the pointer collapses the card back to the time-only pill.
         const img = bubble.querySelector(".cam-tl-bubble-img") as HTMLImageElement | null;
         if (img) {
           const segs: DecoratedSegment[] = data.segments || [];
-          const seg = segs.find((s) => t >= s.start && t <= (s.end ?? t));
+          const seg = segs.find((segment) => time >= segment.start && time <= (segment.end ?? time));
           if (seg) {
-            const want = thumbUrl(seg, t - seg.start);
+            const want = thumbUrl(seg, time - seg.start);
             if (img.dataset.want !== want && performance.now() - lastThumbAt > 150) {
               lastThumbAt = performance.now();
               img.dataset.want = want;
@@ -679,9 +679,9 @@ export function openCameraLive(event: any, device: Device) {
         // track position minus the pan, clamped into the visible window.
         const pad = 26;
         const viewW = scroll.clientWidth || 0;
-        const x = Math.min(viewW - pad,
+        const left = Math.min(viewW - pad,
           Math.max(pad, frac * box.width - scroll.scrollLeft));
-        bubble.style.left = `${scroll.offsetLeft + x}px`;
+        bubble.style.left = `${scroll.offsetLeft + left}px`;
         bubble.style.top = `${scroll.offsetTop}px`;
         bubble.style.display = "flex";
       },
@@ -691,7 +691,7 @@ export function openCameraLive(event: any, device: Device) {
       // deliberate destination — attach immediately, no settle wait.
       jumpMoment: (data: any, ts: number) => {
         const segs: DecoratedSegment[] = data.segments || [];
-        const seg = segs.find((s) => ts >= s.start && ts <= (s.end ?? ts));
+        const seg = segs.find((segment) => ts >= segment.start && ts <= (segment.end ?? ts));
         if (seg) playSegment(data, seg, Math.max(0, ts - seg.start));
       },
 
@@ -699,28 +699,28 @@ export function openCameraLive(event: any, device: Device) {
       // evening shouldn't take a tap every 5 minutes.
       clipEnded: (data: any) => {
         const segs: DecoratedSegment[] = data.segments || [];
-        const i = segs.findIndex((s) => s.clip === data.activeClip);
-        if (i > -1 && i + 1 < segs.length) playSegment(data, segs[i + 1]);
+        const index = segs.findIndex((segment) => segment.clip === data.activeClip);
+        if (index > -1 && index + 1 < segs.length) playSegment(data, segs[index + 1]);
       },
 
       // <video> plumbing — both imperative on purpose (see NB above).
       applySeek: () => {
-        const v = (window as any).event?.target as HTMLVideoElement | undefined;
-        if (v && pendingSeekS > 0) {
+        const element = (window as any).event?.target as HTMLVideoElement | undefined;
+        if (element && pendingSeekS > 0) {
           // The #t= fragment normally lands the start position already — only
           // correct when it visibly didn't take (e.g. an edge browser).
-          if (Math.abs(v.currentTime - pendingSeekS) > 2) {
-            v.currentTime = pendingSeekS;
+          if (Math.abs(element.currentTime - pendingSeekS) > 2) {
+            element.currentTime = pendingSeekS;
           }
           pendingSeekS = 0;
         }
       },
       onTime: (data: any) => {
-        const v = (window as any).event?.target as HTMLVideoElement | undefined;
-        const seg = (data.segments || []).find((s: DecoratedSegment) => s.clip === data.activeClip);
+        const element = (window as any).event?.target as HTMLVideoElement | undefined;
+        const seg = (data.segments || []).find((segment: DecoratedSegment) => segment.clip === data.activeClip);
         const el = document.querySelector(".cam-tl-playhead") as HTMLElement | null;
-        if (!v || !seg || !el || !data.selectedDay) return;
-        const frac = (seg.start + v.currentTime - dayRange(data.selectedDay).start) / 86400;
+        if (!element || !seg || !el || !data.selectedDay) return;
+        const frac = (seg.start + element.currentTime - dayRange(data.selectedDay).start) / 86400;
         el.style.left = `${Math.min(100, Math.max(0, frac * 100)).toFixed(3)}%`;
         el.style.opacity = "1";
         playheadFrac = Math.min(1, Math.max(0, frac));
@@ -804,8 +804,8 @@ export type TimelineMark = { key: string; name: string; style: { left: string } 
  * sightings within 15 min collapse into the first); tap jumps to that instant. */
 export type RecordingMoment = { key: string; name: string; time: string; ts: number };
 
-const dayPct = (t: number, dayStart: number): string =>
-  `${Math.min(100, Math.max(0, ((t - dayStart) / 86_400) * 100)).toFixed(3)}%`;
+const dayPct = (time: number, dayStart: number): string =>
+  `${Math.min(100, Math.max(0, ((time - dayStart) / 86_400) * 100)).toFixed(3)}%`;
 
 /** Decorate raw segments with the display fields the template renders (start time,
  * a deduped "who was present" line, the signed clip URL the <video> plays, and
@@ -821,16 +821,16 @@ function decorateSegments(
   const sightings: { name: string; ts: number }[] = [];
   const segments = segs.map((seg) => {
     const names = Array.from(
-      new Set((seg.events || []).map((e) => e.identity?.name).filter((n): n is string => !!n)),
+      new Set((seg.events || []).map((sighted) => sighted.identity?.name).filter((name): name is string => !!name)),
     );
-    for (const e of seg.events || []) {
-      const name = e.identity?.name;
+    for (const sighted of seg.events || []) {
+      const name = sighted.identity?.name;
       if (!name) continue;
-      sightings.push({ name, ts: e.ts });
-      const key = `${name}@${Math.floor(e.ts / 300)}`;
+      sightings.push({ name, ts: sighted.ts });
+      const key = `${name}@${Math.floor(sighted.ts / 300)}`;
       if (seenMarks.has(key)) continue;
       seenMarks.add(key);
-      marks.push({ key, name: `${name} · ${timeFmt.format(new Date(e.ts * 1000))}`, style: { left: dayPct(e.ts, dayStart) } });
+      marks.push({ key, name: `${name} · ${timeFmt.format(new Date(sighted.ts * 1000))}`, style: { left: dayPct(sighted.ts, dayStart) } });
     }
     const endT = seg.end ?? Date.now() / 1000;
     // Width floor keeps a lone 5-min clip visible (0.35% of a day ≈ invisible).
@@ -847,19 +847,19 @@ function decorateSegments(
   });
   // Moment chips: a person's sightings sorted by time; a >15 min gap starts a
   // new appearance (someone home all evening stays ONE chip, not a chip spam).
-  sightings.sort((a, b) => a.ts - b.ts);
+  sightings.sort((first, second) => first.ts - second.ts);
   const lastSeen: Record<string, number> = {};
   const moments: RecordingMoment[] = [];
-  for (const s of sightings) {
-    if (s.ts - (lastSeen[s.name] ?? -Infinity) > 900) {
+  for (const sighting of sightings) {
+    if (sighting.ts - (lastSeen[sighting.name] ?? -Infinity) > 900) {
       moments.push({
-        key: `${s.name}@${s.ts}`,
-        name: s.name,
-        time: timeFmt.format(new Date(s.ts * 1000)),
-        ts: s.ts,
+        key: `${sighting.name}@${sighting.ts}`,
+        name: sighting.name,
+        time: timeFmt.format(new Date(sighting.ts * 1000)),
+        ts: sighting.ts,
       });
     }
-    lastSeen[s.name] = s.ts;
+    lastSeen[sighting.name] = sighting.ts;
   }
   return { segments, marks, moments };
 }

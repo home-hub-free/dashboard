@@ -65,20 +65,20 @@ function snap(minutes: number): number {
  * (sans seconds) when it has a value at all. Null for anything else, including
  * "" (a cleared field), so callers can tell "no value" from "bad value" apart
  * from a real 00:00. */
-function parseHHMM(s: string | null | undefined): number | null {
-  const m = /^(\d{2}):(\d{2})$/.exec(s || "");
-  if (!m) return null;
-  const h = Number(m[1]);
-  const min = Number(m[2]);
-  if (h > 23 || min > 59) return null;
-  return h * 60 + min;
+function parseHHMM(text: string | null | undefined): number | null {
+  const match = /^(\d{2}):(\d{2})$/.exec(text || "");
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const min = Number(match[2]);
+  if (hour > 23 || min > 59) return null;
+  return hour * 60 + min;
 }
 
 function formatHHMM(minutes: number): string {
-  const m = normalize(minutes);
-  const h = Math.floor(m / 60);
-  const mm = m % 60;
-  return `${String(h).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+  const minute = normalize(minutes);
+  const hour = Math.floor(minute / 60);
+  const mm = minute % 60;
+  return `${String(hour).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
 }
 
 /** Forward (never-negative, wrap-aware) distance from `from` to `to` around the
@@ -156,18 +156,18 @@ export class TimeRangeTrack {
     this.primaryKind = this.mode === "range" ? "from" : "at";
 
     if (this.mode === "range") {
-      const v = options.value as TimeRangeTrackRangeValue;
+      const range = options.value as TimeRangeTrackRangeValue;
       // clampPair (1.3): a caller could in principle hand in an already-degenerate
       // {from,to} (e.g. a stored effect with from===to) —
       // the widget must never DISPLAY a from===to window, not just refuse to
       // produce a new one, so the initial value is enforced the same as every
       // other entry point.
-      const initial = this.clampPair(parseHHMM(v.from) ?? 0, parseHHMM(v.to) ?? 0);
+      const initial = this.clampPair(parseHHMM(range.from) ?? 0, parseHHMM(range.to) ?? 0);
       this.aMinutes = initial.a;
       this.bMinutes = initial.b;
     } else {
-      const v = options.value as TimeRangeTrackPointValue;
-      this.aMinutes = parseHHMM(v.at) ?? 0;
+      const point = options.value as TimeRangeTrackPointValue;
+      this.aMinutes = parseHHMM(point.at) ?? 0;
       this.bMinutes = this.aMinutes;
     }
 
@@ -182,13 +182,13 @@ export class TimeRangeTrack {
    * feedback loop. */
   setValue(value: TimeRangeTrackValue): void {
     if (this.mode === "range") {
-      const v = value as TimeRangeTrackRangeValue;
-      const next = this.clampPair(parseHHMM(v.from) ?? this.aMinutes, parseHHMM(v.to) ?? this.bMinutes);
+      const range = value as TimeRangeTrackRangeValue;
+      const next = this.clampPair(parseHHMM(range.from) ?? this.aMinutes, parseHHMM(range.to) ?? this.bMinutes);
       this.aMinutes = next.a;
       this.bMinutes = next.b;
     } else {
-      const v = value as TimeRangeTrackPointValue;
-      this.aMinutes = parseHHMM(v.at) ?? this.aMinutes;
+      const point = value as TimeRangeTrackPointValue;
+      this.aMinutes = parseHHMM(point.at) ?? this.aMinutes;
       this.bMinutes = this.aMinutes;
     }
     this.paintPositions();
@@ -251,8 +251,8 @@ export class TimeRangeTrack {
    * anchor (it's the mode's primary handle — `primaryKind`) and `to` is pulled
    * forward to close the gap if the incoming pair itself violates it, e.g. a
    * stored effect with from===to. */
-  private clampPair(a: number, b: number): { a: number; b: number } {
-    return { a, b: this.clampB(a, b) };
+  private clampPair(first: number, second: number): { a: number; b: number } {
+    return { a: first, b: this.clampB(first, second) };
   }
 
   // ---- initial DOM + wiring -------------------------------------------------
@@ -288,36 +288,36 @@ export class TimeRangeTrack {
     // Shared by BOTH the pointermove and keydown listeners below — the min-gap
     // clamp (1.3) lands in both the drag and the keyboard-arrow mutation paths
     // from this one spot.
-    const set = (m: number) => {
-      if (kind === "to") this.bMinutes = this.clampB(this.aMinutes, m);
-      else this.aMinutes = this.clampA(m, this.bMinutes);
+    const set = (minute: number) => {
+      if (kind === "to") this.bMinutes = this.clampB(this.aMinutes, minute);
+      else this.aMinutes = this.clampA(minute, this.bMinutes);
     };
 
-    handle.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      handle.setPointerCapture(e.pointerId);
+    handle.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      handle.setPointerCapture(event.pointerId);
       handle.focus({ preventScroll: true }); // preventDefault above can suppress default focus-on-press
       this.dragging = kind;
       handle.classList.add("dragging");
     });
 
-    handle.addEventListener("pointermove", (e) => {
+    handle.addEventListener("pointermove", (event) => {
       if (this.dragging !== kind) return;
-      set(snap(this.fracFromClientX(e.clientX) * MINUTES_PER_DAY));
+      set(snap(this.fracFromClientX(event.clientX) * MINUTES_PER_DAY));
       this.paintPositions();
     });
 
-    const endDrag = (e: PointerEvent) => {
+    const endDrag = (event: PointerEvent) => {
       if (this.dragging !== kind) return;
-      this.finishDrag([handle], handle, e);
+      this.finishDrag([handle], handle, event);
     };
     handle.addEventListener("pointerup", endDrag);
     handle.addEventListener("pointercancel", endDrag);
 
-    handle.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      e.preventDefault();
-      set(normalize(get() + (e.key === "ArrowLeft" ? -SNAP_MINUTES : SNAP_MINUTES)));
+    handle.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      set(normalize(get() + (event.key === "ArrowLeft" ? -SNAP_MINUTES : SNAP_MINUTES)));
       this.paintPositions();
       this.syncInputs();
       this.commit();
@@ -331,17 +331,17 @@ export class TimeRangeTrack {
     const fills = Array.from(this.mount.querySelectorAll<HTMLElement>(".tt-fill"));
 
     fills.forEach((fill) => {
-      fill.addEventListener("pointerdown", (e) => {
-        e.preventDefault();
-        fill.setPointerCapture(e.pointerId);
+      fill.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        fill.setPointerCapture(event.pointerId);
         this.dragging = "window";
-        this.windowDragStart = { a: this.aMinutes, b: this.bMinutes, frac: this.fracFromClientX(e.clientX) };
-        fills.forEach((f) => f.classList.add("dragging"));
+        this.windowDragStart = { a: this.aMinutes, b: this.bMinutes, frac: this.fracFromClientX(event.clientX) };
+        fills.forEach((element) => element.classList.add("dragging"));
       });
 
-      fill.addEventListener("pointermove", (e) => {
+      fill.addEventListener("pointermove", (event) => {
         if (this.dragging !== "window") return;
-        const deltaMin = snap((this.fracFromClientX(e.clientX) - this.windowDragStart.frac) * MINUTES_PER_DAY);
+        const deltaMin = snap((this.fracFromClientX(event.clientX) - this.windowDragStart.frac) * MINUTES_PER_DAY);
         // No min-gap clamp needed here (1.3): shifting both endpoints by the
         // IDENTICAL delta mod 1440 leaves forwardDistance(a, b) exactly
         // unchanged (both sides of the subtraction shift by the same amount),
@@ -355,9 +355,9 @@ export class TimeRangeTrack {
         this.paintPositions();
       });
 
-      const endDrag = (e: PointerEvent) => {
+      const endDrag = (event: PointerEvent) => {
         if (this.dragging !== "window") return;
-        this.finishDrag(fills, fill, e);
+        this.finishDrag(fills, fill, event);
       };
       fill.addEventListener("pointerup", endDrag);
       fill.addEventListener("pointercancel", endDrag);
@@ -366,11 +366,11 @@ export class TimeRangeTrack {
 
   /** Shared drag-release path: clear the dragging state/class, release capture
    * (best-effort — pointercancel may have already released it), then commit. */
-  private finishDrag(dragClassEls: HTMLElement[], capturedEl: HTMLElement, e: PointerEvent): void {
+  private finishDrag(dragClassEls: HTMLElement[], capturedEl: HTMLElement, event: PointerEvent): void {
     this.dragging = null;
     dragClassEls.forEach((el) => el.classList.remove("dragging"));
     try {
-      capturedEl.releasePointerCapture(e.pointerId);
+      capturedEl.releasePointerCapture(event.pointerId);
     } catch {
       /* already released */
     }
@@ -408,21 +408,21 @@ export class TimeRangeTrack {
 
   private paintPositions(): void {
     if (this.mode === "range") {
-      const a = this.aMinutes;
-      const b = this.bMinutes;
+      const first = this.aMinutes;
+      const second = this.bMinutes;
       const segA = this.mount.querySelector('.tt-fill[data-seg="a"]') as HTMLElement;
       const segB = this.mount.querySelector('.tt-fill[data-seg="b"]') as HTMLElement;
-      if (a <= b) {
-        segA.style.left = `${(a / MINUTES_PER_DAY) * 100}%`;
-        segA.style.width = `${((b - a) / MINUTES_PER_DAY) * 100}%`;
+      if (first <= second) {
+        segA.style.left = `${(first / MINUTES_PER_DAY) * 100}%`;
+        segA.style.width = `${((second - first) / MINUTES_PER_DAY) * 100}%`;
         segB.style.display = "none";
       } else {
         // Wraps past midnight: render as [a, 24:00) + [00:00, b].
-        segA.style.left = `${(a / MINUTES_PER_DAY) * 100}%`;
-        segA.style.width = `${((MINUTES_PER_DAY - a) / MINUTES_PER_DAY) * 100}%`;
-        segB.style.display = b > 0 ? "" : "none";
+        segA.style.left = `${(first / MINUTES_PER_DAY) * 100}%`;
+        segA.style.width = `${((MINUTES_PER_DAY - first) / MINUTES_PER_DAY) * 100}%`;
+        segB.style.display = second > 0 ? "" : "none";
         segB.style.left = "0%";
-        segB.style.width = `${(b / MINUTES_PER_DAY) * 100}%`;
+        segB.style.width = `${(second / MINUTES_PER_DAY) * 100}%`;
       }
     }
 
@@ -476,13 +476,13 @@ export class TimeRangeTrack {
     };
 
     const cA = centerOf(this.aMinutes);
-    const a = place(bubbleA, cA, cA);
+    const first = place(bubbleA, cA, cA);
     if (!bubbleB) return;
     const cB = centerOf(this.bMinutes);
-    const b = place(bubbleB, cB, cB);
+    const second = place(bubbleB, cB, cB);
     // Collision is judged on where the two bubbles actually LAND (after the edge
     // clamp), with a small breathing gap between them.
-    if (Math.abs(a.center - b.center) >= a.half + b.half + BUBBLE_GAP_PX) return;
+    if (Math.abs(first.center - second.center) >= first.half + second.half + BUBBLE_GAP_PX) return;
     bubbleB.hidden = true;
     bubbleA.textContent = `${labelA} – ${labelB}`;
     this.mount.classList.add("tt-merged");

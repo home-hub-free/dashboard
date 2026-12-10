@@ -12,8 +12,8 @@ export async function fetchPatterns(): Promise<PatternsRead> {
   if (res.status === 403) return { patterns: [], score: null };
   if (!res.ok) throw new Error(`patterns failed (${res.status})`);
   const body = await res.json();
-  const s = body?.score;
-  return { patterns: Array.isArray(body?.patterns) ? body.patterns : [], score: s && typeof s.right === "number" ? s : null };
+  const score = body?.score;
+  return { patterns: Array.isArray(body?.patterns) ? body.patterns : [], score: score && typeof score.right === "number" ? score : null };
 }
 
 export async function dismissPattern(id: number): Promise<void> {
@@ -24,70 +24,70 @@ export async function dismissPattern(id: number): Promise<void> {
 export const KINDS: [string, string][] = [["device", "Dispositivo"], ["room", "Cuarto"], ["person", "Persona"]];
 
 const DAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
-const plural = (d: string) => (d.endsWith("s") ? d : `${d}s`);
-const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-const zoneName = (z: string | null) => (z ? z.replace(/[-_]/g, " ") : "");
+const plural = (word: string) => (word.endsWith("s") ? word : `${word}s`);
+const cap = (text: string) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text);
+const zoneName = (zone: string | null) => (zone ? zone.replace(/[-_]/g, " ") : "");
 
 /** The calendar's rhythm (`server/src/timers/recurrence.ts`) in words. Days: 0 = domingo. */
-export function rhythmWords(r: string | null): string {
-  if (!r) return "";
-  if (r === "daily") return "diario";
-  if (r === "weekdays") return "entre semana";
-  const every = /^daily\/(\d+)$/.exec(r);
+export function rhythmWords(rhythm: string | null): string {
+  if (!rhythm) return "";
+  if (rhythm === "daily") return "diario";
+  if (rhythm === "weekdays") return "entre semana";
+  const every = /^daily\/(\d+)$/.exec(rhythm);
   if (every) return `cada ${every[1]} días`;
-  const wk = /^weekly:([\d,]+)$/.exec(r);
+  const wk = /^weekly:([\d,]+)$/.exec(rhythm);
   if (wk) {
-    const days = [...new Set(wk[1].split(",").map(Number))].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+    const days = [...new Set(wk[1].split(",").map(Number))].sort((first, second) => ((first + 6) % 7) - ((second + 6) % 7));
     if (days.length === 2 && days.includes(0) && days.includes(6)) return "fines de semana";
     if (days.length === 1) return `los ${plural(DAYS[days[0]])}`;
-    const names = days.map((d) => DAYS[d]);
+    const names = days.map((day) => DAYS[day]);
     return `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}`;
   }
-  return r;
+  return rhythm;
 }
 
 /** The title is written from the structured fields, never by a model. */
-export function titleOf(p: HubPattern): string {
-  if (p.source === "talk") return p.text || "";
-  if (p.kind === "device") return `${p.name || "Dispositivo"}: se ${p.value ? "prende" : "apaga"} a mano`;
-  if (p.kind === "room") return `${cap(zoneName(p.zone))} ocupada`;
-  return `${p.person_name || p.person || "Alguien"} · ${zoneName(p.zone)}`;
+export function titleOf(pattern: HubPattern): string {
+  if (pattern.source === "talk") return pattern.text || "";
+  if (pattern.kind === "device") return `${pattern.name || "Dispositivo"}: se ${pattern.value ? "prende" : "apaga"} a mano`;
+  if (pattern.kind === "room") return `${cap(zoneName(pattern.zone))} ocupada`;
+  return `${pattern.person_name || pattern.person || "Alguien"} · ${zoneName(pattern.zone)}`;
 }
 
-function whenOf(p: HubPattern): string {
-  const rhythm = rhythmWords(p.rhythm);
-  const window = p.from && p.to ? `${p.from} a ${p.to}` : "";
+function whenOf(pattern: HubPattern): string {
+  const rhythm = rhythmWords(pattern.rhythm);
+  const window = pattern.from && pattern.to ? `${pattern.from} a ${pattern.to}` : "";
   const base = [rhythm, window].filter(Boolean).join(", ");
-  return p.guess ? [base, "de la plática"].filter(Boolean).join(" · ") : base;
+  return pattern.guess ? [base, "de la plática"].filter(Boolean).join(" · ") : base;
 }
 
-function rowOf(p: HubPattern): RowView {
-  const dots = p.guess ? [] : (p.marks || []).map((m, i) => ({ key: i, cls: m.hit ? "hit" : "miss" }));
+function rowOf(pattern: HubPattern): RowView {
+  const dots = pattern.guess ? [] : (pattern.marks || []).map((mark, index) => ({ key: index, cls: mark.hit ? "hit" : "miss" }));
   return {
-    id: p.id,
-    title: titleOf(p),
-    when: whenOf(p),
-    kindLabel: KINDS.find(([k]) => k === p.kind)?.[1] || p.kind,
+    id: pattern.id,
+    title: titleOf(pattern),
+    when: whenOf(pattern),
+    kindLabel: KINDS.find(([key]) => key === pattern.kind)?.[1] || pattern.kind,
     dots,
     hasDots: dots.length > 0,
-    count: p.guess ? "" : `${p.hits} de ${p.chances}`,
-    guess: p.guess,
-    guessNote: p.guess ? "suposición: falta un sí" : "",
-    warns: p.flag === "undoes_rule",
-    handledNote: p.handled ? (p.handled.by === "rule" ? "hay una regla" : "está en el calendario") : "",
-    canDismiss: p.state === "live" && !p.handled,
+    count: pattern.guess ? "" : `${pattern.hits} de ${pattern.chances}`,
+    guess: pattern.guess,
+    guessNote: pattern.guess ? "suposición: falta un sí" : "",
+    warns: pattern.flag === "undoes_rule",
+    handledNote: pattern.handled ? (pattern.handled.by === "rule" ? "hay una regla" : "está en el calendario") : "",
+    canDismiss: pattern.state === "live" && !pattern.handled,
   };
 }
 
 /** The three groups, in the order the page reads them; `kinds` empty = every kind; an empty group is left out. */
 export function buildGroups(patterns: HubPattern[], kinds: Set<string>): GroupView[] {
-  const shown = patterns.filter((p) => !kinds.size || kinds.has(p.kind));
+  const shown = patterns.filter((pattern) => !kinds.size || kinds.has(pattern.kind));
   const groups: GroupView[] = [
-    { key: "open", title: "Nada lo atiende", quiet: false, open: true, rows: shown.filter((p) => p.state === "live" && !p.handled).map(rowOf) },
-    { key: "handled", title: "Ya atendido", quiet: true, open: true, rows: shown.filter((p) => p.state === "live" && p.handled).map(rowOf) },
-    { key: "dismissed", title: "Descartados", quiet: true, open: false, rows: shown.filter((p) => p.state === "dismissed").map(rowOf) },
+    { key: "open", title: "Nada lo atiende", quiet: false, open: true, rows: shown.filter((pattern) => pattern.state === "live" && !pattern.handled).map(rowOf) },
+    { key: "handled", title: "Ya atendido", quiet: true, open: true, rows: shown.filter((pattern) => pattern.state === "live" && pattern.handled).map(rowOf) },
+    { key: "dismissed", title: "Descartados", quiet: true, open: false, rows: shown.filter((pattern) => pattern.state === "dismissed").map(rowOf) },
   ];
-  return groups.filter((g) => g.rows.length);
+  return groups.filter((group) => group.rows.length);
 }
 
-export const scoreLine = (s: HubScore | null) => (s ? `Anoche acertó ${s.right} de ${s.of} predicciones` : "");
+export const scoreLine = (score: HubScore | null) => (score ? `Anoche acertó ${score.right} de ${score.of} predicciones` : "");

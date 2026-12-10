@@ -38,8 +38,8 @@ export async function blobToWav16k(blob: Blob): Promise<Blob> {
 function encodeWav(samples: Float32Array, sampleRate: number): Blob {
   const buffer = new ArrayBuffer(44 + samples.length * 2);
   const view = new DataView(buffer);
-  const writeStr = (off: number, s: string) => {
-    for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+  const writeStr = (off: number, text: string) => {
+    for (let index = 0; index < text.length; index++) view.setUint8(off + index, text.charCodeAt(index));
   };
 
   writeStr(0, "RIFF");
@@ -57,9 +57,9 @@ function encodeWav(samples: Float32Array, sampleRate: number): Blob {
   view.setUint32(40, samples.length * 2, true);
 
   let off = 44;
-  for (let i = 0; i < samples.length; i++, off += 2) {
-    const s = Math.max(-1, Math.min(1, samples[i]));
-    view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  for (let index = 0; index < samples.length; index++, off += 2) {
+    const sample = Math.max(-1, Math.min(1, samples[index]));
+    view.setInt16(off, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
   }
 
   return new Blob([view], { type: "audio/wav" });

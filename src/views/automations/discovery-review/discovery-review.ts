@@ -57,7 +57,7 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
   }
 
   unmount() {
-    this.unsubs.forEach((u) => u());
+    this.unsubs.forEach((unsubscribe) => unsubscribe());
     this.unsubs = [];
     super.unmount();
   }
@@ -65,9 +65,9 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
   /** Rows rebuilt from the raw candidates (fresh plain objects every time — the
    * :key'd foreach skips unchanged DOM), preserving any in-flight busy state. */
   private buildRows(): CandidateRow[] {
-    return this.candidates.map((c) => ({
-      ...this.toRow(c),
-      busy: this.busyIds.has(c.id),
+    return this.candidates.map((candidate) => ({
+      ...this.toRow(candidate),
+      busy: this.busyIds.has(candidate.id),
     }));
   }
 
@@ -92,7 +92,7 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
         this.bind.rows = this.buildRows();
         this.bind.loading = false;
       })
-      .catch((e) => {
+      .catch((error) => {
         // A down memory-service must not break the automations view — show a soft note instead.
         if (!this.mounted) return;
         this.candidates = [];
@@ -100,7 +100,7 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
         this.bind.error = "No se pueden buscar hábitos en este momento.";
         this.bind.rows = [];
         this.bind.loading = false;
-        console.warn("discovery-review: failed to load candidates", e);
+        console.warn("discovery-review: failed to load candidates", error);
       });
   }
 
@@ -130,9 +130,9 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
 
   /** Display name of a device/sensor from the live store, or "" when unknown. */
   private nodeName(nodeId: string): string {
-    const dev = store.get("devices").find((d) => d.id === nodeId);
+    const dev = store.get("devices").find((device) => device.id === nodeId);
     if (dev?.name) return dev.name;
-    const sen = store.get("sensors").find((s) => s.id === nodeId);
+    const sen = store.get("sensors").find((sensor) => sensor.id === nodeId);
     return sen?.name || "";
   }
 
@@ -142,9 +142,9 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
   private deviceIdentity(nodeId?: string): string {
     if (!nodeId) return "";
     const short = `#${nodeId}`;
-    const dev = store.get("devices").find((d) => d.id === nodeId);
+    const dev = store.get("devices").find((device) => device.id === nodeId);
     if (dev) return this.identityLabel(dev.name, dev.deviceCategory, short);
-    const sen = store.get("sensors").find((s) => s.id === nodeId);
+    const sen = store.get("sensors").find((sensor) => sensor.id === nodeId);
     if (sen) return this.identityLabel(sen.name, sen.deviceCategory, short);
     return short;
   }
@@ -155,9 +155,9 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
   }
 
   /** Minimal human line if memory-service didn't ship one (it normally does). */
-  private fallbackLine(c: Candidate): string {
-    const target = c.arms[0]?.set;
-    const where = c.zone ? ` en ${placeText(c.zone)}` : "";
+  private fallbackLine(candidate: Candidate): string {
+    const target = candidate.arms[0]?.set;
+    const where = candidate.zone ? ` en ${placeText(candidate.zone)}` : "";
     return target
       ? `Noté un hábito con ${this.nodeName(target.nodeId) || `#${target.nodeId}`}${where}. ¿Quieres crear una rutina?`
       : "Noté algo que se repite en la casa.";
@@ -175,7 +175,7 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
   private accept(row: CandidateRow) {
     if (row.busy) return;
     const id = row.candidate.id;
-    const candidate = this.candidates.find((c) => c.id === id);
+    const candidate = this.candidates.find((candidate) => candidate.id === id);
     if (!candidate) return;
     this.setBusy(id, true);
     // Record the acceptance on memory-service FIRST, then create the durable hub effect.
@@ -190,10 +190,10 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
         showToaster({ from: "bottom", message: "Rutina creada", timer: 2000 });
         this.refresh();
       })
-      .catch((e) => {
+      .catch((error) => {
         this.setBusy(id, false);
         showToaster({ from: "bottom", message: "No se pudo crear la rutina", timer: 2500 });
-        console.warn("discovery-review: accept failed", e);
+        console.warn("discovery-review: accept failed", error);
       });
   }
 
@@ -206,10 +206,10 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
         showToaster({ from: "bottom", message: "Descartado", timer: 1500 });
         this.refresh();
       })
-      .catch((e) => {
+      .catch((error) => {
         this.setBusy(id, false);
         showToaster({ from: "bottom", message: "No se pudo descartar", timer: 2500 });
-        console.warn("discovery-review: decline failed", e);
+        console.warn("discovery-review: decline failed", error);
       });
   }
 
@@ -221,17 +221,17 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
    * (create-automation.ts's buildCreateEffect) — so the rule fires on that edge only (e.g.
    * presence=true), not on its inverse.
    */
-  private toEffect(c: Candidate): Effect {
-    const channel = this.realChannel(c.trigger.nodeId, c.trigger.channel);
-    const trigger: Trigger = { source: "sensor", nodeId: c.trigger.nodeId, channel };
+  private toEffect(candidate: Candidate): Effect {
+    const channel = this.realChannel(candidate.trigger.nodeId, candidate.trigger.channel);
+    const trigger: Trigger = { source: "sensor", nodeId: candidate.trigger.nodeId, channel };
     const sensorGuard: ArmCondition = {
       kind: "sensor",
-      nodeId: c.trigger.nodeId,
+      nodeId: candidate.trigger.nodeId,
       channel,
       op: "eq",
-      value: c.trigger.value,
+      value: candidate.trigger.value,
     };
-    const arms: Arm[] = c.arms.map((a) => ({ when: [sensorGuard, ...(a.when || [])], set: a.set }));
+    const arms: Arm[] = candidate.arms.map((candidateArm) => ({ when: [sensorGuard, ...(candidateArm.when || [])], set: candidateArm.set }));
     return { trigger, arms, enabled: true };
   }
 
@@ -246,7 +246,7 @@ class DiscoveryReviewClass extends Component<DiscoveryReviewState> {
    */
   private realChannel(nodeId: string, channel: string): string {
     if (channel !== "sensor") return channel;
-    const sen = store.get("sensors").find((s) => s.id === nodeId);
+    const sen = store.get("sensors").find((sensor) => sensor.id === nodeId);
     // Boolean motion/presence sensors project to the `presence` channel (server channels.ts);
     // temp/humidity carries a numeric guard and is already keyed on its real channel by the miner.
     if (sen && (sen.deviceCategory === "motion" || sen.deviceCategory === "presence")) return "presence";

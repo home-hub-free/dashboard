@@ -141,8 +141,8 @@ function mountWhenTrack(state: CreateAutomationState): void {
   tracks.when = new TimeRangeTrack(el, {
     mode: "point",
     value: { at: state.time || "08:00" },
-    onChange: (v) => {
-      state.time = (v as TimeRangeTrackPointValue).at;
+    onChange: (trackValue) => {
+      state.time = (trackValue as TimeRangeTrackPointValue).at;
     },
   });
 }
@@ -155,18 +155,18 @@ function mountGuardTrack(state: CreateAutomationState): void {
     tracks.guard = new TimeRangeTrack(el, {
       mode: "range",
       value: { from: state.timeFrom || "08:00", to: state.timeTo || "09:00" },
-      onChange: (v) => {
-        const r = v as TimeRangeTrackRangeValue;
-        state.timeFrom = r.from;
-        state.timeTo = r.to;
+      onChange: (trackValue) => {
+        const range = trackValue as TimeRangeTrackRangeValue;
+        state.timeFrom = range.from;
+        state.timeTo = range.to;
       },
     });
   } else {
     tracks.guard = new TimeRangeTrack(el, {
       mode: "point",
       value: { at: state.timeFrom || "08:00" },
-      onChange: (v) => {
-        state.timeFrom = (v as TimeRangeTrackPointValue).at;
+      onChange: (trackValue) => {
+        state.timeFrom = (trackValue as TimeRangeTrackPointValue).at;
       },
     });
   }
@@ -229,17 +229,17 @@ function syncNativeControls(state: CreateAutomationState): void {
  * «Sonidos para dormir: Encender / Apagar», never a bare «Encender / Apagar». */
 export function automatableChannels(device: Device): CAChannelOption[] {
   if (device.deviceCategory === "camera") return [];
-  let channels: Channel[] = deviceChannels(device).filter((c) => c.writable && c.role !== "sensor" && c.kind !== "enum");
+  let channels: Channel[] = deviceChannels(device).filter((channel) => channel.writable && channel.role !== "sensor" && channel.kind !== "enum");
   if (device.deviceCategory === "voice-satellite") {
-    channels = device.value?.noise !== undefined ? channels.filter((c) => c.key === "noise") : [];
+    channels = device.value?.noise !== undefined ? channels.filter((channel) => channel.key === "noise") : [];
   }
-  return channels.map((c) => ({
-    key: c.key,
-    label: channelName(c.key) || c.label,
-    kind: c.kind as "boolean" | "number",
-    unit: c.unit === "C" ? "°C" : c.unit ?? "",
-    min: c.min,
-    max: c.max,
+  return channels.map((channel) => ({
+    key: channel.key,
+    label: channelName(channel.key) || channel.label,
+    kind: channel.kind as "boolean" | "number",
+    unit: channel.unit === "C" ? "°C" : channel.unit ?? "",
+    min: channel.min,
+    max: channel.max,
   }));
 }
 
@@ -250,9 +250,9 @@ export const SHOW_TARGET_FILTER_AT = 12;
 const roomLabel = (zone: string | undefined): string => ((zone || "").trim() ? `cuarto ${(zone || "").trim()}` : "sin cuarto");
 
 export function buildTargetOptions(devices: Device[]): CATargetOption[] {
-  const eligible = devices.filter((d) => automatableChannels(d).length > 0);
+  const eligible = devices.filter((device) => automatableChannels(device).length > 0);
   const nameCounts = new Map<string, number>();
-  eligible.forEach((d) => nameCounts.set(d.name, (nameCounts.get(d.name) || 0) + 1));
+  eligible.forEach((device) => nameCounts.set(device.name, (nameCounts.get(device.name) || 0) + 1));
   return eligible.map((device) => {
     const ambiguous = (nameCounts.get(device.name) || 0) > 1;
     const room = roomLabel(device.zone);
@@ -328,7 +328,7 @@ export function setTriggerMode(mode: CATriggerMode, state: CreateAutomationState
 }
 
 export function setSensor(id: string, state: CreateAutomationState): void {
-  const opt = state.sensorOptions.find((o) => o.sensor.id === id);
+  const opt = state.sensorOptions.find((option) => option.sensor.id === id);
   state.sensor = opt ? opt.sensor : null;
   // A different sensor may have a different type — the predicate fields are meaningless
   // until re-chosen against the new sensor.
@@ -338,14 +338,14 @@ export function setSensor(id: string, state: CreateAutomationState): void {
   syncNativeControls(state); // the threshold input may still be mounted (same sensor type)
 }
 
-export function setSensorBool(v: boolean, state: CreateAutomationState): void {
-  state.sensorBool = v;
+export function setSensorBool(value: boolean, state: CreateAutomationState): void {
+  state.sensorBool = value;
 }
-export function setValueToCheck(v: "temp" | "humidity", state: CreateAutomationState): void {
-  state.valueToCheck = v;
+export function setValueToCheck(value: "temp" | "humidity", state: CreateAutomationState): void {
+  state.valueToCheck = value;
 }
-export function setComparison(v: "higher-than" | "lower-than", state: CreateAutomationState): void {
-  state.comparison = v;
+export function setComparison(value: "higher-than" | "lower-than", state: CreateAutomationState): void {
+  state.comparison = value;
 }
 
 // ---------------------------------------------------------------------------
@@ -354,14 +354,14 @@ export function setComparison(v: "higher-than" | "lower-than", state: CreateAuto
 
 /** Type-to-narrow the device <select> (a 90-device fleet is unusable as a flat list). */
 export function filterTargets(text: string, state: CreateAutomationState): void {
-  const f = (text || "").trim().toLowerCase();
+  const needle = (text || "").trim().toLowerCase();
   state.targetFilter = text || "";
-  state.targets = f ? state.allTargets.filter((o) => o.label.toLowerCase().includes(f)) : state.allTargets;
+  state.targets = needle ? state.allTargets.filter((option) => option.label.toLowerCase().includes(needle)) : state.allTargets;
   syncNativeControls(state);
 }
 
 export function setDevice(id: string, state: CreateAutomationState): void {
-  const opt = state.allTargets.find((o) => o.device.id === id);
+  const opt = state.allTargets.find((option) => option.device.id === id);
   state.device = opt ? opt.device : null;
   state.channelOptions = opt ? automatableChannels(opt.device) : [];
   // One automatable channel → it IS the action (a light's power, a dimmable's
@@ -371,8 +371,8 @@ export function setDevice(id: string, state: CreateAutomationState): void {
   syncNativeControls(state); // the "set to" input may still be mounted (same device shape)
 }
 
-export function setBool(v: boolean, state: CreateAutomationState): void {
-  state.setTo = v;
+export function setBool(value: boolean, state: CreateAutomationState): void {
+  state.setTo = value;
 }
 
 /** Pick which of the device's channels this action sets. */
@@ -383,7 +383,7 @@ export function setChannel(key: string, state: CreateAutomationState): void {
 }
 
 function applyChannel(state: CreateAutomationState, key: string | undefined): void {
-  const ch = key ? state.channelOptions.find((c) => c.key === key) : undefined;
+  const ch = key ? state.channelOptions.find((option) => option.key === key) : undefined;
   state.valueToSet = ch?.key;
   state.channelKind = ch?.kind ?? null;
   state.channelLabel = ch?.label ?? "";
@@ -397,9 +397,9 @@ function applyChannel(state: CreateAutomationState, key: string | undefined): vo
 // ONLY WHEN (guard) handlers
 // ---------------------------------------------------------------------------
 
-export function setGuardType(v: CAGuardType, state: CreateAutomationState): void {
-  state.guardType = v;
-  if (v !== "time") {
+export function setGuardType(guard: CAGuardType, state: CreateAutomationState): void {
+  state.guardType = guard;
+  if (guard !== "time") {
     // Require an explicit op pick again next time "Time of day" is chosen, rather than
     // silently resurrecting whatever op/track was live before — simpler to reason about
     // than trying to keep a torn-down track's state coherent across the round-trip.
@@ -414,8 +414,8 @@ export function setTimeOp(op: CATimeOp, state: CreateAutomationState): void {
   setTimeout(() => mountGuardTrack(state), 0);
 }
 
-export function setDow(v: CADow, state: CreateAutomationState): void {
-  state.dow = v;
+export function setDow(weekday: CADow, state: CreateAutomationState): void {
+  state.dow = weekday;
 }
 
 // ---------------------------------------------------------------------------
@@ -583,8 +583,8 @@ export function computePreview(state: CreateAutomationState): string {
  *  tell «la luz Cocina» from the sensor/room «Cocina»). */
 function sentenceData(state: Pick<CreateAutomationState, "allTargets" | "sensorOptions">): SentenceData {
   return {
-    devices: state.allTargets.map((o) => o.device),
-    sensors: state.sensorOptions.map((o) => o.sensor),
+    devices: state.allTargets.map((option) => option.device),
+    sensors: state.sensorOptions.map((option) => option.sensor),
   };
 }
 
@@ -614,26 +614,26 @@ function currentArmFields(state: CreateAutomationState): ArmFields {
 
 /** Structural equality for D8's "identical arm already staged" guard — same device/value/
  *  guard, regardless of how the value was typed in (coerced, like effect-canonical.ts). */
-function armsMatch(a: ArmFields, b: CAStagedArm): boolean {
-  if (a.device.id !== b.device.id) return false;
-  if ((a.valueToSet || "") !== (b.valueToSet || "")) return false;
-  if (coerce(a.setTo) !== coerce(b.setTo)) return false;
-  if (a.guardType !== b.guardType) return false;
-  if (a.guardType === "time") {
-    if (a.timeOp !== b.timeOp) return false;
-    if (a.timeOp === "between") return a.timeFrom === b.timeFrom && a.timeTo === b.timeTo;
-    return a.timeFrom === b.timeFrom;
+function armsMatch(first: ArmFields, second: CAStagedArm): boolean {
+  if (first.device.id !== second.device.id) return false;
+  if ((first.valueToSet || "") !== (second.valueToSet || "")) return false;
+  if (coerce(first.setTo) !== coerce(second.setTo)) return false;
+  if (first.guardType !== second.guardType) return false;
+  if (first.guardType === "time") {
+    if (first.timeOp !== second.timeOp) return false;
+    if (first.timeOp === "between") return first.timeFrom === second.timeFrom && first.timeTo === second.timeTo;
+    return first.timeFrom === second.timeFrom;
   }
-  if (a.guardType === "dow") return a.dow === b.dow;
+  if (first.guardType === "dow") return first.dow === second.dow;
   return true; // 'none' — device/value/guardType already matched
 }
 
 /** One staged action as a short line, in the same words the rule list uses (the shared
  *  generators in automations-list.service.ts): «Poner la luz Cocina al 40% (de 06:00 a
  *  10:00)». An unguarded action says «(siempre)». Carries <strong> — rendered via innerHTML. */
-function armLabel(a: ArmFields, data: SentenceData): string {
-  const action = actionText(data, armSetAction(a), true);
-  const guards = guardConditions(a).map((c) => guardText(data, c, true));
+function armLabel(arm: ArmFields, data: SentenceData): string {
+  const action = actionText(data, armSetAction(arm), true);
+  const guards = guardConditions(arm).map((condition) => guardText(data, condition, true));
   return `${action.charAt(0).toUpperCase()}${action.slice(1)} (${guards.join(", ") || "siempre"})`;
 }
 
@@ -658,7 +658,7 @@ function resetEditor(state: CreateAutomationState): void {
 export function stageArm(state: CreateAutomationState): void {
   if (!canStageArm(state)) return; // belt — the button is .busy-gated on the same check
   const fields = currentArmFields(state);
-  const collides = state.arms.some((a, i) => i !== state.editingIndex && armsMatch(fields, a));
+  const collides = state.arms.some((cAStagedArm, index) => index !== state.editingIndex && armsMatch(fields, cAStagedArm));
   if (collides) {
     showToaster({ from: "bottom", message: "Esa acción ya está en esta rutina", timer: 2200 });
     return;
@@ -700,7 +700,7 @@ export function editArm(index: number, state: CreateAutomationState): void {
 /** ✕ on a staged row — removes by index (D8); cancels the edit in progress if it targeted
  *  this row, and keeps `editingIndex` pointed at the same logical arm otherwise. */
 export function removeArm(index: number, state: CreateAutomationState): void {
-  state.arms = state.arms.filter((_, i) => i !== index);
+  state.arms = state.arms.filter((_, position) => position !== index);
   if (state.editingIndex === index) {
     resetEditor(state);
   } else if (state.editingIndex !== null && state.editingIndex > index) {
@@ -724,12 +724,12 @@ export function cancelArmEdit(state: CreateAutomationState): void {
  *  circular-import risk, since automations-list.ts imports the handlers/builder from HERE).
  *  Both copies are tiny and side-effect-free; if the coercion rule ever changes, grep for
  *  `function coerce(` to update both. */
-function coerce(v: any): boolean | number {
-  if (typeof v === "boolean" || typeof v === "number") return v;
-  if (v === "true") return true;
-  if (v === "false") return false;
-  const n = Number(v);
-  return isNaN(n) ? (v as any) : n;
+function coerce(value: any): boolean | number {
+  if (typeof value === "boolean" || typeof value === "number") return value;
+  if (value === "true") return true;
+  if (value === "false") return false;
+  const number = Number(value);
+  return isNaN(number) ? (value as any) : number;
 }
 
 function primaryChannel(category: string | undefined): string {
@@ -760,19 +760,19 @@ function comparisonToOp(comparison: string | undefined): EffectOp {
   return comparison === "higher-than" ? "gt" : comparison === "lower-than" ? "lt" : "eq";
 }
 
-function armSetAction(a: ArmFields): SetAction {
-  const channel = a.valueToSet || primaryChannel(a.device.deviceCategory);
-  return { nodeId: a.device.id, channel, value: coerce(a.setTo) };
+function armSetAction(arm: ArmFields): SetAction {
+  const channel = arm.valueToSet || primaryChannel(arm.device.deviceCategory);
+  return { nodeId: arm.device.id, channel, value: coerce(arm.setTo) };
 }
 
-function guardConditions(a: Pick<CAStagedArm, "guardType" | "timeOp" | "timeFrom" | "timeTo" | "dow">): ArmCondition[] {
-  if (a.guardType === "time" && a.timeOp) {
-    return a.timeOp === "between"
-      ? [{ kind: "time", op: "between", from: a.timeFrom || "", to: a.timeTo || "" }]
-      : [{ kind: "time", op: a.timeOp, from: a.timeFrom || "" }];
+function guardConditions(pick: Pick<CAStagedArm, "guardType" | "timeOp" | "timeFrom" | "timeTo" | "dow">): ArmCondition[] {
+  if (pick.guardType === "time" && pick.timeOp) {
+    return pick.timeOp === "between"
+      ? [{ kind: "time", op: "between", from: pick.timeFrom || "", to: pick.timeTo || "" }]
+      : [{ kind: "time", op: pick.timeOp, from: pick.timeFrom || "" }];
   }
-  if (a.guardType === "dow") {
-    return [{ kind: "dow", days: a.dow === "weekend" ? [0, 6] : [1, 2, 3, 4, 5] }];
+  if (pick.guardType === "dow") {
+    return [{ kind: "dow", days: pick.dow === "weekend" ? [0, 6] : [1, 2, 3, 4, 5] }];
   }
   return [];
 }
@@ -801,7 +801,7 @@ export function buildCreateEffect(state: CreateAutomationState): Effect {
       // A time-kind guard layered on a time TRIGGER is redundant with the trigger's own
       // `at` (the rule already fires at an exact instant) — keep only a dow guard, which
       // is still meaningful ("at 22:00, weekdays only").
-      const dowOnly = guardConds.filter((c) => c.kind === "dow");
+      const dowOnly = guardConds.filter((condition) => condition.kind === "dow");
       return { trigger, arms: [{ when: dowOnly, set }], enabled: true };
     }
     // Single-arm sensor rule: fold the trigger's own predicate into the one arm's guard
@@ -823,7 +823,7 @@ export function buildCreateEffect(state: CreateAutomationState): Effect {
     if (state.editingIndex !== null) finalArms[state.editingIndex] = current;
     else finalArms.push(current);
   }
-  const arms: Arm[] = finalArms.map((a) => ({ when: guardConditions(a), set: armSetAction(a) }));
+  const arms: Arm[] = finalArms.map((arm) => ({ when: guardConditions(arm), set: armSetAction(arm) }));
   return { trigger, arms, enabled: true };
 }
 
@@ -843,7 +843,7 @@ export function buildCreateEffect(state: CreateAutomationState): Effect {
 
 const HHMM = /^\d{2}:\d{2}$/;
 const sameDays = (days: number[], want: number[]): boolean =>
-  [...new Set(days.map(Number))].sort((a, b) => a - b).join(",") === want.join(",");
+  [...new Set(days.map(Number))].sort((first, second) => first - second).join(",") === want.join(",");
 
 type GuardFields = Pick<CAStagedArm, "guardType" | "timeOp" | "timeFrom" | "timeTo" | "dow">;
 
@@ -852,18 +852,18 @@ type GuardFields = Pick<CAStagedArm, "guardType" | "timeOp" | "timeFrom" | "time
 function guardFromConditions(when: ArmCondition[]): GuardFields | null {
   if (when.length === 0) return { guardType: "none" };
   if (when.length !== 1) return null;
-  const c = when[0];
-  if (c.kind === "time") {
-    if (!HHMM.test(c.from)) return null;
-    if (c.op === "between") {
-      if (!c.to || !HHMM.test(c.to)) return null;
-      return { guardType: "time", timeOp: "between", timeFrom: c.from, timeTo: c.to };
+  const condition = when[0];
+  if (condition.kind === "time") {
+    if (!HHMM.test(condition.from)) return null;
+    if (condition.op === "between") {
+      if (!condition.to || !HHMM.test(condition.to)) return null;
+      return { guardType: "time", timeOp: "between", timeFrom: condition.from, timeTo: condition.to };
     }
-    return { guardType: "time", timeOp: c.op, timeFrom: c.from };
+    return { guardType: "time", timeOp: condition.op, timeFrom: condition.from };
   }
-  if (c.kind === "dow") {
-    if (sameDays(c.days, [1, 2, 3, 4, 5])) return { guardType: "dow", dow: "weekday" };
-    if (sameDays(c.days, [0, 6])) return { guardType: "dow", dow: "weekend" };
+  if (condition.kind === "dow") {
+    if (sameDays(condition.days, [1, 2, 3, 4, 5])) return { guardType: "dow", dow: "weekday" };
+    if (sameDays(condition.days, [0, 6])) return { guardType: "dow", dow: "weekend" };
   }
   return null;
 }
@@ -871,9 +871,9 @@ function guardFromConditions(when: ArmCondition[]): GuardFields | null {
 /** One stored arm as builder arm fields — null when its device is gone, its channel is not
  *  one a rutina may set, or its conditions don't fit a guard. */
 function armFieldsFrom(arm: Arm, when: ArmCondition[], state: CreateAutomationState): ArmFields | null {
-  const device = state.allTargets.find((o) => o.device.id === arm.set.nodeId)?.device;
+  const device = state.allTargets.find((option) => option.device.id === arm.set.nodeId)?.device;
   if (!device) return null;
-  const channel = automatableChannels(device).find((c) => c.key === arm.set.channel);
+  const channel = automatableChannels(device).find((option) => option.key === arm.set.channel);
   const guard = guardFromConditions(when);
   if (!channel || !guard) return null;
   return {
@@ -898,13 +898,13 @@ export function stateFromEffect(effect: Effect, devices: Device[], sensors: Sens
   state.editId = effect.id;
   state.editEnabled = effect.enabled !== false;
 
-  const t = effect.trigger;
-  if (t.source === "time") {
-    if (!HHMM.test(t.at)) return null;
+  const trigger = effect.trigger;
+  if (trigger.source === "time") {
+    if (!HHMM.test(trigger.at)) return null;
     state.triggerMode = "time";
-    state.time = t.at;
+    state.time = trigger.at;
   } else {
-    const sensor = sensors.find((s) => s.id === t.nodeId);
+    const sensor = sensors.find((sensor) => sensor.id === trigger.nodeId);
     if (!sensor) return null;
     state.triggerMode = "sensor";
     state.sensor = sensor;
@@ -912,20 +912,20 @@ export function stateFromEffect(effect: Effect, devices: Device[], sensors: Sens
 
   const data = sentenceData(state);
   const staged = effect.arms.map((arm) => armFieldsFrom(arm, arm.when, state));
-  if (staged.every((a): a is ArmFields => !!a)) {
-    state.arms = (staged as ArmFields[]).map((a) => ({ ...a, label: armLabel(a, data) }));
-  } else if (effect.arms.length === 1 && t.source === "sensor" && state.sensor) {
+  if (staged.every((arm): arm is ArmFields => !!arm)) {
+    state.arms = (staged as ArmFields[]).map((arm) => ({ ...arm, label: armLabel(arm, data) }));
+  } else if (effect.arms.length === 1 && trigger.source === "sensor" && state.sensor) {
     const arm = effect.arms[0];
-    const isEdge = (c: ArmCondition): c is Extract<ArmCondition, { kind: "sensor" }> =>
-      c.kind === "sensor" && c.nodeId === t.nodeId && c.channel === t.channel;
+    const isEdge = (condition: ArmCondition): condition is Extract<ArmCondition, { kind: "sensor" }> =>
+      condition.kind === "sensor" && condition.nodeId === trigger.nodeId && condition.channel === trigger.channel;
     const edge = arm.when.find(isEdge);
-    const fields = edge ? armFieldsFrom(arm, arm.when.filter((c) => c !== edge), state) : null;
+    const fields = edge ? armFieldsFrom(arm, arm.when.filter((condition) => condition !== edge), state) : null;
     if (!edge || !fields) return null;
     if (state.sensor.type === "boolean") {
       if (typeof edge.value !== "boolean") return null;
       state.sensorBool = edge.value;
     } else {
-      state.valueToCheck = t.channel === "temperature" ? "temp" : t.channel === "humidity" ? "humidity" : null;
+      state.valueToCheck = trigger.channel === "temperature" ? "temp" : trigger.channel === "humidity" ? "humidity" : null;
       state.comparison = edge.op === "lt" ? "lower-than" : "higher-than";
       state.threshold = String(edge.value);
     }

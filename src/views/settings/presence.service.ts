@@ -27,25 +27,25 @@ export class PresenceServiceClass {
 
   /** The family rows with each member's chip. The roster is loaded by HouseholdService; both loads end here. */
   decorate(users: SessionUser[]): SessionUser[] {
-    return users.map((u) => {
-      const chip = whereChip(this.home?.members.find((m) => m.id === u.id));
-      return { ...u, whereLabel: chip.label, whereCls: chip.cls };
+    return users.map((user) => {
+      const chip = whereChip(this.home?.members.find((member) => member.id === user.id));
+      return { ...user, whereLabel: chip.label, whereCls: chip.cls };
     });
   }
 
   private apply(home: HomeNow | null) {
     this.home = home;
-    const s = this.state;
-    if (!s) return;
-    s.households = this.decorate(s.households);
-    const me = home?.members.find((m) => m.id === currentUser()?.id);
+    const settings = this.state;
+    if (!settings) return;
+    settings.households = this.decorate(settings.households);
+    const me = home?.members.find((member) => member.id === currentUser()?.id);
     const phone = me?.phone ?? null;
     const here = onPhone();
-    s.phoneShown = !!home;
-    s.phonePaired = !!phone;
-    s.phoneCanPair = here && (!phone || phone.repair);
-    s.phoneCount = phone ? `Vinculado${phone.label ? ` · ${phone.label}` : ""}` : "Sin vincular";
-    s.phoneHint = !phone
+    settings.phoneShown = !!home;
+    settings.phonePaired = !!phone;
+    settings.phoneCanPair = here && (!phone || phone.repair);
+    settings.phoneCount = phone ? `Vinculado${phone.label ? ` · ${phone.label}` : ""}` : "Sin vincular";
+    settings.phoneHint = !phone
       ? here
         ? "Vincula este teléfono para que la casa sepa cuándo estás y cuándo saliste: le pregunta por Wi-Fi si sigue aquí, sin instalar nada. Se hace una sola vez."
         : "Abre este panel en tu teléfono, conectado al Wi-Fi de la casa, y vincúlalo desde ahí. Se hace una sola vez."

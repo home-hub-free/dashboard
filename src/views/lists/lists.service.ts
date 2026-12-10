@@ -25,16 +25,16 @@ export const makeList = (name: string) => mutate("POST", "lists", { name });
 export const removeItem = (itemId: number) => mutate("DELETE", `lists/items/${itemId}`);
 export const removeList = (listId: string) => mutate("DELETE", `lists/${encodeURIComponent(listId)}`);
 
-const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+const cap = (text: string) => (text ? text[0].toUpperCase() + text.slice(1) : text);
 
 export function buildLists(lists: HubList[], confirmingId: string | null): ListView[] {
-  return lists.map((l) => ({
-    id: l.id,
-    name: l.name,
-    title: cap(l.name),
-    countLabel: l.items.length === 0 ? "vacía" : l.items.length === 1 ? "1 cosa" : `${l.items.length} cosas`,
-    empty: l.items.length === 0,
-    confirming: confirmingId === l.id,
-    items: l.items.map((i) => ({ id: i.id, text: i.text })),
+  return lists.map((list) => ({
+    id: list.id,
+    name: list.name,
+    title: cap(list.name),
+    countLabel: list.items.length === 0 ? "vacía" : list.items.length === 1 ? "1 cosa" : `${list.items.length} cosas`,
+    empty: list.items.length === 0,
+    confirming: confirmingId === list.id,
+    items: list.items.map((index) => ({ id: index.id, text: index.text })),
   }));
 }

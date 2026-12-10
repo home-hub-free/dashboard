@@ -62,13 +62,13 @@ export function printerStateLabel(state: unknown): string {
 
 /** "2h 26m", "14m", "40s"; "" for nothing. */
 export function fmtDuration(seconds: unknown): string {
-  const s = Math.max(0, Math.round(Number(seconds) || 0));
-  if (!s) return "";
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  if (h) return `${h}h ${String(m).padStart(2, "0")}m`;
-  if (m) return `${m}m`;
-  return `${s}s`;
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  if (!total) return "";
+  const hour = Math.floor(total / 3600);
+  const minute = Math.floor((total % 3600) / 60);
+  if (hour) return `${hour}h ${String(minute).padStart(2, "0")}m`;
+  if (minute) return `${minute}m`;
+  return `${total}s`;
 }
 
 /** "cube50.gcode" → "cube50". */
@@ -78,10 +78,10 @@ function shortName(file: unknown): string {
 
 /** The tile's one status line. */
 export function printerStatusLine(value: any): string {
-  const v = value || {};
-  const file = shortName(v.file);
-  const left = fmtDuration(v.remainingS);
-  switch (String(v.state || "")) {
+  const blob = value || {};
+  const file = shortName(blob.file);
+  const left = fmtDuration(blob.remainingS);
+  switch (String(blob.state || "")) {
     case "printing":
     case "sd-printing":
       return [`Imprimiendo ${file}`.trim(), left ? `faltan ${left}` : ""].filter(Boolean).join(" · ");
@@ -96,7 +96,7 @@ export function printerStatusLine(value: any): string {
     case "cancelled":
       return `Cancelada${file ? ` · ${file}` : ""}`;
     case "error":
-      return v.error ? `Error · ${v.error}` : "Error";
+      return blob.error ? `Error · ${blob.error}` : "Error";
     case "idle":
       return "En reposo";
     default:
@@ -106,8 +106,8 @@ export function printerStatusLine(value: any): string {
 
 type FileRow = { name: string; title: string; meta: string; warning: string };
 
-function fileRow(f: any): FileRow {
-  const scan = f?.scan || {};
+function fileRow(file: any): FileRow {
+  const scan = file?.scan || {};
   const parts = [
     fmtDuration(scan.estimatedSeconds),
     scan.filamentMeters ? `${Number(scan.filamentMeters).toFixed(1)} m` : "",
@@ -116,8 +116,8 @@ function fileRow(f: any): FileRow {
   ].filter(Boolean);
   if (!parts.length && scan.bytes) parts.push(`${Math.max(1, Math.round(scan.bytes / 1024))} KB`);
   return {
-    name: String(f?.name || ""),
-    title: shortName(f?.name),
+    name: String(file?.name || ""),
+    title: shortName(file?.name),
     meta: parts.join(" · "),
     warning: Array.isArray(scan.warnings) && scan.warnings.length ? String(scan.warnings[0]) : "",
   };
@@ -125,17 +125,17 @@ function fileRow(f: any): FileRow {
 
 type HistoryRow = { key: string; title: string; meta: string; ok: boolean };
 
-function historyRow(j: any, i: number): HistoryRow {
-  const when = j?.started ? new Date(j.started) : null;
+function historyRow(job: any, index: number): HistoryRow {
+  const when = job?.started ? new Date(job.started) : null;
   const date =
     when && !isNaN(when.getTime())
       ? when.toLocaleString("es-MX", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
       : "";
   return {
-    key: `${j?.started || i}`,
-    title: shortName(j?.file),
-    meta: [RESULT_LABELS[String(j?.result || "")] ?? String(j?.result || ""), fmtDuration(j?.seconds), date].filter(Boolean).join(" · "),
-    ok: j?.result === "done",
+    key: `${job?.started || index}`,
+    title: shortName(job?.file),
+    meta: [RESULT_LABELS[String(job?.result || "")] ?? String(job?.result || ""), fmtDuration(job?.seconds), date].filter(Boolean).join(" · "),
+    ok: job?.result === "done",
   };
 }
 
@@ -177,15 +177,15 @@ export function openPrinterSheet(event: any, device: Device, settings: { data?: 
   // Link health and disk space are not in the value blob: read the node's own status.
   const loadLink = async () => {
     try {
-      const s = await printerGet(id, "status");
+      const status = await printerGet(id, "status");
       const data = sheet(id);
       if (!data) return;
-      const free = Number(s?.disk?.freeBytes) || 0;
+      const free = Number(status?.disk?.freeBytes) || 0;
       data.link = {
-        resends: Number(s?.job?.resends) || 0,
-        timeouts: Number(s?.job?.timeouts) || 0,
+        resends: Number(status?.job?.resends) || 0,
+        timeouts: Number(status?.job?.timeouts) || 0,
         free: free ? `${(free / 1e9).toFixed(1)} GB libres` : "",
-        version: String(s?.version || ""),
+        version: String(status?.version || ""),
       };
     } catch {
       /* the tile already shows offline */
@@ -280,11 +280,11 @@ export function openPrinterSheet(event: any, device: Device, settings: { data?: 
       total: (elapsed: unknown, left: unknown) =>
         Number(left) > 0 ? fmtDuration((Number(elapsed) || 0) + Number(left)) : "",
       temp: (now: unknown, target: unknown) => {
-        const t = Math.round(Number(target) || 0);
-        return `${Math.round(Number(now) || 0)}°${t > 0 ? ` → ${t}°` : ""}`;
+        const rounded = Math.round(Number(target) || 0);
+        return `${Math.round(Number(now) || 0)}°${rounded > 0 ? ` → ${rounded}°` : ""}`;
       },
-      percent: (p: unknown) => `${Math.round(Number(p) || 0)}%`,
-      barStyle: (p: unknown) => ({ width: `${Math.max(0, Math.min(100, Number(p) || 0))}%` }),
+      percent: (percent: unknown) => `${Math.round(Number(percent) || 0)}%`,
+      barStyle: (percent: unknown) => ({ width: `${Math.max(0, Math.min(100, Number(percent) || 0))}%` }),
       layerText: (layer: unknown, layers: unknown) => (Number(layers) > 0 ? `${Number(layer) || 0}/${layers}` : "—"),
 
       pause: () => act("pause", {}, "No se pudo pausar"),

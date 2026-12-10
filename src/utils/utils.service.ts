@@ -17,7 +17,7 @@ export function storageGet(key: string) {
   let data = null;
   try {
     data = JSON.parse(localStorage.getItem(key) || 'null');
-  } catch(e) {
+  } catch(error) {
     localStorage.removeItem(key);
   }
   return data;

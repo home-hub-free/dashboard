@@ -90,7 +90,7 @@ export async function getVoiceprintSamples(userId: string): Promise<number> {
     const res = await fetch(speakerServer + "profiles");
     if (!res.ok) return 0;
     const data = await res.json();
-    const mine = (data?.profiles || []).find((p: any) => p.user_id === userId);
+    const mine = (data?.profiles || []).find((profile: any) => profile.user_id === userId);
     return mine ? Number(mine.samples) : 0;
   } catch {
     return 0;
@@ -353,7 +353,7 @@ export async function getFaceSamples(userId: string): Promise<number> {
     const res = await fetch(visionServer + "faces/profiles");
     if (!res.ok) return 0;
     const data = await res.json();
-    const mine = (data?.profiles || []).find((p: any) => p.user_id === userId);
+    const mine = (data?.profiles || []).find((profile: any) => profile.user_id === userId);
     return mine ? Number(mine.samples) : 0;
   } catch {
     return 0;
@@ -397,9 +397,9 @@ export async function listPeople(): Promise<Person[]> {
     const res = await fetch(visionServer + "people");
     if (!res.ok) return [];
     const data = await res.json();
-    return (data?.people || []).map((p: any) => ({
-      ...p,
-      thumbUrl: p.has_thumb ? faceThumbUrl(p.id) : null,
+    return (data?.people || []).map((person: any) => ({
+      ...person,
+      thumbUrl: person.has_thumb ? faceThumbUrl(person.id) : null,
     }));
   } catch {
     return [];
@@ -428,9 +428,9 @@ export async function listMemberClusters(userId: string): Promise<MemberCluster[
     const res = await fetch(visionServer + `faces/${encodeURIComponent(userId)}/clusters`);
     if (!res.ok) return [];
     const data = await res.json();
-    return (data?.clusters || []).map((c: any) => ({
-      ...c,
-      thumbUrl: c.has_thumb ? faceThumbUrl(c.guest_id) : null,
+    return (data?.clusters || []).map((cluster: any) => ({
+      ...cluster,
+      thumbUrl: cluster.has_thumb ? faceThumbUrl(cluster.guest_id) : null,
     }));
   } catch {
     return [];
@@ -482,9 +482,9 @@ export async function listFaceCaptures(
     const data = await res.json();
     return {
       total: data?.total || 0,
-      captures: (data?.captures || []).map((c: any) => ({
-        ...c,
-        imageUrl: c.image ? visionServer + c.image : null,
+      captures: (data?.captures || []).map((capture: any) => ({
+        ...capture,
+        imageUrl: capture.image ? visionServer + capture.image : null,
       })),
     };
   } catch {
@@ -613,11 +613,11 @@ export async function listFaceReview(): Promise<{ cards: ReviewCard[]; healed: n
     const res = await fetch(visionServer + "people/review");
     if (!res.ok) return { cards: [], healed: 0 };
     const data = await res.json();
-    const cards = (data?.queue || []).map((c: any) => ({
-      ...c,
-      thumbUrl: c.capture_id
-        ? visionServer + `faces/captures/${c.capture_id}/image`
-        : c.has_thumb ? faceThumbUrl(c.guest_id) : null,
+    const cards = (data?.queue || []).map((card: any) => ({
+      ...card,
+      thumbUrl: card.capture_id
+        ? visionServer + `faces/captures/${card.capture_id}/image`
+        : card.has_thumb ? faceThumbUrl(card.guest_id) : null,
     }));
     return { cards, healed: (data?.healed || []).length };
   } catch {
@@ -925,7 +925,7 @@ export function deleteEffect(id: number) {
 // recorded on memory-service; effect creation stays on the hub via saveEffect.
 
 export function getCandidates(): Promise<{ ok: boolean; candidates: Candidate[] }> {
-  return fetch(memoryServer + "memory/candidates").then((r) => r.json());
+  return fetch(memoryServer + "memory/candidates").then((response) => response.json());
 }
 
 export function acceptCandidate(id: number): Promise<any> {
@@ -933,7 +933,7 @@ export function acceptCandidate(id: number): Promise<any> {
     method: "POST",
     headers,
     body: JSON.stringify({ id }),
-  }).then((r) => r.json());
+  }).then((response) => response.json());
 }
 
 export function declineCandidate(id: number): Promise<any> {
@@ -941,7 +941,7 @@ export function declineCandidate(id: number): Promise<any> {
     method: "POST",
     headers,
     body: JSON.stringify({ id }),
-  }).then((r) => r.json());
+  }).then((response) => response.json());
 }
 
 export function saveEffects(effects: AutoEffect[]) {

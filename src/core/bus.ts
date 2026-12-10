@@ -30,23 +30,23 @@ export type BusEvents = {
   'home:changed': import('../utils/home').HomeNow | null;
 };
 
-type Handler<K extends keyof BusEvents> = (data: BusEvents[K]) => void;
+type Handler<Key extends keyof BusEvents> = (data: BusEvents[Key]) => void;
 
 class EventBus {
   private map = new Map<string, Handler<any>[]>();
 
-  emit<K extends keyof BusEvents>(event: K, data?: BusEvents[K]) {
+  emit<Key extends keyof BusEvents>(event: Key, data?: BusEvents[Key]) {
     (this.map.get(event) || []).forEach(fn => fn(data));
   }
 
-  on<K extends keyof BusEvents>(event: K, handler: Handler<K>): () => void {
+  on<Key extends keyof BusEvents>(event: Key, handler: Handler<Key>): () => void {
     const list = this.map.get(event) || [];
     list.push(handler);
     this.map.set(event, list);
     return () => this.off(event, handler);
   }
 
-  off<K extends keyof BusEvents>(event: K, handler: Handler<K>) {
+  off<Key extends keyof BusEvents>(event: Key, handler: Handler<Key>) {
     const list = this.map.get(event) || [];
     this.map.set(event, list.filter(fn => fn !== handler));
   }

@@ -79,18 +79,18 @@ function captureKindLabel(kind: string): string {
 }
 
 /** "1 vez en cámara" / "3 veces en cámara". */
-export function timesSeen(n: number): string {
-  return `${n === 1 ? "1 vez" : `${n} veces`} en cámara`;
+export function timesSeen(amount: number): string {
+  return `${amount === 1 ? "1 vez" : `${amount} veces`} en cámara`;
 }
 
 /** "3 fotos" / "1 foto". */
-function photos(n: number): string {
-  return n === 1 ? "1 foto" : `${n} fotos`;
+function photos(amount: number): string {
+  return amount === 1 ? "1 foto" : `${amount} fotos`;
 }
 
 /** "3 muestras" / "1 muestra". */
-function samplesText(n: number): string {
-  return n === 1 ? "1 muestra" : `${n} muestras`;
+function samplesText(amount: number): string {
+  return amount === 1 ? "1 muestra" : `${amount} muestras`;
 }
 
 // The vision-service names an unlabelled cluster "Person N"; show it in Spanish
@@ -101,9 +101,9 @@ function personLabel(label: string): string {
 
 /** A capture's timestamp for the lightbox, in the house's locale. */
 function captureWhen(ts: string): string {
-  const d = new Date(ts);
-  if (Number.isNaN(d.getTime())) return ts.slice(0, 16);
-  return d.toLocaleString("es-MX", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const date = new Date(ts);
+  if (Number.isNaN(date.getTime())) return ts.slice(0, 16);
+  return date.toLocaleString("es-MX", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 /**
@@ -174,13 +174,13 @@ export class HouseholdServiceClass {
     const all = await listPeople();
     // Named guests are review targets ("It's Abuela") — surfaced in the card's
     // someone-else picker alongside household members.
-    this.state.namedGuests = all.filter((p) => p.class === "guest" && p.named);
+    this.state.namedGuests = all.filter((person) => person.class === "guest" && person.named);
     // The roster shows identities a human has vouched for: household + named
     // guests. Unnamed clusters ARE the review queue — rendering all ~150 of them
     // here too (rows + thumb fetches, rebuilt on every refresh) was the main
     // settings lag at big queue sizes, and rows nobody can act on beyond
     // "Forget" carried no information the banner count doesn't.
-    this.state.people = all.filter((p) => p.class === "household" || p.named);
+    this.state.people = all.filter((person) => person.class === "household" || person.named);
   }
 
   /** Forget a labelled guest — the mistake-eraser now that per-row labeling is
@@ -221,7 +221,7 @@ export class HouseholdServiceClass {
       // reassigning them verbatim makes bindrjs wrap each survivor in another
       // proxy layer per action (audit D9).
       this.state.memberClusters = this.state.memberClusters
-        .filter((c) => c.guest_id !== guestId)
+        .filter((cluster) => cluster.guest_id !== guestId)
         .map(plainData);
       this.state.peopleMsg = "Quitada. Esa cara regresa a la lista por revisar";
       await this.refreshReview();
@@ -248,7 +248,7 @@ export class HouseholdServiceClass {
     this.state.memberCaptures = [];
     const { total, captures } = await listFaceCaptures(userId);
     // `kind` stays the service's key; `kindLabel` is the word shown on the tile.
-    this.state.memberCaptures = captures.map((c) => ({ ...c, kindLabel: captureKindLabel(c.kind) }));
+    this.state.memberCaptures = captures.map((faceCapture) => ({ ...faceCapture, kindLabel: captureKindLabel(faceCapture.kind) }));
     this.state.capturesTotal = total;
     this.state.photosBusy = false;
   }
@@ -258,7 +258,7 @@ export class HouseholdServiceClass {
       await deleteFaceCapture(id);
       // plainData: same survivor-reproxy hazard as detachClusterAction (audit D9).
       this.state.memberCaptures = this.state.memberCaptures
-        .filter((c) => c.id !== id)
+        .filter((item) => item.id !== id)
         .map(plainData);
       this.state.capturesTotal = Math.max(0, this.state.capturesTotal - 1);
       this.state.rebuildArmed = false; // the set changed — re-confirm deliberately
@@ -277,7 +277,7 @@ export class HouseholdServiceClass {
     }
     this.state.rebuildBusy = true;
     try {
-      const member = this.state.households.find((u) => u.id === userId);
+      const member = this.state.households.find((user) => user.id === userId);
       const samples = await rebuildFaceProfile(userId, member?.displayName);
       this.state.rebuildArmed = false;
       showToaster({
@@ -336,13 +336,13 @@ export class HouseholdServiceClass {
 
   async refreshReview() {
     const { cards, healed } = await listFaceReview();
-    const rank = (c: ReviewCard) =>
-      c.suggested?.kind === "member"
-        ? c.suggested.id === this.state.meId ? 0 : 3
-        : c.suggested ? 1 : 2;
-    this.reviewQueue = [...cards].sort((a, b) => rank(a) - rank(b));
+    const rank = (card: ReviewCard) =>
+      card.suggested?.kind === "member"
+        ? card.suggested.id === this.state.meId ? 0 : 3
+        : card.suggested ? 1 : 2;
+    this.reviewQueue = [...cards].sort((first, second) => rank(first) - rank(second));
     this.state.reviewCount = this.reviewQueue.length;
-    this.state.reviewOthers = cards.filter((c) => rank(c) === 3).length;
+    this.state.reviewOthers = cards.filter((card) => rank(card) === 3).length;
     this.state.reviewHealed = healed;
     if (healed > 0) this.refreshPeople(); // auto-merges changed the roster
   }
@@ -364,17 +364,17 @@ export class HouseholdServiceClass {
     this.state.cleanDiscard = 0;
     try {
       for (;;) {
-        const r = await triageFaceReview(false);
+        const triage = await triageFaceReview(false);
         if (run !== this.cleanupRun) return; // cancelled meanwhile
-        this.state.cleanTotal = r.total;
-        this.state.cleanScanned = r.scanned;
-        this.state.cleanDiscard = r.discard.length;
-        this.state.cleanKept = r.kept + r.kept_recurring;
-        if (r.complete) break;
-        if (r.pending === 0) {
+        this.state.cleanTotal = triage.total;
+        this.state.cleanScanned = triage.scanned;
+        this.state.cleanDiscard = triage.discard.length;
+        this.state.cleanKept = triage.kept + triage.kept_recurring;
+        if (triage.complete) break;
+        if (triage.pending === 0) {
           // Nothing left to judge but some cards couldn't be (face engine down).
           this.state.cleanPhase = "";
-          this.state.cleanMsg = `${r.unjudged === 1 ? "1 foto no se pudo revisar" : `${r.unjudged} fotos no se pudieron revisar`} por ahora. Intenta más tarde`;
+          this.state.cleanMsg = `${triage.unjudged === 1 ? "1 foto no se pudo revisar" : `${triage.unjudged} fotos no se pudieron revisar`} por ahora. Intenta más tarde`;
           return;
         }
       }
@@ -393,11 +393,11 @@ export class HouseholdServiceClass {
     const run = ++this.cleanupRun;
     this.state.cleanPhase = "applying";
     try {
-      const r = await triageFaceReview(true);
+      const triage = await triageFaceReview(true);
       if (run !== this.cleanupRun) return;
       this.state.cleanPhase = "";
-      this.state.cleanMsg = r.complete
-        ? `${r.applied === 1 ? "Se descartó 1 foto sin cara clara" : `Se descartaron ${r.applied} fotos sin cara clara`}. Quedan ${r.kept + r.kept_recurring} por revisar`
+      this.state.cleanMsg = triage.complete
+        ? `${triage.applied === 1 ? "Se descartó 1 foto sin cara clara" : `Se descartaron ${triage.applied} fotos sin cara clara`}. Quedan ${triage.kept + triage.kept_recurring} por revisar`
         : "La lista cambió mientras se revisaba. Toca Limpiar otra vez";
       await this.refreshReview();
     } catch (err: any) {
@@ -438,11 +438,11 @@ export class HouseholdServiceClass {
 
   /** Flatten cards[i] into the primitive fields the overlay renders (reassigning
    * primitives re-renders the gated region and is null-safe — lightbox posture). */
-  private presentReviewCard(i: number) {
-    this.reviewCursor = i;
-    const card: ReviewCard | undefined = this.reviewQueue[i];
+  private presentReviewCard(index: number) {
+    this.reviewCursor = index;
+    const card: ReviewCard | undefined = this.reviewQueue[index];
     this.state.reviewHasCard = !!card;
-    this.state.reviewIndex = Math.min(i + 1, this.state.reviewTotal);
+    this.state.reviewIndex = Math.min(index + 1, this.state.reviewTotal);
     this.state.reviewThumbUrl = card?.thumbUrl || "";
     this.state.reviewLabel = personLabel(card?.label || "");
     this.state.reviewSightings = card?.sightings || 0;
@@ -464,16 +464,16 @@ export class HouseholdServiceClass {
     const rejected = card?.rejected_user_ids || [];
     this.state.reviewMeShown = !!card && !rejected.includes(this.state.meId);
     const others = this.state.households.filter(
-      (u) => u.id !== this.state.meId && !rejected.includes(u.id)
+      (user) => user.id !== this.state.meId && !rejected.includes(user.id)
     );
-    const label = (u?: SessionUser) =>
-      u ? `Es ${u.displayName || u.username}` : "";
+    const label = (user?: SessionUser) =>
+      user ? `Es ${user.displayName || user.username}` : "";
     this.state.reviewM2Id = others[0]?.id || "";
     this.state.reviewM2Label = label(others[0]);
     this.state.reviewM3Id = others[1]?.id || "";
     this.state.reviewM3Label = label(others[1]);
     const guest = (card?.candidates || []).find(
-      (c) => c.kind === "guest" && c.name
+      (candidate) => candidate.kind === "guest" && candidate.name
     );
     this.state.reviewGuestId = guest?.id || "";
     this.state.reviewGuestLabel = guest ? `Es ${guest.name}` : "";
@@ -523,8 +523,8 @@ export class HouseholdServiceClass {
     }
     const iw = img.naturalWidth, ih = img.naturalHeight;
     const cw = img.clientWidth, ch = img.clientHeight;
-    const s = Math.min(cw / iw, ch / ih);
-    const dw = iw * s, dh = ih * s;
+    const scale = Math.min(cw / iw, ch / ih);
+    const dw = iw * scale, dh = ih * scale;
     const ox = img.offsetLeft + (cw - dw) / 2;
     const oy = img.offsetTop + (ch - dh) / 2;
     const [fx, fy, fw, fh] = box;
@@ -558,36 +558,36 @@ export class HouseholdServiceClass {
    * when a photo held several faces). Pages through the member's whole collection. */
   openClusterFace(cluster: MemberCluster) {
     if (!cluster?.thumbUrl) return;
-    const list = this.state.memberClusters.filter((c) => c.thumbUrl);
-    this.zoomItems = list.map((c) => ({
-      url: c.thumbUrl || "",
-      sub: c.no_face
+    const list = this.state.memberClusters.filter((cluster) => cluster.thumbUrl);
+    this.zoomItems = list.map((cluster) => ({
+      url: cluster.thumbUrl || "",
+      sub: cluster.no_face
         ? "En esta foto no se ve bien la cara"
-        : c.score !== null
-          ? `Parecido ${Math.round(c.score * 100)}% · ${timesSeen(c.sightings)}`
-          : timesSeen(c.sightings),
-      faceBox: c.face_box && c.face_box.length === 4 ? c.face_box : null,
-      guestId: c.guest_id,
+        : cluster.score !== null
+          ? `Parecido ${Math.round(cluster.score * 100)}% · ${timesSeen(cluster.sightings)}`
+          : timesSeen(cluster.sightings),
+      faceBox: cluster.face_box && cluster.face_box.length === 4 ? cluster.face_box : null,
+      guestId: cluster.guest_id,
       captureId: 0,
     }));
     this.zoomNoun = "Cara reconocida";
-    this.openZoomAt(list.findIndex((c) => c.guest_id === cluster.guest_id));
+    this.openZoomAt(list.findIndex((other) => other.guest_id === cluster.guest_id));
   }
 
   /** Open the lightbox on an archived ledger photo (the "re-do the soup" grid) —
    * big enough to actually judge, with Delete right there. */
   openCaptureFace(cap: FaceCapture) {
     if (!cap?.imageUrl) return;
-    const list = this.state.memberCaptures.filter((c) => c.imageUrl);
-    this.zoomItems = list.map((c) => ({
-      url: c.imageUrl || "",
-      sub: `${captureKindLabel(c.kind)}${c.score !== null ? ` · parecido ${Math.round(c.score * 100)}%` : ""} · ${captureWhen(c.ts)}`,
+    const list = this.state.memberCaptures.filter((capture) => capture.imageUrl);
+    this.zoomItems = list.map((item) => ({
+      url: item.imageUrl || "",
+      sub: `${captureKindLabel(item.kind)}${item.score !== null ? ` · parecido ${Math.round(item.score * 100)}%` : ""} · ${captureWhen(item.ts)}`,
       faceBox: null,
       guestId: "",
-      captureId: c.id,
+      captureId: item.id,
     }));
     this.zoomNoun = "Foto guardada";
-    this.openZoomAt(list.findIndex((c) => c.id === cap.id));
+    this.openZoomAt(list.findIndex((item) => item.id === cap.id));
   }
 
   private openZoomAt(index: number) {
@@ -601,16 +601,16 @@ export class HouseholdServiceClass {
   private renderZoomAt(index: number) {
     const list = this.zoomItems;
     if (!list.length) return;
-    const i = Math.max(0, Math.min(index, list.length - 1));
-    const item = list[i];
-    this.state.zoomIndex = i;
+    const clamped = Math.max(0, Math.min(index, list.length - 1));
+    const item = list[clamped];
+    this.state.zoomIndex = clamped;
     this.state.zoomCount = list.length;
-    this.state.zoomHasPrev = i > 0;
-    this.state.zoomHasNext = i < list.length - 1;
+    this.state.zoomHasPrev = clamped > 0;
+    this.state.zoomHasNext = clamped < list.length - 1;
     this.state.zoomGuestId = item.guestId;
     this.state.zoomCaptureId = item.captureId;
     this.state.zoomUrl = item.url;
-    this.state.zoomLabel = `${this.zoomNoun} ${i + 1} / ${list.length}`;
+    this.state.zoomLabel = `${this.zoomNoun} ${clamped + 1} / ${list.length}`;
     this.state.zoomSub = item.sub;
     this.state.zoomFaceBox = item.faceBox;
     // Re-run ring placement once the (new) image has loaded.
@@ -676,22 +676,22 @@ export class HouseholdServiceClass {
     this.zoomGesturesOff?.(); // never stack listeners across reopens
     let startX = 0;
     let dragging = false;
-    const onStart = (e: TouchEvent) => {
-      if (!(e.target as HTMLElement | null)?.closest?.(".face-zoom-card")) return;
+    const onStart = (event: TouchEvent) => {
+      if (!(event.target as HTMLElement | null)?.closest?.(".face-zoom-card")) return;
       dragging = true;
-      startX = e.touches[0].clientX;
+      startX = event.touches[0].clientX;
     };
-    const onEnd = (e: TouchEvent) => {
+    const onEnd = (event: TouchEvent) => {
       if (!dragging) return;
       dragging = false;
-      const dx = (e.changedTouches[0]?.clientX ?? startX) - startX;
+      const dx = (event.changedTouches[0]?.clientX ?? startX) - startX;
       if (Math.abs(dx) > 50) (dx < 0 ? this.zoomNext() : this.zoomPrev());
     };
-    const onKey = (e: KeyboardEvent) => {
+    const onKey = (event: KeyboardEvent) => {
       if (!this.state.zoomOpen) return;
-      if (e.key === "Escape") this.closeZoom();
-      else if (e.key === "ArrowRight") this.zoomNext();
-      else if (e.key === "ArrowLeft") this.zoomPrev();
+      if (event.key === "Escape") this.closeZoom();
+      else if (event.key === "ArrowRight") this.zoomNext();
+      else if (event.key === "ArrowLeft") this.zoomPrev();
     };
     document.addEventListener("touchstart", onStart, { passive: true });
     document.addEventListener("touchend", onEnd);
@@ -723,7 +723,7 @@ export class HouseholdServiceClass {
         if (action !== "skip")
           await answerProfilePhoto(card.capture_id, who === card.suggested?.id ? who : null);
       } else if (action === "me") {
-        const me = this.state.households.find((u) => u.id === this.state.meId);
+        const me = this.state.households.find((user) => user.id === this.state.meId);
         await promoteGuest(card.guest_id, this.state.meId, me?.displayName);
       } else if (action === "yes") {
         // Confirm the suggestion: a guest card merges into the named guest (so
@@ -734,7 +734,7 @@ export class HouseholdServiceClass {
           await mergeGuest(card.guest_id, card.suggested.id);
         } else {
           const id = card.suggested?.id || this.state.meId;
-          const member = this.state.households.find((u) => u.id === id);
+          const member = this.state.households.find((user) => user.id === id);
           await promoteGuest(card.guest_id, id,
             member?.displayName || card.suggested?.name || undefined);
         }
@@ -744,7 +744,7 @@ export class HouseholdServiceClass {
         if (value.startsWith("guest:")) {
           await mergeGuest(card.guest_id, value);
         } else {
-          const member = this.state.households.find((u) => u.id === value);
+          const member = this.state.households.find((user) => user.id === value);
           await promoteGuest(card.guest_id, value, member?.displayName);
         }
       } else if (action === "nameguest") {
@@ -787,8 +787,8 @@ export class HouseholdServiceClass {
   ) {
     if (action === "skip") return; // deferred, nothing to undo or regret
     const memberName = (id: string) => {
-      const u = this.state.households.find((m) => m.id === id);
-      return u ? u.displayName || u.username : id;
+      const user = this.state.households.find((member) => member.id === id);
+      return user ? user.displayName || user.username : id;
     };
     let target = "";
     let assignedTo = ""; // non-empty = a member promote happened (undoable)
@@ -801,7 +801,7 @@ export class HouseholdServiceClass {
     } else if (action === "assign" && value) {
       if (!value.startsWith("guest:")) assignedTo = value;
       target = value.startsWith("guest:")
-        ? this.state.namedGuests.find((g) => g.id === value)?.label || "un invitado"
+        ? this.state.namedGuests.find((person) => person.id === value)?.label || "un invitado"
         : memberName(value);
     } else if (action === "nameguest") {
       target = `invitado nuevo «${value}»`;
@@ -883,14 +883,14 @@ export class HouseholdServiceClass {
         ? this.reviewYes()
         : this.state.reviewMeShown ? this.reviewMe() : undefined;
 
-    const onStart = (e: TouchEvent) => {
-      if (!(e.target as HTMLElement | null)?.closest?.(".review-card")) return;
+    const onStart = (event: TouchEvent) => {
+      if (!(event.target as HTMLElement | null)?.closest?.(".review-card")) return;
       dragging = true;
-      startX = e.touches[0].clientX;
+      startX = event.touches[0].clientX;
     };
-    const onMove = (e: TouchEvent) => {
+    const onMove = (event: TouchEvent) => {
       if (!dragging) return;
-      const dx = e.touches[0].clientX - startX;
+      const dx = event.touches[0].clientX - startX;
       const el = cardEl();
       if (el) {
         el.style.transition = "none";
@@ -898,10 +898,10 @@ export class HouseholdServiceClass {
         el.dataset.swipe = dx > 40 ? "yes" : dx < -40 ? "no" : "";
       }
     };
-    const onEnd = (e: TouchEvent) => {
+    const onEnd = (event: TouchEvent) => {
       if (!dragging) return;
       dragging = false;
-      const dx = (e.changedTouches[0]?.clientX ?? startX) - startX;
+      const dx = (event.changedTouches[0]?.clientX ?? startX) - startX;
       const el = cardEl();
       if (Math.abs(dx) > 90 && this.state.reviewHasCard && !this.state.reviewBusy) {
         if (dx > 0) swipeRight();
@@ -913,12 +913,12 @@ export class HouseholdServiceClass {
         el.dataset.swipe = "";
       }
     };
-    const onKey = (e: KeyboardEvent) => {
+    const onKey = (event: KeyboardEvent) => {
       if (!this.state.reviewOpen) return;
-      if (e.key === "Escape") this.closeReview();
+      if (event.key === "Escape") this.closeReview();
       if (!this.state.reviewHasCard || this.state.reviewBusy) return;
-      if (e.key === "ArrowRight") swipeRight();
-      if (e.key === "ArrowLeft") swipeLeft();
+      if (event.key === "ArrowRight") swipeRight();
+      if (event.key === "ArrowLeft") swipeLeft();
     };
 
     document.addEventListener("touchstart", onStart, { passive: true });
@@ -1166,13 +1166,13 @@ export class HouseholdServiceClass {
     this.faceLoop = window.setInterval(async () => {
       const session = this.face;
       if (!session || this.state.facePhase === "saving" || this.faceBusy) return;
-      const a = await session.assess();
+      const faceAssessment = await session.assess();
       // Write-if-changed: this ticks 5×/s and bindrjs runs the full change
       // pipeline even for identical values (audit D10).
-      if (this.state.faceReady !== a.faceOk) this.state.faceReady = a.faceOk;
-      if (this.state.faceHint !== a.hint) this.state.faceHint = a.hint;
+      if (this.state.faceReady !== faceAssessment.faceOk) this.state.faceReady = faceAssessment.faceOk;
+      if (this.state.faceHint !== faceAssessment.hint) this.state.faceHint = faceAssessment.hint;
       if (!session.hasDetector) return; // manual capture mode — no auto countdown
-      if (a.faceOk) {
+      if (faceAssessment.faceOk) {
         if (!this.faceSteadySince) this.faceSteadySince = performance.now();
         if (performance.now() - this.faceSteadySince > FACE_STEADY_MS && this.state.faceCount === 0) {
           this.beginFaceCountdown();

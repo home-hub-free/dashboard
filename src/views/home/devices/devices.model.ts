@@ -198,6 +198,6 @@ export type DevicesTabState = {
 /** A room id as a label: first letter capitalised ("cocina" → "Cocina"). Display
  * only — the stored zone, keys and comparisons keep the raw value. */
 export function roomLabel(zone: string | null | undefined): string {
-  const z = (zone || "").trim();
-  return z ? z.charAt(0).toUpperCase() + z.slice(1) : "";
+  const trimmed = (zone || "").trim();
+  return trimmed ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : "";
 }

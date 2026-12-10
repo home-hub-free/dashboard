@@ -39,10 +39,10 @@ class MoreContentClass extends Component<MoreState> {
   /** While dev mode holds a part, its page's line says so. Nothing is shown when the harness cannot be asked. */
   private async devMode() {
     try {
-      const r = await fetch(server + "harness/devmode", { headers: authHeaders() });
-      const held = r.ok ? (await r.json()).halted : null;
+      const response = await fetch(server + "harness/devmode", { headers: authHeaders() });
+      const held = response.ok ? (await response.json()).halted : null;
       if (!held || !this.mounted) return;
-      this.bind.pages = PAGES.map((p) => (p.halts && held[p.halts] ? { ...p, say: HELD[p.halts] } : p));
+      this.bind.pages = PAGES.map((page) => (page.halts && held[page.halts] ? { ...page, say: HELD[page.halts] } : page));
     } catch { /* the page lines stay as they are */ }
   }
 }
