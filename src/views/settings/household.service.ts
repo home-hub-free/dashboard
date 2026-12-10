@@ -15,13 +15,10 @@ import { enrollFace, forgetFace, getFaceSamples, listPeople, listMemberClusters,
 import { visionAvailable } from "../../utils/server/vision";
 import { nameGuest, promoteGuest, answerProfilePhoto, listFaceReview, triageFaceReview, rejectFaceSuggestion, forgetGuest, mergeGuest, type ReviewCard } from "../../utils/server/face-review";
 import { blobToWav16k } from "../../utils/audio-wav";
-import {
-  VoiceSession,
-  FaceSession,
-  VOICE_SCRIPT,
-  FACE_POSES,
-  speakHouse,
-} from "../../utils/media-enroll";
+import { VoiceSession } from "../../utils/media-enroll/voice-session";
+import { FaceSession } from "../../utils/media-enroll/face-session";
+import { VOICE_SCRIPT, FACE_POSES } from "../../utils/media-enroll/script";
+import { speakHouse } from "../../utils/media-enroll/speak";
 import type { SettingsState } from "./settings.model";
 
 // The phone nav bar (#nav-bar) is a fixed sibling of #main-content; because

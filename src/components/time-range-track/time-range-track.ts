@@ -17,7 +17,7 @@
 // that same subtree's inline styles/text directly, never through a template
 // re-render. A bindrjs view that wants one of these mounts it into an empty
 // `<div>` inside its own template and never touches that div's insides itself
-// again — the same pattern `media-enroll.ts`'s VoiceSession/FaceSession use to
+// again — the same pattern `media-enroll/`'s VoiceSession/FaceSession use to
 // hand a live `<canvas>`/`<video>` a stable DOM home bindrjs won't recreate.
 //
 // Value contract: {from, to} in "range" mode, {at} in "point" mode — always

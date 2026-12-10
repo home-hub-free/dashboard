@@ -334,7 +334,7 @@ An imperative, non-bindrjs 24-hour rail (`src/components/time-range-track/time-r
 for the automation "between"/"before"/"after"/"at" time guard (`EFFECT_CREATION_REPAIR` D3). It is
 **not** a bindrjs template component — a drag needs to paint on every `pointermove`, which a
 Proxy-triggered template re-render can't do smoothly; see the file's header for the full reasoning
-(the same "own a stable DOM subtree" pattern `media-enroll.ts` uses for its live
+(the same "own a stable DOM subtree" pattern `media-enroll/` uses for its live
 `<canvas>`/`<video>`, so none of DESIGN.md §7's re-render gotchas apply — there's no re-render).
 
 ```ts

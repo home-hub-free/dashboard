@@ -374,7 +374,7 @@ strings with `{{ }}`/`${ }` interpolation and `:`-prefixed directives). Watch fo
   only ever gets set once, at creation, never hits it. Fix: give the control an `id` and
   set its live `.value` PROPERTY directly from the resetting handler (`create-automation.ts`'s
   `syncNativeControls`), the same "reach into the DOM" pattern `TimeRangeTrack`/
-  `media-enroll.ts` already use for what bindrjs can't drive.
+  `media-enroll/` already use for what bindrjs can't drive.
 
 ---
 
