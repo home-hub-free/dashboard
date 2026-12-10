@@ -1,11 +1,11 @@
-import type { SessionUser } from "./household.service";
+import type { SessionUser } from "../../utils/auth";
 import type { Person, MemberCluster, FaceCapture, FaceThreshold } from "../../utils/server/faces";
 import type { HouseGuest, Treatment } from "../../utils/guests";
 
 /**
  * Settings owns everything account/household — relocated out of the Assistant
- * tab (which is for *talking to* the house, not administering it). The shape is
- * exactly what HouseholdService.attach() drives, so the service is unchanged.
+ * tab (which is for *talking to* the house, not administering it). One type per
+ * card of the screen; together they are the one bind the services drive.
  */
 /** One row of the Rooms card: the zone registry entry + what lives in it. */
 export type RoomRow = {
@@ -16,7 +16,7 @@ export type RoomRow = {
   last: boolean
 }
 
-export type SettingsState = {
+export type RoomsState = {
   // Rooms (the shared zone registry: order here = order on the Home board).
   rooms: RoomRow[]
   newRoomName: string
@@ -26,7 +26,9 @@ export type SettingsState = {
   askRemoveRoom: (name: string) => void
   removeRoom: (name: string) => void
   moveRoom: (name: string, dir: number) => void
+}
 
+export type FamilyState = {
   // Signed-in member + roster, driven by HouseholdService.
   signedInName: string
   meId: string
@@ -49,7 +51,9 @@ export type SettingsState = {
   addHousehold: () => void
   removeHousehold: (id: string) => void
   signOut: () => void
+}
 
+export type GuestsState = {
   // Guests: people who are not members, with a relationship per member and a tú/usted
   // treatment, so the house can address them properly. Driven by GuestsService; the
   // same facts are sayable to the house by voice ("Lupita es mi mamá").
@@ -70,13 +74,17 @@ export type SettingsState = {
   toggleGuestEdit: (id: string) => void
   saveGuestRelation: (id: string) => void
   dropGuestRelation: (id: string, memberId: string) => void
+}
 
+export type PasswordState = {
   // Self-service password change (signed-in member).
   pwCurrent: string
   pwNew: string
   pwError: string
   changeOwnPassword: () => void
+}
 
+export type VoiceIdState = {
   // Voice ID (voiceprint enrollment) for the signed-in member. Enrollment is a guided
   // mini-conversation: the user reads a request to Catalina, a live waveform shows the mic
   // is hearing them, the sample is enrolled, and Catalina answers back in her real voice.
@@ -94,7 +102,9 @@ export type SettingsState = {
   recordVoiceLine: () => void
   cancelVoiceEnroll: () => void
   forgetVoice: () => void
+}
 
+export type FaceIdState = {
   // Face ID (face enrollment) for the signed-in member — mirrors Voice ID, but guided
   // by a live camera preview: the user sees themselves in an oval guide, gets pose
   // directions, and each pose is captured as one sample to the vision-service
@@ -116,7 +126,9 @@ export type SettingsState = {
   captureFacePose: () => void
   cancelFaceEnroll: () => void
   forgetFace: () => void
+}
 
+export type PeopleState = {
   // People the cameras have seen — every person gets a default label + a captured
   // face (CAMERA_VISION_PLAN §6). Labeling/linking lives in the REVIEW flow now;
   // this list just shows the roster, with a forget affordance as the
@@ -159,14 +171,16 @@ export type SettingsState = {
   saveThreshold: (key: string, value: string) => void
   resetThreshold: (key: string) => void
   openClusterFace: (cluster: MemberCluster) => void
+}
 
+export type ReviewCardState = {
   // Face review — the "Is this you?" card stack over the confidence-tiered queue
   // (vision /people/review). The definitely-them tier auto-merges server-side and
   // never reaches here; `suggest` cards are addressed to ONE member (shown only on
   // that member's login), `unknown` cards go to everyone. The current card is
   // flattened into primitives so the gated overlay is always safe to evaluate
   // (same posture as the lightbox below). The queue itself stays a plain array
-  // inside HouseholdService — proxying ~150 card objects onto the bind registered
+  // inside FaceReview — proxying ~150 card objects onto the bind registered
   // thousands of reactive paths that taxed EVERY later state write.
   reviewCount: number // queue size — all the template ever read of the queue
   reviewOthers: number // cards that look like other members (queued last, answerable)
@@ -202,6 +216,9 @@ export type SettingsState = {
   reviewGuestLabel: string
   reviewLikelyId: string // which slot carries the "likely" highlight
   reviewLikelyScore: number // 0–100 shown on the highlighted slot; 0 hides it
+}
+
+export type ReviewRunState = {
   // Answer trail — the last recorded answer stays visible in the header (with
   // Undo when it was a member assign) so a mis-tap is caught immediately, not
   // ten cards later.
@@ -232,7 +249,9 @@ export type SettingsState = {
   reviewDiscard: () => void // stranger / not-a-face crop → delete the cluster
   reviewAssign: (id: string) => void // "It's <member|named guest>" → promote / merge
   reviewNameGuest: (name: string) => void // label a NEW guest; they persist across visits
+}
 
+export type ZoomState = {
   // Face lightbox — tapping a gallery photo opens the captured crop full-size so the
   // admin can tell which face a row is about even when the crop holds more than one
   // person. Primitive fields (never a possibly-null object) keep the gated branch
@@ -257,3 +276,6 @@ export type SettingsState = {
   closeFace: () => void
   stopZoom: (event: Event) => void
 }
+
+export type SettingsState = RoomsState & FamilyState & GuestsState & PasswordState & VoiceIdState & FaceIdState &
+  PeopleState & ReviewCardState & ReviewRunState & ZoomState
