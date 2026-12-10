@@ -10,7 +10,7 @@
 //    it, since the modal replaces value wholesale on every report;
 //  - the camera <img> is attached imperatively into an unbound container: a bound
 //    :src would be re-set on re-render and restart the MJPEG stream (same rule as
-//    the camera lightbox's <video>, camera-ctl.service.ts).
+//    the camera lightbox's <video>, camera-live/playback.ts).
 import { getOverlayData, openOverlay } from "../../../components/overlay-modal/overlay-modal";
 import { showToaster } from "../../../components/popup-message/popup-message";
 import { getGlobalPosition } from "../../../utils/utils.service";

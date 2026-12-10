@@ -22,7 +22,8 @@ import { SensorsTab } from "../sensors/sensors";
 import { Channel, deviceChannels, isKnownCategory, isPlainObject, titleCaseKey, withChannelValue } from "./channels";
 import { DevicesService, DevicesServiceClass } from "./devices.service";
 import { openPrinterSheet, printerActive, printerStatusLine } from "./printer.service";
-import { CAM_NUDGE_MS, CAM_NUDGE_SPEED, openCameraControls, openCameraLive } from "./camera-ctl.service";
+import { openCameraControls } from "./camera-ctl.service";
+import { CAM_NUDGE_MS, CAM_NUDGE_SPEED, openCameraLive } from "./camera-live/camera-live";
 import { startVisionOccupancy, stopVisionOccupancy } from "../../../utils/vision-handler";
 import { markSelfWrite } from "../../../utils/live-motion";
 
@@ -426,7 +427,7 @@ function summariseCamHealth(
   return { text: st.face === "null" ? "En vivo · detectando" : "En vivo · reconoce caras", state: "ok", title };
 }
 
-// PTZ nudge tuning (CAM_NUDGE_*) lives in camera-ctl.service — shared with the lightbox.
+// PTZ nudge tuning (CAM_NUDGE_*) lives in camera-live/camera-live — shared with the lightbox.
 
 /** Display name for a camera that exists only in the vision roster (static RTSP
  * fleet — no hub device row carrying a user-set name): its zone, capitalized. */
