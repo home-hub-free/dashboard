@@ -78,58 +78,67 @@ function prefersReducedMotion(): boolean {
     && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+function cancelTeardown() {
+  if (teardownTimer) {
+    clearTimeout(teardownTimer);
+    teardownTimer = null;
+  }
+}
+
+function bindContext(context: ModalContext) {
+  onCloseHook = context.onClose || null;
+  OverlayModal.bind.template = context.template;
+  // plainData: callers routinely hand over store-owned or other-bind objects
+  // (device rows, sensor rows, edit state embedding store devices). Binding a
+  // fresh plain copy keeps bindrjs from proxifying the caller's objects in
+  // place / re-wrapping foreign proxies (audit D11/D16). Callbacks that need
+  // to patch the LIVE overlay data must go through getOverlayData(), not a
+  // captured reference to what they passed in.
+  OverlayModal.bind.data = plainData(context.data);
+  OverlayModal.bind.actions = context.actions || {};
+  OverlayModal.bind.visible = true;
+  OverlayModal.bind.closePos = {
+    top: context.padding.y + 10 + "px",
+    right: context.padding.x + 10 + "px",
+  };
+}
+
+function setFinalRect(padding: ModalContext["padding"]) {
+  OverlayModal.bind.position = {
+    top: padding.y + "px",
+    left: padding.x + "px",
+    height: `calc(100% - ${padding.y * 2}px)`,
+    maxHeight: `calc(100% - ${padding.y * 2}px)`,
+    width: `calc(100% - ${padding.x * 2}px)`,
+  };
+}
+
+function doOpen(context: ModalContext) {
+  // Cancel any teardown left running by a closeOverlay() we just triggered ourselves
+  // (the safety-net branch in openOverlay) — otherwise it fires later and wipes this fresh
+  // overlay's data/visibility. Also clear `closing` so a superseded overlay's close-out
+  // animation can never bleed into this open (both classes present would fight in CSS).
+  cancelTeardown();
+  OverlayModal.bind.closing = false;
+
+  bindContext(context);
+  startPosition = context.startRect;
+  if (prefersReducedMotion()) {
+    setFinalRect(context.padding);
+    return;
+  }
+  OverlayModal.bind.opening = true;
+  setRectStyles(context.startRect);
+  setTimeout(() => setFinalRect(context.padding));
+  if (openingTimer) clearTimeout(openingTimer);
+  openingTimer = setTimeout(() => {
+    OverlayModal.bind.opening = false;
+    openingTimer = null;
+  }, 300);
+}
+
 export function openOverlay(context: ModalContext) {
   if (!OverlayModal.mounted) OverlayModal.mount();
-
-  const doOpen = () => {
-    // Cancel any teardown left running by a closeOverlay() we just triggered ourselves
-    // (the safety-net branch below) — otherwise it fires later and wipes this fresh
-    // overlay's data/visibility. Also clear `closing` so a superseded overlay's close-out
-    // animation can never bleed into this open (both classes present would fight in CSS).
-    if (teardownTimer) {
-      clearTimeout(teardownTimer);
-      teardownTimer = null;
-    }
-    OverlayModal.bind.closing = false;
-
-    onCloseHook = context.onClose || null;
-    OverlayModal.bind.template = context.template;
-    // plainData: callers routinely hand over store-owned or other-bind objects
-    // (device rows, sensor rows, edit state embedding store devices). Binding a
-    // fresh plain copy keeps bindrjs from proxifying the caller's objects in
-    // place / re-wrapping foreign proxies (audit D11/D16). Callbacks that need
-    // to patch the LIVE overlay data must go through getOverlayData(), not a
-    // captured reference to what they passed in.
-    OverlayModal.bind.data = plainData(context.data);
-    OverlayModal.bind.actions = context.actions || {};
-    OverlayModal.bind.visible = true;
-    OverlayModal.bind.closePos = {
-      top: context.padding.y + 10 + "px",
-      right: context.padding.x + 10 + "px",
-    };
-    const finalRect = () => {
-      OverlayModal.bind.position = {
-        top: context.padding.y + "px",
-        left: context.padding.x + "px",
-        height: `calc(100% - ${context.padding.y * 2}px)`,
-        maxHeight: `calc(100% - ${context.padding.y * 2}px)`,
-        width: `calc(100% - ${context.padding.x * 2}px)`,
-      };
-    };
-    startPosition = context.startRect;
-    if (prefersReducedMotion()) {
-      finalRect();
-      return;
-    }
-    OverlayModal.bind.opening = true;
-    setRectStyles(context.startRect);
-    setTimeout(finalRect);
-    if (openingTimer) clearTimeout(openingTimer);
-    openingTimer = setTimeout(() => {
-      OverlayModal.bind.opening = false;
-      openingTimer = null;
-    }, 300);
-  };
 
   if (OverlayModal.bind.visible) {
     // Safety net: a stuck-visible overlay (e.g. a save path that
@@ -140,10 +149,33 @@ export function openOverlay(context: ModalContext) {
     // and racing doOpen() against that stomped fresh data/template onto a still-mounted stale
     // overlay (the outgoing template's bindings then evaluate against mismatched data and
     // throw). Chaining onto its real completion via the callback is race-free either way.
-    closeOverlay(doOpen);
+    closeOverlay(() => doOpen(context));
     return;
   }
-  doOpen();
+  doOpen(context);
+}
+
+function teardown(afterTeardown?: () => void) {
+  // `visible` flips off FIRST: it's the sole gate on the whole rendered subtree
+  // (`:if="this.visible"` in overlay-modal.html), so nothing downstream can attempt to
+  // re-evaluate the outgoing template's bindings (e.g. a multi-arm rule's nested
+  // `this.data.newEffect.arms.length`) against the now-cleared `data`/`actions` below.
+  OverlayModal.bind.visible = false;
+  if (openingTimer) {
+    clearTimeout(openingTimer);
+    openingTimer = null;
+    OverlayModal.bind.opening = false;
+  }
+  // DELETE before the reset: assignment alone never removes reactive paths, so
+  // every overlay shape ever opened (a recordings day = thousands of segment
+  // paths) permanently bloated this singleton's flatData and slowed every later
+  // overlay write. The delete trap is the library's only purge path (audit D17).
+  delete (OverlayModal.bind as any).data;
+  OverlayModal.bind.data = {};
+  OverlayModal.bind.actions = {};
+  OverlayModal.bind.closing = false;
+  teardownTimer = null;
+  afterTeardown?.();
 }
 
 export function closeOverlay(afterTeardown?: () => void) {
@@ -157,39 +189,14 @@ export function closeOverlay(afterTeardown?: () => void) {
     /* teardown must never block the close animation */
   }
   onCloseHook = null;
-  if (teardownTimer) {
-    clearTimeout(teardownTimer);
-    teardownTimer = null;
-  }
-  const teardown = () => {
-    // `visible` flips off FIRST: it's the sole gate on the whole rendered subtree
-    // (`:if="this.visible"` in overlay-modal.html), so nothing downstream can attempt to
-    // re-evaluate the outgoing template's bindings (e.g. a multi-arm rule's nested
-    // `this.data.newEffect.arms.length`) against the now-cleared `data`/`actions` below.
-    OverlayModal.bind.visible = false;
-    if (openingTimer) {
-      clearTimeout(openingTimer);
-      openingTimer = null;
-      OverlayModal.bind.opening = false;
-    }
-    // DELETE before the reset: assignment alone never removes reactive paths, so
-    // every overlay shape ever opened (a recordings day = thousands of segment
-    // paths) permanently bloated this singleton's flatData and slowed every later
-    // overlay write. The delete trap is the library's only purge path (audit D17).
-    delete (OverlayModal.bind as any).data;
-    OverlayModal.bind.data = {};
-    OverlayModal.bind.actions = {};
-    OverlayModal.bind.closing = false;
-    teardownTimer = null;
-    afterTeardown?.();
-  };
+  cancelTeardown();
   if (prefersReducedMotion()) {
-    teardown();
+    teardown(afterTeardown);
     return;
   }
   OverlayModal.bind.closing = true;
   if (startPosition) setRectStyles(startPosition);
-  teardownTimer = setTimeout(teardown, 300);
+  teardownTimer = setTimeout(() => teardown(afterTeardown), 300);
 }
 
 export function updateOverlayData(data: any) {
